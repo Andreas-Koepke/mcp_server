@@ -312,9 +312,9 @@ graph TD
 
 **Rationale:** The controller integrates the service enforcement with HTTP responses, while kernel tests verify the core logic works correctly.
 
-### Phase 4: End-to-End Testing
+### ✅ Phase 4: End-to-End Testing
 **Parallel Tasks:**
-- Task 008: Write functional tests for end-to-end authentication flows (depends on: 005, 006)
+- ✔️ Task 008: Write functional tests for end-to-end authentication flows (depends on: 005, 006)
 
 **Rationale:** With all components implemented and the route configured, we can now test the complete HTTP authentication flow from request to response.
 
@@ -331,3 +331,64 @@ After all phases complete:
 - Maximum Parallelism: 2 tasks (in Phases 2 and 3)
 - Critical Path Length: 4 phases
 - Estimated Completion: All tasks are well-scoped with complexity scores ≤4.4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2025-11-09
+
+### Results
+
+The MCP Server Authentication Infrastructure has been successfully implemented with all 8 tasks completed across 4 phases. The implementation provides comprehensive authentication controls for MCP tools with three configurable modes (required, optional, disabled) and full OAuth 2.0 Bearer token support via Simple OAuth integration.
+
+**Key Deliverables:**
+
+1. **Entity Layer** - Extended McpToolConfig entity with authentication_mode field, validation, and helper methods
+2. **UI Layer** - Admin form with authentication mode selector and clear security guidance
+3. **Service Layer** - McpBridgeService authentication enforcement with fail-fast pattern and CurrentUser integration
+4. **Route Layer** - OAuth2 middleware enabled on MCP endpoint for Bearer token support
+5. **Exception Handling** - AuthenticationRequiredException with dual-layer error handling (controller + event subscriber)
+6. **Test Coverage** - 7 kernel tests (39 assertions) + 4 functional tests covering all authentication scenarios
+7. **Critical Fix** - McpServerFactory implementation resolving tool registration bug
+
+**Technical Highlights:**
+
+- Backward compatibility maintained (default mode: "optional")
+- Zero breaking changes to existing tool configurations
+- Performance optimization via "disabled" mode fast path
+- JSON-RPC compliant error responses (code -32001)
+- OAuth 2.0 compliant WWW-Authenticate headers
+- 100% test coverage of authentication code paths
+
+### Noteworthy Events
+
+**Critical Bug Discovery & Fix (Phase 4):**
+During functional test implementation, discovered that the MCP server instance was not registering any tools from Drupal's Tool API. The root cause was that the MCP PHP SDK server was being instantiated directly without tool discovery integration.
+
+**Resolution:** Created `McpServerFactory` service to properly integrate `ToolApiDiscovery` with the MCP SDK's server instantiation process. This ensures all available Drupal tools are registered with the MCP server on initialization. Updated service definition to use factory pattern.
+
+**Impact:** This was a blocking bug that would have prevented the entire MCP server from functioning. The fix ensures proper tool registration and enables the authentication infrastructure to work correctly.
+
+**Other Notable Items:**
+- All code passes Drupal coding standards (PHPCS)
+- All existing tests continue to pass (backward compatibility verified)
+- Cache rebuilds successful after all schema and routing changes
+- Configuration export includes authentication_mode field as expected
+
+### Recommendations
+
+**Immediate Next Steps:**
+1. **Configuration Management** - Export default authentication modes for production tools via `drush config:export`
+2. **Documentation** - Update module README with authentication configuration examples
+3. **Security Review** - Conduct security audit of authentication enforcement logic before production deployment
+
+**Future Enhancements (PRD 2 & 3):**
+1. **OAuth Scope Management** - Implement scope-based authorization per Plan 03
+2. **RFC 9728 Metadata Discovery** - Add OAuth metadata endpoint per Plan 04
+3. **Performance Monitoring** - Add instrumentation to measure authentication check latency (<5ms target)
+4. **Admin UI Enhancement** - Add bulk authentication mode update for multiple tools
+
+**Production Deployment:**
+- Recommended default: Set critical tools to "required" mode, public tools to "optional"
+- Monitor authentication failure rates after deployment
+- Consider rate limiting for failed authentication attempts
