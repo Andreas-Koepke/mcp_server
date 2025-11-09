@@ -65,6 +65,7 @@ services:
       - '@mcp_server.tool_api_discovery'
       - '@entity_type.manager'
       - '@logger.channel.mcp_server'
+      - '@current_user'
 
   # Drush command for STDIO transport.
   mcp_server.commands:

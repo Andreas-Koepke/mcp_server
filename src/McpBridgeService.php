@@ -6,7 +6,9 @@ namespace Drupal\mcp_server;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Entity\McpToolConfig;
+use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 
 /**
  * Bridge service integrating Tool API with MCP tool configurations.
@@ -25,11 +27,14 @@ final class McpBridgeService {
    *   The entity type manager.
    * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
    *   The logger channel.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user service.
    */
   public function __construct(
     private readonly ToolApiDiscovery $toolApiDiscovery,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerChannelInterface $logger,
+    private readonly AccountProxyInterface $currentUser,
   ) {}
 
   /**
@@ -182,32 +187,107 @@ final class McpBridgeService {
    *
    * @throws \RuntimeException
    *   If the tool is not found, disabled, or execution fails.
+   * @throws \Drupal\mcp_server\Exception\AuthenticationRequiredException
+   *   If authentication is required but user is anonymous.
    */
   public function executeMcpTool(string $mcpName, array $parameters): mixed {
-    $tool = $this->getMcpTool($mcpName);
+    // Load tool configuration to check authentication requirements.
+    $tool_config = $this->loadToolConfigByMcpName($mcpName);
 
-    if ($tool === NULL) {
+    if ($tool_config === NULL) {
       throw new \RuntimeException(
         "MCP tool '$mcpName' not found or is disabled"
       );
     }
 
-    try {
-      return $this->toolApiDiscovery->executeTool(
-        $tool['tool_id'],
-        $parameters
+    // Fast path: if authentication is disabled, skip all checks.
+    if ($tool_config->getAuthenticationMode() === 'disabled') {
+      return $this->executeToolById($tool_config->getToolId(), $parameters);
+    }
+
+    // Check authentication requirement.
+    if ($tool_config->isAuthenticationRequired() && $this->currentUser->isAnonymous()) {
+      throw new AuthenticationRequiredException(
+        $mcpName,
+        $tool_config->getAuthenticationMode()
       );
+    }
+
+    // Proceed with tool execution for authenticated users or optional mode.
+    return $this->executeToolById($tool_config->getToolId(), $parameters);
+  }
+
+  /**
+   * Loads a tool configuration by its MCP name.
+   *
+   * @param string $mcpName
+   *   The MCP tool name.
+   *
+   * @return \Drupal\mcp_server\Entity\McpToolConfig|null
+   *   The tool configuration entity, or NULL if not found or disabled.
+   */
+  private function loadToolConfigByMcpName(string $mcpName): ?McpToolConfig {
+    try {
+      $storage = $this->entityTypeManager->getStorage('mcp_tool_config');
+      $query = $storage->getQuery()
+        ->condition('status', TRUE)
+        ->accessCheck(FALSE);
+
+      $config_ids = $query->execute();
+      $configs = $storage->loadMultiple($config_ids);
+
+      foreach ($configs as $config) {
+        if (!$config instanceof McpToolConfig) {
+          continue;
+        }
+
+        if ($config->getMcpName() === $mcpName) {
+          return $config;
+        }
+      }
+
+      return NULL;
     }
     catch (\Exception $e) {
       $this->logger->error(
-        'Failed to execute MCP tool @mcp_name: @message',
+        'Failed to load tool config for @mcp_name: @message',
         [
           '@mcp_name' => $mcpName,
           '@message' => $e->getMessage(),
         ]
       );
+      return NULL;
+    }
+  }
+
+  /**
+   * Executes a Tool API tool by its ID.
+   *
+   * @param string $toolId
+   *   The Tool API tool ID.
+   * @param array $parameters
+   *   Tool parameters keyed by input name.
+   *
+   * @return mixed
+   *   Tool execution result.
+   *
+   * @throws \RuntimeException
+   *   If tool execution fails.
+   */
+  private function executeToolById(string $toolId, array $parameters): mixed {
+    try {
+      return $this->toolApiDiscovery->executeTool($toolId, $parameters);
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to execute tool @tool_id: @message',
+        [
+          '@tool_id' => $toolId,
+          '@message' => $e->getMessage(),
+        ]
+      );
       throw new \RuntimeException(
-        "Failed to execute MCP tool '$mcpName': {$e->getMessage()}",
+        "Failed to execute tool '$toolId': {$e->getMessage()}",
         0,
         $e
       );

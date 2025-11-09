@@ -81,6 +81,20 @@ final class McpToolConfigForm extends EntityForm {
       '#description' => $this->t('Override the tool description for AI context.'),
     ];
 
+    // Authentication mode.
+    $form['authentication_mode'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Authentication Mode'),
+      '#description' => $this->t('Controls whether this tool requires authentication. <strong>Required</strong>: Rejects anonymous requests. <strong>Optional</strong>: Accepts both authenticated and anonymous requests (default). <strong>Disabled</strong>: Skips authentication checks entirely.'),
+      '#options' => [
+        'required' => $this->t('Required - Authentication mandatory'),
+        'optional' => $this->t('Optional - Authentication allowed but not required (default)'),
+        'disabled' => $this->t('Disabled - No authentication checks'),
+      ],
+      '#default_value' => $entity->getAuthenticationMode(),
+      '#required' => TRUE,
+    ];
+
     // Status.
     $form['status'] = [
       '#type' => 'checkbox',
