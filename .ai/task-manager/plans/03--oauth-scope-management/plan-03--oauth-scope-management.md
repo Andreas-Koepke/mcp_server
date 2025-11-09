@@ -894,3 +894,57 @@ This order ensures each component can be tested independently before integration
 - Extract scopes via `$token->get('scopes')->getScopes()`
 - Validate using `array_diff($required, $token)` to find missing scopes
 - Return 403 with detailed scope information in error response
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Install Simple OAuth] --> 002[Task 002: Add Scopes Field]
+    001 --> 003[Task 003: Create OAuthScopeValidator]
+    001 --> 005[Task 005: Scope Selection UI]
+    002 --> 005
+    002 --> 006[Task 006: Integrate Scope Validation]
+    003 --> 006
+    004[Task 004: Exception Class] --> 006
+    004 --> 007[Task 007: Controller Error Handling]
+    006 --> 007
+    006 --> 008[Task 008: Comprehensive Tests]
+    007 --> 008
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/task-manager/config/hooks/POST_PHASE.md`
+
+### Phase 1: Foundation Infrastructure
+**Parallel Tasks:**
+- Task 001: Install Simple OAuth Module and Dependencies
+- Task 004: Create InsufficientScopeException Class
+
+### Phase 2: Core Entity and Service Layer
+**Parallel Tasks:**
+- Task 002: Add Scopes Field to McpToolConfig Entity (depends on: 001)
+- Task 003: Create OAuthScopeValidator Service (depends on: 001)
+
+### Phase 3: Admin Interface
+**Parallel Tasks:**
+- Task 005: Add Scope Selection UI to McpToolConfigForm (depends on: 001, 002)
+
+### Phase 4: Integration Layer
+**Parallel Tasks:**
+- Task 006: Integrate Scope Validation into McpBridgeService (depends on: 002, 003, 004)
+
+### Phase 5: Transport Layer
+**Parallel Tasks:**
+- Task 007: Add InsufficientScopeException Handling to Controllers (depends on: 004, 006)
+
+### Phase 6: Quality Assurance
+**Parallel Tasks:**
+- Task 008: Write Comprehensive Tests for OAuth Scope Management (depends on: 006, 007)
+
+### Execution Summary
+- Total Phases: 6
+- Total Tasks: 8
+- Maximum Parallelism: 2 tasks (in Phase 1 and Phase 2)
+- Critical Path Length: 6 phases
