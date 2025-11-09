@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\mcp_server\Entity;
+
+use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Entity\EntityStorageInterface;
+
+/**
+ * Defines the MCP Tool Configuration entity.
+ *
+ * This configuration entity maps Tool API tools to MCP tools, allowing
+ * customization of how Drupal tools are exposed to MCP clients.
+ *
+ * @ConfigEntityType(
+ *   id = "mcp_tool_config",
+ *   label = @Translation("MCP Tool Configuration"),
+ *   label_collection = @Translation("MCP Tool Configurations"),
+ *   label_singular = @Translation("MCP tool configuration"),
+ *   label_plural = @Translation("MCP tool configurations"),
+ *   label_count = @PluralTranslation(
+ *     singular = "@count MCP tool configuration",
+ *     plural = "@count MCP tool configurations",
+ *   ),
+ *   handlers = {
+ *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
+ *     "list_builder" = "Drupal\Core\Config\Entity\ConfigEntityListBuilder",
+ *     "form" = {
+ *       "add" = "Drupal\mcp_server\Form\McpToolConfigForm",
+ *       "edit" = "Drupal\mcp_server\Form\McpToolConfigForm",
+ *       "delete" = "Drupal\Core\Entity\EntityDeleteForm"
+ *     },
+ *   },
+ *   config_prefix = "mcp_tool_config",
+ *   admin_permission = "administer mcp tool configurations",
+ *   entity_keys = {
+ *     "id" = "id",
+ *     "label" = "label",
+ *     "status" = "status",
+ *   },
+ *   config_export = {
+ *     "id",
+ *     "label",
+ *     "tool_id",
+ *     "mcp_name",
+ *     "description",
+ *     "status",
+ *     "authentication_mode",
+ *   },
+ *   links = {
+ *     "canonical" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}",
+ *     "add-form" = "/admin/config/services/mcp-server/tool/add",
+ *     "edit-form" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}/edit",
+ *     "delete-form" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}/delete",
+ *     "collection" = "/admin/config/services/mcp-server/tools",
+ *   }
+ * )
+ */
+final class McpToolConfig extends ConfigEntityBase {
+
+  /**
+   * Reference to the Tool API tool ID.
+   */
+  protected string $tool_id = '';
+
+  /**
+   * Override for the MCP tool name.
+   *
+   * If not set, defaults to tool_id.
+   */
+  protected ?string $mcp_name = NULL;
+
+  /**
+   * Override for the tool description.
+   */
+  protected ?string $description = NULL;
+
+  /**
+   * The authentication mode for this tool.
+   *
+   * Possible values: 'required', 'optional', 'disabled'.
+   *
+   * @var string
+   */
+  protected string $authentication_mode = 'optional';
+
+  /**
+   * Gets the Tool API tool ID.
+   *
+   * @return string
+   *   The tool ID from Tool API.
+   */
+  public function getToolId(): string {
+    return $this->tool_id;
+  }
+
+  /**
+   * Gets the MCP tool name.
+   *
+   * Returns the custom MCP name override if set, otherwise the tool_id.
+   *
+   * @return string
+   *   The MCP tool name.
+   */
+  public function getMcpName(): string {
+    return $this->mcp_name ?? $this->tool_id;
+  }
+
+  /**
+   * Gets the tool description override.
+   *
+   * @return string|null
+   *   The description override, or NULL if not set.
+   */
+  public function getDescription(): ?string {
+    return $this->description;
+  }
+
+  /**
+   * Gets the authentication mode for this tool.
+   *
+   * @return string
+   *   One of: 'required', 'optional', 'disabled'.
+   */
+  public function getAuthenticationMode(): string {
+    return $this->authentication_mode ?? 'optional';
+  }
+
+  /**
+   * Sets the authentication mode for this tool.
+   *
+   * @param string $mode
+   *   One of: 'required', 'optional', 'disabled'.
+   *
+   * @return $this
+   *   The entity for chaining.
+   *
+   * @throws \InvalidArgumentException
+   *   If the mode is not one of the allowed values.
+   */
+  public function setAuthenticationMode(string $mode): self {
+    if (!in_array($mode, ['required', 'optional', 'disabled'], TRUE)) {
+      throw new \InvalidArgumentException('Invalid authentication mode');
+    }
+    $this->authentication_mode = $mode;
+    return $this;
+  }
+
+  /**
+   * Checks if authentication is required for this tool.
+   *
+   * @return bool
+   *   TRUE if authentication is required, FALSE otherwise.
+   */
+  public function isAuthenticationRequired(): bool {
+    return $this->getAuthenticationMode() === 'required';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function preSave(EntityStorageInterface $storage): void {
+    parent::preSave($storage);
+
+    // Ensure tool_id is set.
+    if (empty($this->tool_id)) {
+      throw new \InvalidArgumentException('The tool_id field is required.');
+    }
+  }
+
+}

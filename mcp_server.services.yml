@@ -1,0 +1,75 @@
+services:
+  # Session store for MCP server.
+  mcp_server.session.store:
+    class: Mcp\Server\Session\FileSessionStore
+    arguments:
+      - '%app.root%/sites/default/files/private/mcp_sessions'
+      - 3600
+
+  # Configuration service.
+  mcp_server.config:
+    class: Drupal\Core\Config\ImmutableConfig
+    factory: ['@config.factory', 'get']
+    arguments: ['mcp_server.settings']
+
+  # MCP Server Builder.
+  # This service is used to configure and build the MCP server instance with
+  # all required dependencies and settings. Tools are provided dynamically
+  # via McpBridgeService based on configuration entities.
+  mcp_server.server.builder:
+    class: Mcp\Server\Builder
+    factory: ['Mcp\Server', 'builder']
+    calls:
+      - method: setServerInfo
+        arguments:
+          - 'Drupal MCP Server'
+          - '1.0.0'
+      - method: setPaginationLimit
+        arguments: [50]
+      - method: setLogger
+        arguments: ['@logger.channel.mcp_server']
+      - method: setEventDispatcher
+        arguments: ['@event_dispatcher']
+      - method: setSession
+        arguments: ['@mcp_server.session.store']
+
+  # MCP Server.
+  # The main server instance built from the builder service.
+  mcp_server.server:
+    class: Mcp\Server
+    factory: ['@mcp_server.server.builder', 'build']
+
+  # Logger channel for MCP server.
+  logger.channel.mcp_server:
+    parent: logger.channel_base
+    arguments: ['mcp_server']
+
+  # PSR-17 HTTP Message and Stream Factory.
+  # Used for creating PSR-7 compliant HTTP messages in the HTTP transport.
+  mcp_server.psr17_factory:
+    class: Http\Discovery\Psr17Factory
+
+  # Tool API discovery service.
+  # This service discovers and integrates Tool API tools into MCP format.
+  mcp_server.tool_api_discovery:
+    class: Drupal\mcp_server\ToolApiDiscovery
+    arguments:
+      - '@plugin.manager.tool'
+      - '@logger.channel.mcp_server'
+
+  # MCP Bridge service.
+  # Integrates Tool API discovery with MCP tool configuration entities.
+  mcp_server.bridge:
+    class: Drupal\mcp_server\McpBridgeService
+    arguments:
+      - '@mcp_server.tool_api_discovery'
+      - '@entity_type.manager'
+      - '@logger.channel.mcp_server'
+
+  # Drush command for STDIO transport.
+  mcp_server.commands:
+    class: Drupal\mcp_server\Commands\McpServerCommands
+    arguments:
+      - '@mcp_server.server'
+    tags:
+      - { name: drush.command }

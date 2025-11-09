@@ -1,0 +1,4 @@
+administer mcp tool configurations:
+  title: 'Administer MCP tool configurations'
+  description: 'Manage which Tool API tools are exposed as MCP tools'
+  restrict access: true

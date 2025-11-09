@@ -1,0 +1,7 @@
+name: MCP Server
+type: module
+description: 'Integrates the Model Context Protocol (MCP) PHP SDK into Drupal, providing server capabilities for AI assistants to interact with Drupal resources, content, and APIs.'
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - tool:tool

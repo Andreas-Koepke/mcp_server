@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\mcp_server\Controller;
+
+use Drupal\Core\Controller\ControllerBase;
+use Mcp\Server;
+use Mcp\Server\Transport\StreamableHttpTransport;
+use Psr\Http\Message\ResponseFactoryInterface;
+use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
+use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Controller for MCP Server HTTP transport.
+ *
+ * Provides an HTTP endpoint for MCP server, allowing AI assistants to interact
+ * with Drupal via HTTP requests.
+ */
+final class McpServerController extends ControllerBase {
+
+  /**
+   * Constructs a new McpServerController object.
+   */
+  public function __construct(
+    private readonly Server $mcpServer,
+    private readonly HttpMessageFactoryInterface $httpMessageFactory,
+    private readonly HttpFoundationFactoryInterface $httpFoundationFactory,
+    private readonly ResponseFactoryInterface $responseFactory,
+    private readonly StreamFactoryInterface $streamFactory,
+    private readonly LoggerInterface $logger,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(ContainerInterface $container): static {
+    return new static(
+      $container->get('mcp_server.server'),
+      $container->get('psr7.http_message_factory'),
+      $container->get('psr7.http_foundation_factory'),
+      $container->get('mcp_server.psr17_factory'),
+      $container->get('mcp_server.psr17_factory'),
+      $container->get('logger.channel.mcp_server'),
+    );
+  }
+
+  /**
+   * Handle MCP server HTTP requests.
+   *
+   * @param \Symfony\Component\HttpFoundation\Request $request
+   *   The HTTP request.
+   *
+   * @return \Symfony\Component\HttpFoundation\Response
+   *   The HTTP response.
+   */
+  public function handle(Request $request): Response {
+    try {
+      $this->logger->info('Handling MCP HTTP request');
+
+      $transport = new StreamableHttpTransport(
+        $this->httpMessageFactory->createRequest($request),
+        $this->responseFactory,
+        $this->streamFactory,
+        logger: $this->logger,
+      );
+
+      $psrResponse = $this->mcpServer->run($transport);
+
+      return $this->httpFoundationFactory->createResponse($psrResponse);
+    }
+    catch (\Exception $e) {
+      $this->logger->error('MCP server HTTP error: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      throw $e;
+    }
+  }
+
+}

@@ -1,0 +1,6 @@
+mcp_server.tool_configs:
+  title: 'MCP Tool Configurations'
+  description: 'Manage Tool API tools exposed as MCP tools'
+  parent: system.admin_config_services
+  route_name: entity.mcp_tool_config.collection
+  weight: 10

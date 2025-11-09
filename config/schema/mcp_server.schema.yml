@@ -1,0 +1,50 @@
+mcp_server.settings:
+  type: config_object
+  label: 'MCP Server settings'
+  mapping:
+    server_name:
+      type: string
+      label: 'Server name'
+      description: 'The name of the MCP server (shown to AI assistants)'
+    server_version:
+      type: string
+      label: 'Server version'
+      description: 'The version of the MCP server'
+    pagination_limit:
+      type: integer
+      label: 'Pagination limit'
+      description: 'Maximum number of items to return in paginated responses'
+    session_ttl:
+      type: integer
+      label: 'Session TTL'
+      description: 'Session time-to-live in seconds'
+
+mcp_server.mcp_tool_config.*:
+  type: config_entity
+  label: 'MCP Tool Configuration'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+    label:
+      type: label
+      label: 'Label'
+    tool_id:
+      type: string
+      label: 'Tool API Tool ID'
+    mcp_name:
+      type: string
+      label: 'MCP Tool Name Override'
+      nullable: true
+    description:
+      type: text
+      label: 'Description Override'
+      nullable: true
+    status:
+      type: boolean
+      label: 'Enabled'
+    authentication_mode:
+      type: string
+      label: 'Authentication Mode'
+      constraints:
+        AllowedValues: [required, optional, disabled]
