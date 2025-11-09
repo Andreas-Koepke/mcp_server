@@ -2,7 +2,7 @@
 id: 3
 group: "scope-validation"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: "2025-11-10"
 skills:
   - drupal-backend
@@ -18,15 +18,15 @@ Implement OAuthScopeValidator service to extract OAuth scopes from access tokens
 - **php**: PHP 8.3 features (readonly classes, named parameters, constructor property promotion)
 
 ## Acceptance Criteria
-- [ ] OAuthScopeValidator class created with extractTokenScopes() method
-- [ ] Token extraction from Authorization header works correctly
-- [ ] oauth2_token entity loading by value implemented
-- [ ] Token revocation and expiration checks functional
-- [ ] Scope extraction using Simple OAuth's getScopes() API
-- [ ] validateScopes() method with AND logic for required scopes
-- [ ] ScopeValidationResult value object with isValid, missingScopes, requiredScopes, tokenScopes
-- [ ] Service registered in mcp_server.services.yml
-- [ ] Defensive programming returns empty array on failures
+- [x] OAuthScopeValidator class created with extractTokenScopes() method
+- [x] Token extraction from Authorization header works correctly
+- [x] oauth2_token entity loading by value implemented
+- [x] Token revocation and expiration checks functional
+- [x] Scope extraction using Simple OAuth's getScopes() API
+- [x] validateScopes() method with AND logic for required scopes
+- [x] ScopeValidationResult value object with isValid, missingScopes, requiredScopes, tokenScopes
+- [x] Service registered in mcp_server.services.yml
+- [x] Defensive programming returns empty array on failures
 
 Use your internal Todo tool to track these and keep on track.
 

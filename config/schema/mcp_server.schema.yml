@@ -48,3 +48,10 @@ mcp_server.mcp_tool_config.*:
       label: 'Authentication Mode'
       constraints:
         AllowedValues: [required, optional, disabled]
+    scopes:
+      type: sequence
+      label: 'Required OAuth Scopes'
+      description: 'OAuth scopes required to execute this tool'
+      sequence:
+        type: string
+        label: 'Scope ID'

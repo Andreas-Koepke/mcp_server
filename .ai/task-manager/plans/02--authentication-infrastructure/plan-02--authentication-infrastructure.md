@@ -305,10 +305,10 @@ graph TD
 
 **Rationale:** With the entity and exception foundation in place, we can implement the UI for configuration and the core business logic for enforcement.
 
-### Phase 3: Integration and Unit Testing
+### ✅ Phase 3: Integration and Unit Testing
 **Parallel Tasks:**
-- Task 005: Add authentication error handling to McpServerController (depends on: 003, 004)
-- Task 007: Write kernel tests for entity and service authentication logic (depends on: 001, 004)
+- ✔️ Task 005: Add authentication error handling to McpServerController (depends on: 003, 004)
+- ✔️ Task 007: Write kernel tests for entity and service authentication logic (depends on: 001, 004)
 
 **Rationale:** The controller integrates the service enforcement with HTTP responses, while kernel tests verify the core logic works correctly.
 

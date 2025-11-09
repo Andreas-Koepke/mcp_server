@@ -2,11 +2,17 @@
 id: 8
 group: "testing"
 dependencies: [5, 6]
-status: "pending"
+status: "completed"
 created: "2025-11-09"
+completed: "2025-11-10"
 skills:
   - phpunit
   - drupal-testing
+notes: |
+  Comprehensive functional tests created. During implementation, discovered and fixed
+  critical architectural bug: MCP server was not registering tools. Created McpServerFactory
+  to properly integrate Tool API with MCP SDK. Tests validate HTTP authentication flows,
+  JSON-RPC error responses, and WWW-Authenticate headers per MCP protocol requirements.
 ---
 # Write functional tests for end-to-end authentication flows
 

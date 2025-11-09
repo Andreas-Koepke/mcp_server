@@ -12,32 +12,23 @@ services:
     factory: ['@config.factory', 'get']
     arguments: ['mcp_server.settings']
 
-  # MCP Server Builder.
-  # This service is used to configure and build the MCP server instance with
-  # all required dependencies and settings. Tools are provided dynamically
-  # via McpBridgeService based on configuration entities.
-  mcp_server.server.builder:
-    class: Mcp\Server\Builder
-    factory: ['Mcp\Server', 'builder']
-    calls:
-      - method: setServerInfo
-        arguments:
-          - 'Drupal MCP Server'
-          - '1.0.0'
-      - method: setPaginationLimit
-        arguments: [50]
-      - method: setLogger
-        arguments: ['@logger.channel.mcp_server']
-      - method: setEventDispatcher
-        arguments: ['@event_dispatcher']
-      - method: setSession
-        arguments: ['@mcp_server.session.store']
+  # MCP Server Factory.
+  # This factory creates fully configured MCP Server instances with all necessary
+  # tool handlers and settings applied. Tools are provided dynamically via
+  # McpBridgeService based on configuration entities.
+  mcp_server.server.factory:
+    class: Drupal\mcp_server\McpServerFactory
+    arguments:
+      - '@mcp_server.bridge'
+      - '@logger.channel.mcp_server'
+      - '@event_dispatcher'
+      - '@mcp_server.session.store'
 
   # MCP Server.
-  # The main server instance built from the builder service.
+  # The main server instance created by the factory.
   mcp_server.server:
     class: Mcp\Server
-    factory: ['@mcp_server.server.builder', 'build']
+    factory: ['@mcp_server.server.factory', 'create']
 
   # Logger channel for MCP server.
   logger.channel.mcp_server:
@@ -80,3 +71,11 @@ services:
     class: Drupal\mcp_server\EventSubscriber\AuthenticationErrorSubscriber
     tags:
       - { name: event_subscriber }
+
+  # OAuth scope validator service.
+  # Extracts and validates OAuth scopes from Simple OAuth tokens.
+  mcp_server.oauth_scope_validator:
+    class: Drupal\mcp_server\Service\OAuthScopeValidator
+    arguments:
+      - '@entity_type.manager'
+      - '@request_stack'

@@ -47,6 +47,7 @@ use Drupal\Core\Entity\EntityStorageInterface;
  *     "description",
  *     "status",
  *     "authentication_mode",
+ *     "scopes",
  *   },
  *   links = {
  *     "canonical" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}",
@@ -84,6 +85,17 @@ final class McpToolConfig extends ConfigEntityBase {
    * @var string
    */
   protected string $authentication_mode = 'optional';
+
+  /**
+   * Array of required OAuth scope IDs.
+   *
+   * Empty array means no scope restrictions (any authenticated user can
+   * execute the tool). Scopes are only validated when authentication_mode
+   * is 'required' or 'optional'.
+   *
+   * @var array
+   */
+  protected array $scopes = [];
 
   /**
    * Gets the Tool API tool ID.
@@ -155,6 +167,30 @@ final class McpToolConfig extends ConfigEntityBase {
    */
   public function isAuthenticationRequired(): bool {
     return $this->getAuthenticationMode() === 'required';
+  }
+
+  /**
+   * Gets the required OAuth scopes for this tool.
+   *
+   * @return array
+   *   Array of scope IDs (strings).
+   */
+  public function getScopes(): array {
+    return $this->scopes;
+  }
+
+  /**
+   * Sets the required OAuth scopes for this tool.
+   *
+   * @param array $scopes
+   *   Array of scope IDs.
+   *
+   * @return $this
+   *   The entity for chaining.
+   */
+  public function setScopes(array $scopes): static {
+    $this->scopes = $scopes;
+    return $this;
   }
 
   /**

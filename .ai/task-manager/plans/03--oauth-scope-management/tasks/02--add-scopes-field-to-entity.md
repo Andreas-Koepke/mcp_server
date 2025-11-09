@@ -2,7 +2,7 @@
 id: 2
 group: "entity-configuration"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: "2025-11-10"
 skills:
   - drupal-backend
@@ -18,13 +18,13 @@ Extend McpToolConfig entity with a scopes field to store required OAuth scope ID
 - **php**: PHP class modification and type-safe method implementation
 
 ## Acceptance Criteria
-- [ ] $scopes property added to McpToolConfig entity with array type
-- [ ] getScopes() method returns array of scope IDs
-- [ ] setScopes() method accepts array and returns static
-- [ ] scopes added to config_export array in entity annotation
-- [ ] Configuration schema updated in mcp_server.schema.yml
-- [ ] Default empty array behavior documented
-- [ ] Config export/import works correctly with scopes field
+- [x] $scopes property added to McpToolConfig entity with array type
+- [x] getScopes() method returns array of scope IDs
+- [x] setScopes() method accepts array and returns static
+- [x] scopes added to config_export array in entity annotation
+- [x] Configuration schema updated in mcp_server.schema.yml
+- [x] Default empty array behavior documented
+- [x] Config export/import works correctly with scopes field
 
 Use your internal Todo tool to track these and keep on track.
 
