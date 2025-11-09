@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 use Mcp\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -13,6 +14,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -73,6 +75,35 @@ final class McpServerController extends ControllerBase {
       $psrResponse = $this->mcpServer->run($transport);
 
       return $this->httpFoundationFactory->createResponse($psrResponse);
+    }
+    catch (AuthenticationRequiredException $e) {
+      // Authentication required for tool execution.
+      // Error code -32001: Authentication required (PRD 1).
+      // Error code -32002: Reserved for authorization failures (PRD 2).
+      $this->logger->info('Authentication required for tool @tool', [
+        '@tool' => $e->getToolName(),
+      ]);
+
+      // Extract request ID from request if available.
+      $request_data = json_decode($request->getContent(), TRUE);
+      $request_id = $request_data['id'] ?? NULL;
+
+      $response = new JsonResponse([
+        'jsonrpc' => '2.0',
+        'error' => [
+          'code' => -32001,
+          'message' => 'Authentication required',
+          'data' => [
+            'tool' => $e->getToolName(),
+            'authentication_mode' => $e->getAuthenticationMode(),
+          ],
+        ],
+        'id' => $request_id,
+      ], 401);
+
+      $response->headers->set('WWW-Authenticate', 'Bearer realm="mcp_server"');
+
+      return $response;
     }
     catch (\Exception $e) {
       $this->logger->error('MCP server HTTP error: @message', [

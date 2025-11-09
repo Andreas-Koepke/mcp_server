@@ -74,3 +74,9 @@ services:
       - '@mcp_server.server'
     tags:
       - { name: drush.command }
+
+  # Event subscriber for authentication error handling.
+  mcp_server.authentication_error_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\AuthenticationErrorSubscriber
+    tags:
+      - { name: event_subscriber }

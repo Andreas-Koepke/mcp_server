@@ -298,10 +298,10 @@ graph TD
 
 **Rationale:** These tasks have no dependencies and establish the foundational components (entity configuration, exception class, route configuration) that other tasks will build upon.
 
-### Phase 2: Business Logic Implementation
+### ✅ Phase 2: Business Logic Implementation
 **Parallel Tasks:**
-- Task 002: Add authentication mode selector to admin form (depends on: 001)
-- Task 004: Implement authentication enforcement in McpBridgeService (depends on: 001, 003)
+- ✔️ Task 002: Add authentication mode selector to admin form (depends on: 001)
+- ✔️ Task 004: Implement authentication enforcement in McpBridgeService (depends on: 001, 003)
 
 **Rationale:** With the entity and exception foundation in place, we can implement the UI for configuration and the core business logic for enforcement.
 
