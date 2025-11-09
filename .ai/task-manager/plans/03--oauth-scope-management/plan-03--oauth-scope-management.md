@@ -922,10 +922,10 @@ graph TD
 - ✔️ Task 001: Install Simple OAuth Module and Dependencies
 - ✔️ Task 004: Create InsufficientScopeException Class
 
-### Phase 2: Core Entity and Service Layer
+### ✅ Phase 2: Core Entity and Service Layer
 **Parallel Tasks:**
-- Task 002: Add Scopes Field to McpToolConfig Entity (depends on: 001)
-- Task 003: Create OAuthScopeValidator Service (depends on: 001)
+- ✔️ Task 002: Add Scopes Field to McpToolConfig Entity (depends on: 001)
+- ✔️ Task 003: Create OAuthScopeValidator Service (depends on: 001)
 
 ### Phase 3: Admin Interface
 **Parallel Tasks:**
