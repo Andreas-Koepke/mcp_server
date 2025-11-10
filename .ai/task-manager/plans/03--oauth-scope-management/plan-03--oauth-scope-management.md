@@ -927,9 +927,9 @@ graph TD
 - ✔️ Task 002: Add Scopes Field to McpToolConfig Entity (depends on: 001)
 - ✔️ Task 003: Create OAuthScopeValidator Service (depends on: 001)
 
-### Phase 3: Admin Interface
+### ✅ Phase 3: Admin Interface
 **Parallel Tasks:**
-- Task 005: Add Scope Selection UI to McpToolConfigForm (depends on: 001, 002)
+- ✔️ Task 005: Add Scope Selection UI to McpToolConfigForm (depends on: 001, 002)
 
 ### Phase 4: Integration Layer
 **Parallel Tasks:**

@@ -9,6 +9,8 @@ use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
+use Drupal\mcp_server\Exception\InsufficientScopeException;
+use Drupal\mcp_server\Service\OAuthScopeValidator;
 
 /**
  * Bridge service integrating Tool API with MCP tool configurations.
@@ -27,6 +29,8 @@ final class McpBridgeService {
    *   The entity type manager.
    * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
    *   The logger channel.
+   * @param \Drupal\mcp_server\Service\OAuthScopeValidator $scopeValidator
+   *   The OAuth scope validator service.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user service.
    */
@@ -34,6 +38,7 @@ final class McpBridgeService {
     private readonly ToolApiDiscovery $toolApiDiscovery,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerChannelInterface $logger,
+    private readonly OAuthScopeValidator $scopeValidator,
     private readonly AccountProxyInterface $currentUser,
   ) {}
 
@@ -189,6 +194,8 @@ final class McpBridgeService {
    *   If the tool is not found, disabled, or execution fails.
    * @throws \Drupal\mcp_server\Exception\AuthenticationRequiredException
    *   If authentication is required but user is anonymous.
+   * @throws \Drupal\mcp_server\Exception\InsufficientScopeException
+   *   If required scopes are missing in required authentication mode.
    */
   public function executeMcpTool(string $mcpName, array $parameters): mixed {
     // Load tool configuration to check authentication requirements.
@@ -205,15 +212,36 @@ final class McpBridgeService {
       return $this->executeToolById($tool_config->getToolId(), $parameters);
     }
 
-    // Check authentication requirement.
-    if ($tool_config->isAuthenticationRequired() && $this->currentUser->isAnonymous()) {
-      throw new AuthenticationRequiredException(
-        $mcpName,
-        $tool_config->getAuthenticationMode()
-      );
+    $authentication_mode = $tool_config->getAuthenticationMode();
+    $is_anonymous = $this->currentUser->isAnonymous();
+
+    // Handle required authentication mode.
+    if ($authentication_mode === 'required') {
+      // Check authentication requirement.
+      if ($is_anonymous) {
+        throw new AuthenticationRequiredException($mcpName, $authentication_mode);
+      }
+
+      // Validate OAuth scopes (throws exception on failure).
+      $this->validateToolScopes($tool_config, $mcpName, TRUE);
+
+      return $this->executeToolById($tool_config->getToolId(), $parameters);
     }
 
-    // Proceed with tool execution for authenticated users or optional mode.
+    // Handle optional authentication mode.
+    if ($authentication_mode === 'optional') {
+      // If user is anonymous, execute without scope validation.
+      if ($is_anonymous) {
+        return $this->executeToolById($tool_config->getToolId(), $parameters);
+      }
+
+      // For authenticated users, validate scopes (logs warning on failure).
+      $this->validateToolScopes($tool_config, $mcpName, FALSE);
+
+      return $this->executeToolById($tool_config->getToolId(), $parameters);
+    }
+
+    // Fallback for unexpected authentication mode.
     return $this->executeToolById($tool_config->getToolId(), $parameters);
   }
 
@@ -333,6 +361,77 @@ final class McpBridgeService {
   public function getToolApiId(string $mcpName): ?string {
     $tool = $this->getMcpTool($mcpName);
     return $tool['tool_id'] ?? NULL;
+  }
+
+  /**
+   * Validates OAuth scopes for a tool configuration.
+   *
+   * This method validates that the current request's OAuth token contains all
+   * required scopes for the given tool. If scopes are empty, any authenticated
+   * user is allowed.
+   *
+   * @param \Drupal\mcp_server\Entity\McpToolConfig $config
+   *   The tool configuration entity.
+   * @param string $mcpName
+   *   The MCP tool name for error messages.
+   * @param bool $throwOnFailure
+   *   TRUE to throw InsufficientScopeException on failure, FALSE to log a
+   *   warning.
+   *
+   * @throws \Drupal\mcp_server\Exception\InsufficientScopeException
+   *   If throwOnFailure is TRUE and required scopes are missing.
+   */
+  protected function validateToolScopes(
+    McpToolConfig $config,
+    string $mcpName,
+    bool $throwOnFailure,
+  ): void {
+    $required_scopes = $config->getScopes();
+
+    // No restrictions if scopes array is empty.
+    if (empty($required_scopes)) {
+      return;
+    }
+
+    // Extract scopes from the current request's OAuth token.
+    $token_scopes = $this->scopeValidator->extractTokenScopes();
+
+    // Validate that all required scopes are present.
+    $validation = $this->scopeValidator->validateScopes(
+      $required_scopes,
+      $token_scopes
+    );
+
+    if (!$validation->isValid) {
+      $message = sprintf(
+        'User lacks required scopes for tool %s. Required: [%s], Missing: [%s], Current: [%s]',
+        $mcpName,
+        implode(', ', $validation->requiredScopes),
+        implode(', ', $validation->missingScopes),
+        implode(', ', $validation->tokenScopes)
+      );
+
+      if ($throwOnFailure) {
+        throw new InsufficientScopeException(
+          $message,
+          $mcpName,
+          $validation->requiredScopes,
+          $validation->missingScopes,
+          $validation->tokenScopes
+        );
+      }
+      else {
+        $this->logger->warning(
+          'User lacks required scopes for tool @tool but optional auth mode allows execution. Required: @required, Missing: @missing, Current: @current',
+          [
+            '@tool' => $mcpName,
+            '@required' => implode(', ', $validation->requiredScopes),
+            '@missing' => implode(', ', $validation->missingScopes),
+            '@current' => implode(', ', $validation->tokenScopes),
+          ]
+        );
+      }
+    }
   }
 
 }
