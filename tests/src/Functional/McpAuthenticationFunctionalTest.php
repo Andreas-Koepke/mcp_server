@@ -10,7 +10,6 @@ use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\simple_oauth\Entity\Oauth2Token;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
-use Drupal\user\Entity\User;
 
 /**
  * Tests authentication flows via HTTP requests.
@@ -390,23 +389,37 @@ final class McpAuthenticationFunctionalTest extends BrowserTestBase {
             $this->response = $response;
           }
 
+          /**
+           *
+           */
           public function has($name): bool {
             return $this->response->hasHeader($name);
           }
 
+          /**
+           *
+           */
           public function get($name): ?string {
             return $this->response->getHeaderLine($name);
           }
+
         };
       }
 
+      /**
+       *
+       */
       public function getStatusCode(): int {
         return $this->response->getStatusCode();
       }
 
+      /**
+       *
+       */
       public function getContent(): string {
         return $this->response->getBody()->getContents();
       }
+
     };
   }
 

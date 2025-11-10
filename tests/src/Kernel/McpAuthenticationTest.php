@@ -177,7 +177,7 @@ final class McpAuthenticationTest extends KernelTestBase {
       'mcp_name' => 'auth_optional_tool',
       'status' => TRUE,
     ]);
-    // optional is the default, but set it explicitly for clarity.
+    // Optional is the default, but set it explicitly for clarity.
     $config->setAuthenticationMode('optional');
     $config->save();
 

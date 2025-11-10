@@ -388,3 +388,68 @@ This order ensures each component can be tested independently before integration
 - Add examples of metadata responses
 - Document cache invalidation strategy
 - Provide client integration examples
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: OAuth Scope Discovery Service]
+    002[Task 002: Cache Invalidation Hooks]
+    003[Task 003: Resource Metadata Subscriber]
+    004[Task 004: Extend Tool API Discovery]
+    005[Task 005: Integration Tests]
+    
+    001 --> 003
+    001 --> 005
+    002 --> 005
+    003 --> 005
+    004 --> 005
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/task-manager/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Foundation Infrastructure
+**Parallel Tasks:**
+- ✔️ Task 001: OAuth Scope Discovery Service - Create service to aggregate and cache OAuth scopes from enabled MCP tool configurations
+- ✔️ Task 002: Cache Invalidation Hooks - Add cache invalidation to McpToolConfig entity for automatic discovery cache refresh
+- ✔️ Task 004: Extend Tool API Discovery - Add authorization metadata to tools/list endpoint with per-tool authentication requirements
+
+**Rationale**: These three tasks have no dependencies and can be implemented in parallel. They form the foundation of the discovery system.
+
+### ✅ Phase 2: RFC 9728 Integration
+**Parallel Tasks:**
+- ✔️ Task 003: Resource Metadata Subscriber - Create event subscriber to extend RFC 9728 metadata with MCP scopes (depends on: 001)
+
+**Rationale**: Requires Task 001 (OAuthScopeDiscoveryService) to be completed, as it uses this service to fetch scopes.
+
+### ✅ Phase 3: Quality Assurance
+**Parallel Tasks:**
+- ✔️ Task 005: Integration Tests - Write comprehensive kernel and functional tests for all discovery components (depends on: 001, 002, 003, 004)
+
+**Rationale**: Tests verify integration of all previous components. Must be executed after all implementation tasks are complete.
+
+### Post-phase Actions
+
+After Phase 3 completion:
+1. Run full test suite: `vendor/bin/phpunit web/modules/contrib/mcp_server/tests/`
+2. Verify RFC 9728 compliance: Test `/.well-known/oauth-protected-resource` endpoint
+3. Verify tools/list metadata: Test authorization field appears correctly
+4. Code quality checks:
+   - `vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
+   - `vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
+5. Manual integration test with MCP Inspector or equivalent client
+6. Documentation: Update README with OAuth discovery examples
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
+- Maximum Parallelism: 3 tasks (in Phase 1)
+- Critical Path Length: 3 phases
+- Estimated Effort: 2-3 days for experienced Drupal developer
+- Key Milestones:
+  - Phase 1: Foundation services operational
+  - Phase 2: RFC 9728 metadata extended
+  - Phase 3: Comprehensive test coverage achieved
