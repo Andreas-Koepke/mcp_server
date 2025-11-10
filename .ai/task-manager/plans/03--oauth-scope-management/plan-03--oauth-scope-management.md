@@ -935,9 +935,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 006: Integrate Scope Validation into McpBridgeService (depends on: 002, 003, 004)
 
-### Phase 5: Transport Layer
+### ✅ Phase 5: Transport Layer
 **Parallel Tasks:**
-- Task 007: Add InsufficientScopeException Handling to Controllers (depends on: 004, 006)
+- ✔️ Task 007: Add InsufficientScopeException Handling to Controllers (depends on: 004, 006)
 
 ### Phase 6: Quality Assurance
 **Parallel Tasks:**
