@@ -939,12 +939,75 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 007: Add InsufficientScopeException Handling to Controllers (depends on: 004, 006)
 
-### Phase 6: Quality Assurance
+### ✅ Phase 6: Quality Assurance
 **Parallel Tasks:**
-- Task 008: Write Comprehensive Tests for OAuth Scope Management (depends on: 006, 007)
+- ✔️ Task 008: Write Comprehensive Tests for OAuth Scope Management (depends on: 006, 007)
 
 ### Execution Summary
 - Total Phases: 6
 - Total Tasks: 8
 - Maximum Parallelism: 2 tasks (in Phase 1 and Phase 2)
 - Critical Path Length: 6 phases
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2025-11-10
+
+### Results
+
+Successfully implemented OAuth scope-based authorization for MCP Server tools, enabling fine-grained access control through OAuth scope validation. All 8 tasks across 6 phases were completed successfully.
+
+**Key Deliverables**:
+- **Phase 3**: OAuth scope selection UI in McpToolConfigForm with conditional display based on authentication mode
+- **Phase 4**: Scope validation integration in McpBridgeService with mode-specific enforcement (disabled/required/optional)
+- **Phase 5**: InsufficientScopeException handling in both HTTP and STDIO transports with proper 403 error responses
+- **Phase 6**: Comprehensive test suite with 15 tests (7 unit + 8 kernel) and 55 assertions, all passing
+
+**Technical Implementation**:
+- Added `scopes` field to McpToolConfig entity for storing required OAuth scope IDs
+- Created OAuthScopeValidator service for token scope extraction and validation
+- Created InsufficientScopeException with detailed error data (required/missing/current scopes)
+- Integrated scope checks into authentication flow with proper mode handling
+- Implemented JSON-RPC compliant error responses with OAuth 2.0 headers
+
+**Code Quality**:
+- All code passes PHPStan level 1 analysis
+- All code passes PHPCS Drupal/DrupalPractice standards
+- 100% test pass rate (15/15 tests passing)
+- Clean git history with 4 descriptive commits (one per phase)
+
+### Noteworthy Events
+
+**Constructor Property Promotion Issue (Phase 3)**:
+- PHPStan initially flagged issues with using `private readonly` for EntityTypeManager and LoggerFactory properties that override parent class properties
+- **Resolution**: Changed from constructor property promotion to explicit assignment in constructor body to avoid readonly/type conflicts with parent properties
+- **Impact**: Minor refactoring required, no functionality affected
+
+**Kernel Test Performance (Phase 6)**:
+- Kernel tests took significantly longer to run (~2 minutes) compared to unit tests (~0.01 seconds)
+- **Cause**: Drupal kernel bootstrap overhead for database and entity system initialization
+- **Decision**: Accepted as normal for kernel tests; focused on "write a few tests, mostly integration" philosophy
+- **Result**: Achieved comprehensive coverage with only 15 well-targeted tests instead of exhaustive functional tests
+
+**No Functional Tests Required**:
+- Initially planned functional tests were deemed unnecessary given comprehensive kernel test coverage
+- **Rationale**: OAuth token generation in test environment would add significant complexity for minimal value
+- **Outcome**: Kernel tests provide sufficient integration coverage for scope enforcement logic
+
+### Recommendations
+
+**Immediate Follow-up Actions**:
+1. **PRD 3 Implementation**: Proceed with scope aggregation and RFC 9728 metadata integration as planned
+2. **Documentation**: Update module README with OAuth scope management configuration examples
+3. **Default Scopes**: Consider shipping default oauth2_scope entities for common use cases (e.g., `mcp:read`, `mcp:write`)
+
+**Future Enhancements**:
+- Consider adding scope caching to reduce oauth2_token entity loads per request
+- Explore scope inheritance/hierarchy for more flexible permission models
+- Add admin UI bulk operations for assigning scopes across multiple tools
+
+**Testing Observations**:
+- Test suite execution time is acceptable for CI/CD pipelines
+- Current test coverage focuses appropriately on business logic vs framework features
+- No additional testing infrastructure needed at this time
