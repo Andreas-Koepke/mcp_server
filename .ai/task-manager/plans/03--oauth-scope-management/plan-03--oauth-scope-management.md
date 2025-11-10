@@ -931,9 +931,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 005: Add Scope Selection UI to McpToolConfigForm (depends on: 001, 002)
 
-### Phase 4: Integration Layer
+### ✅ Phase 4: Integration Layer
 **Parallel Tasks:**
-- Task 006: Integrate Scope Validation into McpBridgeService (depends on: 002, 003, 004)
+- ✔️ Task 006: Integrate Scope Validation into McpBridgeService (depends on: 002, 003, 004)
 
 ### Phase 5: Transport Layer
 **Parallel Tasks:**

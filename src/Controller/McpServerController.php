@@ -6,6 +6,7 @@ namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
+use Drupal\mcp_server\Exception\InsufficientScopeException;
 use Mcp\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
@@ -102,6 +103,34 @@ final class McpServerController extends ControllerBase {
       ], 401);
 
       $response->headers->set('WWW-Authenticate', 'Bearer realm="mcp_server"');
+
+      return $response;
+    }
+    catch (InsufficientScopeException $e) {
+      // Insufficient OAuth scopes for tool execution.
+      // Error code -32003: Insufficient scope (PRD 2).
+      $this->logger->info('Insufficient scopes for tool @tool', [
+        '@tool' => $e->getToolName(),
+      ]);
+
+      // Extract request ID from request if available.
+      $request_data = json_decode($request->getContent(), TRUE);
+      $request_id = $request_data['id'] ?? NULL;
+
+      $response = new JsonResponse([
+        'jsonrpc' => '2.0',
+        'error' => [
+          'code' => -32003,
+          'message' => 'Insufficient OAuth scopes',
+          'data' => $e->getErrorData(),
+        ],
+        'id' => $request_id,
+      ], 403);
+
+      $response->headers->set(
+        'WWW-Authenticate',
+        'Bearer error="insufficient_scope"'
+      );
 
       return $response;
     }
