@@ -88,7 +88,7 @@ final class McpBridgeService {
 
         // Apply configuration overrides.
         $mcp_name = $config->getMcpName();
-        $enabled_tools[$mcp_name] = [
+        $tool_metadata = [
           'id' => $mcp_name,
           'label' => $config->label(),
           'description' => $config->getDescription() ?? $tool_definition['description'],
@@ -96,6 +96,17 @@ final class McpBridgeService {
           'inputSchema' => $tool_definition['inputSchema'],
           'destructive' => $tool_definition['destructive'],
         ];
+
+        // Add authorization metadata if authentication is configured.
+        if ($config->requiresAuthentication()) {
+          $tool_metadata['authorization'] = [
+            'method' => 'oauth2',
+            'mode' => $config->getAuthenticationMode(),
+            'requiredScopes' => $config->getScopes(),
+          ];
+        }
+
+        $enabled_tools[$mcp_name] = $tool_metadata;
       }
 
       return $enabled_tools;
@@ -154,7 +165,7 @@ final class McpBridgeService {
           }
 
           // Apply configuration overrides.
-          return [
+          $tool_metadata = [
             'id' => $mcpName,
             'label' => $config->label(),
             'description' => $config->getDescription() ?? $tool_definition['description'],
@@ -162,6 +173,17 @@ final class McpBridgeService {
             'inputSchema' => $tool_definition['inputSchema'],
             'destructive' => $tool_definition['destructive'],
           ];
+
+          // Add authorization metadata if authentication is configured.
+          if ($config->requiresAuthentication()) {
+            $tool_metadata['authorization'] = [
+              'method' => 'oauth2',
+              'mode' => $config->getAuthenticationMode(),
+              'requiredScopes' => $config->getScopes(),
+            ];
+          }
+
+          return $tool_metadata;
         }
       }
 

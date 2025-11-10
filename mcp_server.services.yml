@@ -80,3 +80,11 @@ services:
     arguments:
       - '@entity_type.manager'
       - '@request_stack'
+
+  # OAuth scope discovery service.
+  # Aggregates and caches unique OAuth scopes from enabled MCP tool configs.
+  mcp_server.oauth_scope_discovery:
+    class: Drupal\mcp_server\Service\OAuthScopeDiscoveryService
+    arguments:
+      - '@entity_type.manager'
+      - '@cache.default'

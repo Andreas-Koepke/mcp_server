@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Entity;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
 
@@ -170,6 +171,20 @@ final class McpToolConfig extends ConfigEntityBase {
   }
 
   /**
+   * Checks if authentication is enabled for this tool.
+   *
+   * Returns TRUE for both 'required' and 'optional' modes, indicating that
+   * authentication metadata should be included in tool responses.
+   *
+   * @return bool
+   *   TRUE if authentication is enabled (required or optional), FALSE if
+   *   disabled.
+   */
+  public function requiresAuthentication(): bool {
+    return $this->getAuthenticationMode() !== 'disabled';
+  }
+
+  /**
    * Gets the required OAuth scopes for this tool.
    *
    * @return array
@@ -203,6 +218,22 @@ final class McpToolConfig extends ConfigEntityBase {
     if (empty($this->tool_id)) {
       throw new \InvalidArgumentException('The tool_id field is required.');
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function postSave(EntityStorageInterface $storage, $update = TRUE): void {
+    parent::postSave($storage, $update);
+    Cache::invalidateTags(['mcp_server:discovery']);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function postDelete(EntityStorageInterface $storage, array $entities): void {
+    parent::postDelete($storage, $entities);
+    Cache::invalidateTags(['mcp_server:discovery']);
   }
 
 }
