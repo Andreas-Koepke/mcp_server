@@ -1,33 +1,53 @@
 {
-  "name": "drupal/mcp_server",
-  "type": "drupal-module",
-  "description": "Drupal integration module for Model Context Protocol (MCP) using the official mcp/sdk. Enables AI assistants to interact with Drupal resources, content, and APIs through MCP tools, resources, and prompts.",
-  "license": "GPL-2.0-or-later",
-  "authors": [
-    {
-      "name": "Mateu Aguiló Bosch",
-      "email": "mateu@mateuaguilo.com"
+    "name": "drupal/mcp_server",
+    "type": "drupal-module",
+    "description": "Drupal integration module for Model Context Protocol (MCP) using the official mcp/sdk. Enables AI assistants to interact with Drupal resources, content, and APIs through MCP tools, resources, and prompts.",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Mateu Aguiló Bosch",
+            "email": "mateu@mateuaguilo.com"
+        }
+    ],
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://packages.drupal.org/8"
+        }
+    ],
+    "require": {
+        "php": "^8.3",
+        "drupal/tool": "*",
+        "mcp/sdk": "*",
+        "php-http/discovery": "^1.20",
+        "psr/http-message": "^2.0",
+        "psr/http-factory": "^1.1"
+    },
+    "require-dev": {
+        "drupal/coder": "^8",
+        "phpstan/phpstan": "^2.1",
+        "mglaman/phpstan-drupal": "^2.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/extension-installer": "^1.4"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "scripts": {
+        "syntax:check": "find . -type f \\( -name '*.php' -o -name '*.module' -o -name '*.install' \\) ! -path './vendor/*' ! -path './node_modules/*' -exec php -l {} + | grep -v 'No syntax errors detected' || echo 'All PHP files have valid syntax'",
+        "lint:check": [
+            "@syntax:check",
+            "php ./vendor/bin/phpcs --ignore=vendor/*,node_modules/* --standard=Drupal,DrupalPractice --extensions=php,module/php,install/php,inc/php,yml ."
+
+        ],
+        "lint:fix": "php ./vendor/bin/phpcbf --ignore=vendor/*,node_modules/* --standard=Drupal,DrupalPractice --extensions=php,module/php,install/php,inc/php,yml .",
+        "release": "npm run semantic-release"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "phpstan/extension-installer": true
+        }
     }
-  ],
-  "require": {
-    "php": "^8.3",
-    "drupal/core": "^10 || ^11",
-    "drupal/tool": "^1.0",
-    "mcp/sdk": "dev-main",
-    "php-http/discovery": "^1.20",
-    "psr/http-message": "^2.0",
-    "psr/http-factory": "^1.1"
-  },
-  "require-dev": {
-    "phpunit/phpunit": "^10.5"
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true,
-  "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "php-http/discovery": true,
-      "dealerdirect/phpcodesniffer-composer-installer": true
-    }
-  }
 }

@@ -1,11 +1,13 @@
 # MCP Server Module - Agent Guidelines
 
+**CRITICAL**: this module is still in active development and has not been released yet. Do not add any backwards compatibility layers, or migrations, in any of your solutions.
+
 ## Build/Test Commands
-- **Run all tests**: `vendor/bin/phpunit web/modules/contrib/mcp_server/tests/`
-- **Run single test**: `vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
-- **Lint code**: `vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
-- **Static analysis**: `vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
-- **Clear cache**: `vendor/bin/drush cache:rebuild`
+- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/`
+- **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
+- **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
+- **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
+- **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
 
 ## Code Style (PHP 8.3+)
 - **Strict types**: Always use `declare(strict_types=1);`
@@ -19,3 +21,32 @@
 - **Data objects**: Favor plain data objects over keyed arrays for better DX
 - **Error handling**: Use specific exception classes; never suppress errors in production code
 - **Testing**: Test business logic only, not framework features; green tests must mean working code
+
+## Testing Philosophy
+
+### Core Principle
+**Test what your module does, not what the framework does.**
+
+If a test would pass or fail regardless of your module's code, it's testing the framework, not your module. Framework tests belong in the framework's test suite.
+
+### Scope Guidelines
+
+**Test module-specific logic:**
+- Custom validation, computation, or transformation logic written in this module
+- Integration between services where module-specific behavior occurs
+- Business rules and workflows unique to this module's purpose
+
+**Do NOT test framework behavior:**
+- Base class functionality inherited from framework parent classes
+- Standard framework APIs that work the same way for all modules
+- Language features or standard library behavior
+- Framework subsystems (storage, cache, routing, etc.) that aren't modified by this module
+
+**Ask yourself:** "If the framework implementation changes but maintains the same contract, would this test still be relevant to my module?" If no, you're testing the framework.
+
+### Performance Considerations
+
+Expensive test setup (database, HTTP stack, full bootstrap) should be minimized:
+- Consolidate test scenarios to reduce expensive setup repetition
+- Use the lightest test base class that covers your needs (Unit < Kernel < Functional)
+- Prefer helper methods over additional test methods when they share expensive setup

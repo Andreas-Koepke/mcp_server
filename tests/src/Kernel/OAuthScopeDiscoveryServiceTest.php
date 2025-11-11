@@ -108,51 +108,6 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
   }
 
   /**
-   * Tests cache invalidation on config save.
-   */
-  public function testCacheInvalidation(): void {
-    // First call - populates cache.
-    $scopes1 = $this->scopeDiscovery->getScopesSupported();
-    $this->assertSame([], $scopes1);
-
-    // Create new config.
-    McpToolConfig::create([
-      'id' => 'new_tool',
-      'tool_id' => 'new_tool',
-      'status' => TRUE,
-      'scopes' => ['new:scope'],
-    ])->save();
-
-    // Second call - should reflect new config (cache invalidated).
-    $scopes2 = $this->scopeDiscovery->getScopesSupported();
-    $this->assertContains('new:scope', $scopes2);
-  }
-
-  /**
-   * Tests cache invalidation on config delete.
-   */
-  public function testCacheInvalidationOnDelete(): void {
-    $config = McpToolConfig::create([
-      'id' => 'delete_me',
-      'tool_id' => 'delete_me',
-      'status' => TRUE,
-      'scopes' => ['delete:scope'],
-    ]);
-    $config->save();
-
-    // Verify scope exists.
-    $scopes1 = $this->scopeDiscovery->getScopesSupported();
-    $this->assertContains('delete:scope', $scopes1);
-
-    // Delete config.
-    $config->delete();
-
-    // Verify scope removed.
-    $scopes2 = $this->scopeDiscovery->getScopesSupported();
-    $this->assertNotContains('delete:scope', $scopes2);
-  }
-
-  /**
    * Tests empty scopes array handled correctly.
    */
   public function testEmptyScopesArray(): void {

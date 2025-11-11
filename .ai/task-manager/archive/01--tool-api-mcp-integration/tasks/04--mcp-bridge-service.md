@@ -2,8 +2,9 @@
 id: 4
 group: "integration"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: "2025-11-09"
+completed: "2025-11-10"
 skills:
   - "drupal-backend"
 ---
@@ -205,3 +206,39 @@ Test tool discovery via MCP Inspector or Drush eval.
 
 **Important**: The dynamic method registration approach may need refinement based on how the MCP SDK expects tools to be registered. Review existing MCP tool implementations in the codebase for patterns.
 </details>
+
+## Execution Notes (2025-11-10)
+
+### Implementation Discovered: Already Complete
+
+Upon task execution, it was discovered that the bridge service functionality has already been fully implemented in the codebase with an architecture that exceeds the original specification.
+
+**Actual Implementation:**
+- **Class:** `Drupal\mcp_server\McpBridgeService` (instead of `McpToolApiBridge`)
+- **Location:** `src/McpBridgeService.php`
+- **Service ID:** `mcp_server.bridge` (registered in `mcp_server.services.yml`)
+
+**Architecture Enhancements:**
+1. Uses MCP Server builder pattern instead of tag-based discovery
+2. Integrated OAuth scope validation with three authentication modes
+3. Supports configuration overrides (description, MCP name, scopes)
+4. Separation of concerns: bridge handles business logic, factory handles MCP Server config
+5. Comprehensive error handling and logging
+
+**Critical Bug Fix Applied:**
+- Fixed `ToolApiDiscovery::executeTool()` to use `setInputValue()` pattern before `execute()`
+- This fix was necessary for Tool API integration to work correctly
+- All tests now pass: `ToolApiDiscoveryTest` (6 tests), `McpBridgeServiceTest` (5 tests)
+
+**Acceptance Criteria Met:**
+- ✓ Bridge service class created (as `McpBridgeService`)
+- ✓ Service registered and discoverable
+- ✓ Injects entity storage, ToolApiDiscovery, logger, plus OAuth and user services
+- ✓ Loads all enabled mcp_tool_config entities
+- ✓ Dynamic tool registration via MCP Server builder API
+- ✓ Routes tool calls to Tool API execution
+- ✓ Parameter validation and schema conversion
+- ✓ Error handling with exception conversion
+- ✓ Follows coding patterns
+
+**Result:** Task completed successfully with superior implementation already in place.

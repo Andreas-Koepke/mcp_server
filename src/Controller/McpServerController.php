@@ -64,8 +64,6 @@ final class McpServerController extends ControllerBase {
    */
   public function handle(Request $request): Response {
     try {
-      $this->logger->info('Handling MCP HTTP request');
-
       $transport = new StreamableHttpTransport(
         $this->httpMessageFactory->createRequest($request),
         $this->responseFactory,
@@ -73,9 +71,63 @@ final class McpServerController extends ControllerBase {
         logger: $this->logger,
       );
 
-      $psrResponse = $this->mcpServer->run($transport);
+      $psr_response = $this->mcpServer->run($transport);
 
-      return $this->httpFoundationFactory->createResponse($psrResponse);
+      // Check if the response contains an authentication error.
+      // The MCP Server library catches exceptions from tool handlers and
+      // converts them to JSON-RPC INTERNAL_ERROR (-32603). We detect our
+      // custom error types by checking for special markers in the message.
+      $response_body = (string) $psr_response->getBody();
+      $json_response = json_decode($response_body, TRUE);
+
+      if (isset($json_response['error']) && is_array($json_response['error'])) {
+        $error_message = $json_response['error']['message'] ?? '';
+
+        // Check for authentication error marker.
+        if (str_contains($error_message, '[AUTH_REQUIRED]')) {
+          $this->logger->info('Converting MCP authentication error to HTTP 401');
+
+          // Extract request ID and rewrite the error response.
+          $request_id = $json_response['id'] ?? NULL;
+          $clean_message = str_replace('[AUTH_REQUIRED]', '', $error_message);
+
+          $response = new JsonResponse([
+            'jsonrpc' => '2.0',
+            'error' => [
+              'code' => -32001,
+              'message' => 'Authentication required',
+              'data' => ['details' => $clean_message],
+            ],
+            'id' => $request_id,
+          ], 401);
+
+          $response->headers->set('WWW-Authenticate', 'Bearer realm="mcp_server"');
+          return $response;
+        }
+
+        // Check for insufficient scope error marker.
+        if (str_contains($error_message, '[INSUFFICIENT_SCOPE]')) {
+          $this->logger->info('Converting MCP scope error to HTTP 403');
+
+          $request_id = $json_response['id'] ?? NULL;
+          $clean_message = str_replace('[INSUFFICIENT_SCOPE]', '', $error_message);
+
+          $response = new JsonResponse([
+            'jsonrpc' => '2.0',
+            'error' => [
+              'code' => -32003,
+              'message' => 'Insufficient OAuth scopes',
+              'data' => ['details' => $clean_message],
+            ],
+            'id' => $request_id,
+          ], 403);
+
+          $response->headers->set('WWW-Authenticate', 'Bearer error="insufficient_scope"');
+          return $response;
+        }
+      }
+
+      return $this->httpFoundationFactory->createResponse($psr_response);
     }
     catch (AuthenticationRequiredException $e) {
       // Authentication required for tool execution.

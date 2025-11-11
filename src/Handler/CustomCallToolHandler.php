@@ -57,20 +57,10 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
     $tool_name = $request->name;
     $arguments = $request->arguments ?? [];
 
-    $this->logger->debug('Executing tool via custom handler', [
-      'name' => $tool_name,
-      'arguments' => $arguments,
-    ]);
-
     try {
       // Call bridge service directly with arguments as associative array.
       // No parameter name matching or code generation needed!
       $result = $this->bridge->executeMcpTool($tool_name, $arguments);
-
-      $this->logger->debug('Tool executed successfully', [
-        'name' => $tool_name,
-        'result_type' => gettype($result),
-      ]);
 
       // Wrap result in CallToolResult if needed.
       if (!$result instanceof CallToolResult) {

@@ -22,6 +22,13 @@ class AuthenticationRequiredException extends \RuntimeException {
   protected $authenticationMode;
 
   /**
+   * JSON-RPC error code for authentication required.
+   *
+   * @see https://github.com/yourusername/yourproject/blob/main/docs/authentication.md
+   */
+  public const ERROR_CODE = -32001;
+
+  /**
    * Constructs an AuthenticationRequiredException.
    *
    * @param string $tool_name
@@ -41,7 +48,8 @@ class AuthenticationRequiredException extends \RuntimeException {
       $authentication_mode
     );
 
-    parent::__construct($message, 0, $previous);
+    // Use the JSON-RPC error code as the exception code.
+    parent::__construct($message, self::ERROR_CODE, $previous);
   }
 
   /**

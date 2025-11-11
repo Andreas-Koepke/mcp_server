@@ -51,54 +51,6 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   }
 
   /**
-   * Tests McpToolConfig scope field persistence and retrieval.
-   */
-  public function testScopeFieldPersistence(): void {
-    $scopes = ['read', 'write', 'delete'];
-
-    // Create config with scopes.
-    $config = McpToolConfig::create([
-      'id' => 'test_scopes',
-      'label' => 'Test Scopes',
-      'tool_id' => 'mcp_server_test:example',
-      'status' => TRUE,
-      'authentication_mode' => 'required',
-    ]);
-    $config->setScopes($scopes);
-    $config->save();
-
-    // Reload and verify scopes persisted.
-    $storage = $this->container->get('entity_type.manager')
-      ->getStorage('mcp_tool_config');
-    $storage->resetCache();
-    $loaded = $storage->load('test_scopes');
-
-    $this->assertInstanceOf(McpToolConfig::class, $loaded);
-    $this->assertEquals($scopes, $loaded->getScopes());
-  }
-
-  /**
-   * Tests empty scopes array persistence.
-   */
-  public function testEmptyScopesPersistence(): void {
-    $config = McpToolConfig::create([
-      'id' => 'no_scopes',
-      'label' => 'No Scopes',
-      'tool_id' => 'mcp_server_test:example',
-      'status' => TRUE,
-    ]);
-    $config->setScopes([]);
-    $config->save();
-
-    $storage = $this->container->get('entity_type.manager')
-      ->getStorage('mcp_tool_config');
-    $storage->resetCache();
-    $loaded = $storage->load('no_scopes');
-
-    $this->assertEquals([], $loaded->getScopes());
-  }
-
-  /**
    * Tests disabled authentication mode allows anonymous access.
    */
   public function testDisabledAuthenticationModeAllowsAnonymous(): void {
@@ -169,7 +121,8 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config->setScopes([]);
     $config->save();
 
-    // Should not throw exception (no scope restrictions for authenticated user).
+    // Should not throw exception (no scope restrictions for
+    // authenticated user).
     try {
       $this->mcpBridge->executeMcpTool('empty_scopes_test', [
         'message' => 'test message',

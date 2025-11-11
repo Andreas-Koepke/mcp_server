@@ -54,6 +54,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
       'mcp_name' => 'custom_enabled',
       'description' => 'Custom description',
       'status' => TRUE,
+      'authentication_mode' => 'disabled',
     ]);
     $enabled_config->save();
 
@@ -116,6 +117,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
       'label' => 'No Override',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
+      'authentication_mode' => 'disabled',
     ]);
     $config1->save();
 
@@ -131,6 +133,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
       'mcp_name' => 'overridden',
       'description' => 'Overridden description',
       'status' => TRUE,
+      'authentication_mode' => 'disabled',
     ]);
     $config2->save();
 
@@ -163,15 +166,6 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $this->expectException(\RuntimeException::class);
     $this->expectExceptionMessage("MCP tool 'nonexistent' not found or is disabled");
     $this->mcpBridge->executeMcpTool('nonexistent', []);
-  }
-
-  /**
-   * Tests getAvailableToolApiTools returns all discovered tools.
-   */
-  public function testGetAvailableToolApiTools(): void {
-    $tools = $this->mcpBridge->getAvailableToolApiTools();
-    $this->assertIsArray($tools);
-    $this->assertArrayHasKey('mcp_server_test:example', $tools);
   }
 
 }

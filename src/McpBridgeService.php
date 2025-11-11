@@ -224,18 +224,19 @@ final class McpBridgeService {
     $tool_config = $this->loadToolConfigByMcpName($mcpName);
 
     if ($tool_config === NULL) {
+      $this->logger->error('Tool config not found for MCP name: @name', ['@name' => $mcpName]);
       throw new \RuntimeException(
         "MCP tool '$mcpName' not found or is disabled"
       );
     }
 
+    $authentication_mode = $tool_config->getAuthenticationMode();
+    $is_anonymous = $this->currentUser->isAnonymous();
+
     // Fast path: if authentication is disabled, skip all checks.
     if ($tool_config->getAuthenticationMode() === 'disabled') {
       return $this->executeToolById($tool_config->getToolId(), $parameters);
     }
-
-    $authentication_mode = $tool_config->getAuthenticationMode();
-    $is_anonymous = $this->currentUser->isAnonymous();
 
     // Handle required authentication mode.
     if ($authentication_mode === 'required') {

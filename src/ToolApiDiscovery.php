@@ -329,8 +329,13 @@ final class ToolApiDiscovery {
         );
       }
 
-      // Execute the tool with parameters.
-      $tool->execute($parameters);
+      // Set each parameter using setInputValue().
+      foreach ($parameters as $name => $value) {
+        $tool->setInputValue($name, $value);
+      }
+
+      // Execute the tool (no parameters needed).
+      $tool->execute();
 
       // Get the result.
       $result = $tool->getResult();

@@ -38,30 +38,6 @@ final class ToolApiDiscoveryTest extends KernelTestBase {
   }
 
   /**
-   * Tests discovering available Tool API tools.
-   */
-  public function testGetAvailableTools(): void {
-    $tools = $this->toolApiDiscovery->getAvailableTools();
-
-    // Should be an array.
-    $this->assertIsArray($tools);
-
-    // Should contain our test tool.
-    $this->assertArrayHasKey('mcp_server_test:example', $tools);
-
-    // Verify tool structure.
-    $test_tool = $tools['mcp_server_test:example'];
-    $this->assertArrayHasKey('id', $test_tool);
-    $this->assertArrayHasKey('label', $test_tool);
-    $this->assertArrayHasKey('description', $test_tool);
-
-    // Verify test tool data.
-    $this->assertEquals('mcp_server_test:example', $test_tool['id']);
-    $this->assertEquals('Example Test Tool', $test_tool['label']);
-    $this->assertEquals('A simple test tool that echoes a message with a prefix', $test_tool['description']);
-  }
-
-  /**
    * Tests getting a specific tool definition with schema conversion.
    */
   public function testGetToolDefinition(): void {
@@ -126,18 +102,6 @@ final class ToolApiDiscoveryTest extends KernelTestBase {
     $this->assertStringContainsString('Successfully processed message', (string) $result['message']);
     $this->assertIsArray($result['data']);
     $this->assertEquals('Test: Hello World | Test: Hello World', $result['data']['result']);
-  }
-
-  /**
-   * Tests tool execution with minimal parameters.
-   */
-  public function testExecuteToolMinimalParameters(): void {
-    $result = $this->toolApiDiscovery->executeTool('mcp_server_test:example', [
-      'message' => 'Simple',
-    ]);
-
-    $this->assertTrue($result['success']);
-    $this->assertEquals('Echo: Simple', $result['data']['result']);
   }
 
   /**

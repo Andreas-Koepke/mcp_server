@@ -28,56 +28,6 @@ final class McpToolConfigTest extends KernelTestBase {
   }
 
   /**
-   * Tests full entity lifecycle: create, load, update, delete.
-   */
-  public function testEntityCrudOperations(): void {
-    // Test creation.
-    $config = McpToolConfig::create([
-      'id' => 'test_tool',
-      'label' => 'Test Tool',
-      'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'custom_example',
-      'description' => 'Custom description for testing',
-      'status' => TRUE,
-    ]);
-
-    $config->save();
-
-    // Verify entity was created.
-    $this->assertNotEmpty($config->id());
-    $this->assertEquals('test_tool', $config->id());
-    $this->assertEquals('Test Tool', $config->label());
-    $this->assertEquals('mcp_server_test:example', $config->getToolId());
-    $this->assertEquals('custom_example', $config->getMcpName());
-    $this->assertEquals('Custom description for testing', $config->getDescription());
-    $this->assertTrue($config->status());
-
-    // Test loading.
-    $loaded_config = McpToolConfig::load('test_tool');
-    $this->assertInstanceOf(McpToolConfig::class, $loaded_config);
-    $this->assertEquals('test_tool', $loaded_config->id());
-    $this->assertEquals('mcp_server_test:example', $loaded_config->getToolId());
-
-    // Test update.
-    $loaded_config->set('description', 'Updated description');
-    $loaded_config->save();
-
-    $reloaded_config = McpToolConfig::load('test_tool');
-    $this->assertEquals('Updated description', $reloaded_config->getDescription());
-
-    // Test status field (enable/disable).
-    $reloaded_config->setStatus(FALSE);
-    $reloaded_config->save();
-    $disabled_config = McpToolConfig::load('test_tool');
-    $this->assertFalse($disabled_config->status());
-
-    // Test deletion.
-    $reloaded_config->delete();
-    $deleted_config = McpToolConfig::load('test_tool');
-    $this->assertNull($deleted_config);
-  }
-
-  /**
    * Tests getMcpName() fallback behavior.
    */
   public function testMcpNameFallback(): void {
@@ -112,33 +62,19 @@ final class McpToolConfigTest extends KernelTestBase {
   }
 
   /**
-   * Tests configuration export/import.
+   * Tests setter validation with invalid authentication mode.
    */
-  public function testConfigurationExportImport(): void {
+  public function testAuthenticationModeValidation(): void {
     $config = McpToolConfig::create([
-      'id' => 'export_test',
-      'label' => 'Export Test',
-      'tool_id' => 'test:export',
-      'mcp_name' => 'exported_tool',
-      'description' => 'Test export',
+      'id' => 'test_auth_validation',
+      'label' => 'Test Auth Validation',
+      'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
     ]);
-    $config->save();
 
-    // Get exported configuration.
-    $exported = $config->toArray();
-
-    $this->assertArrayHasKey('id', $exported);
-    $this->assertArrayHasKey('label', $exported);
-    $this->assertArrayHasKey('tool_id', $exported);
-    $this->assertArrayHasKey('mcp_name', $exported);
-    $this->assertArrayHasKey('description', $exported);
-    $this->assertArrayHasKey('status', $exported);
-
-    // Verify export values.
-    $this->assertEquals('export_test', $exported['id']);
-    $this->assertEquals('test:export', $exported['tool_id']);
-    $this->assertEquals('exported_tool', $exported['mcp_name']);
+    $this->expectException(\InvalidArgumentException::class);
+    $this->expectExceptionMessage('Invalid authentication mode');
+    $config->setAuthenticationMode('invalid_mode');
   }
 
 }
