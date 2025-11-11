@@ -13,9 +13,9 @@ services:
     arguments: ['mcp_server.settings']
 
   # MCP Server Factory.
-  # This factory creates fully configured MCP Server instances with all necessary
-  # tool handlers and settings applied. Tools are provided dynamically via
-  # McpBridgeService based on configuration entities.
+  # This factory creates fully configured MCP Server instances with custom
+  # request handler that intercepts tool calls. Tools are registered for
+  # discovery only; execution is handled by CustomCallToolHandler.
   mcp_server.server.factory:
     class: Drupal\mcp_server\McpServerFactory
     arguments:
@@ -26,9 +26,11 @@ services:
 
   # MCP Server.
   # The main server instance created by the factory.
+  # Set to not shared so it's recreated for each request with current user context.
   mcp_server.server:
     class: Mcp\Server
     factory: ['@mcp_server.server.factory', 'create']
+    shared: false
 
   # Logger channel for MCP server.
   logger.channel.mcp_server:
@@ -88,3 +90,12 @@ services:
     arguments:
       - '@entity_type.manager'
       - '@cache.default'
+
+  # Resource metadata subscriber.
+  # Extends RFC 9728 Protected Resource Metadata with MCP tool scopes.
+  mcp_server.resource_metadata_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\ResourceMetadataSubscriber
+    arguments:
+      - '@mcp_server.oauth_scope_discovery'
+    tags:
+      - { name: event_subscriber }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Mcp\Server;
 use Mcp\Server\Session\FileSessionStore;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -12,8 +13,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Factory for building configured MCP Server instances.
  *
- * This factory creates fully configured MCP Server instances with all necessary
- * tool handlers and settings applied.
+ * This factory creates fully configured MCP Server instances with custom
+ * request handler that intercepts tool calls. Tools are registered for
+ * discovery only; execution is handled by CustomCallToolHandler.
  */
 final class McpServerFactory {
 
@@ -50,13 +52,15 @@ final class McpServerFactory {
       ->setEventDispatcher($this->eventDispatcher)
       ->setSession($this->sessionStore);
 
-    // Register all enabled tools.
+    // Register custom handler to intercept tool calls.
+    $customHandler = new CustomCallToolHandler($this->mcpBridge, $this->logger);
+    $builder->addRequestHandler($customHandler);
+
+    // Register tools with dummy handlers for metadata discovery only.
     $enabled_tools = $this->mcpBridge->getEnabledTools();
     foreach ($enabled_tools as $tool_data) {
       $builder->addTool(
-        handler: function (array $arguments) use ($tool_data) {
-          return $this->mcpBridge->executeMcpTool($tool_data['id'], $arguments);
-        },
+        handler: fn() => NULL,
         name: $tool_data['id'],
         description: $tool_data['description'],
         inputSchema: $tool_data['inputSchema'],
