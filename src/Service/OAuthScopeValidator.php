@@ -23,7 +23,8 @@ final class OAuthScopeValidator {
    * Constructs a new OAuthScopeValidator.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager for loading oauth2_token and oauth2_scope entities.
+   *   The entity type manager for loading oauth2_token and oauth2_scope
+   *   entities.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
    *   The request stack for accessing the current request.
    * @param \Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface $httpMessageFactory

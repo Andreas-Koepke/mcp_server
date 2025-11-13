@@ -6,9 +6,7 @@ namespace Drupal\Tests\mcp_server\Functional;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\consumers\Entity\Consumer;
-use Drupal\Core\Url;
 use Drupal\mcp_server\Entity\McpToolConfig;
-use Drupal\simple_oauth\Entity\Oauth2Token;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\simple_oauth\Functional\RequestHelperTrait;
 use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
@@ -446,27 +444,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ]);
     $optional_tool->setAuthenticationMode('optional');
     $optional_tool->save();
-  }
-
-  /**
-   * Create a valid OAuth access token for the test user.
-   *
-   * @return string
-   *   The access token value.
-   */
-  private function createAccessToken(): string {
-    // Create an access token entity.
-    $token = Oauth2Token::create([
-      'bundle' => 'access_token',
-      'auth_user_id' => $this->testUser->id(),
-      'client' => $this->client->id(),
-      'value' => $this->randomMachineName(128),
-      'expire' => time() + 3600,
-      'status' => TRUE,
-    ]);
-    $token->save();
-
-    return $token->get('value')->value;
   }
 
   /**

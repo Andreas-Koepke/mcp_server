@@ -47,7 +47,7 @@ mcp_server.mcp_tool_config.*:
       type: string
       label: 'Authentication Mode'
       constraints:
-        AllowedValues: [required, optional, disabled]
+        AllowedValues: [required, disabled]
     scopes:
       type: sequence
       label: 'Required OAuth Scopes'

@@ -10,7 +10,7 @@ use Drupal\Core\Entity\EntityInterface;
 /**
  * Provides a listing of MCP Tool Configuration entities.
  */
-class McpToolConfigListBuilder extends ConfigEntityListBuilder {
+final class McpToolConfigListBuilder extends ConfigEntityListBuilder {
 
   /**
    * {@inheritdoc}

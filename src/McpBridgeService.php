@@ -246,20 +246,7 @@ final class McpBridgeService {
       }
 
       // Validate OAuth scopes (throws exception on failure).
-      $this->validateToolScopes($tool_config, $mcpName, TRUE);
-
-      return $this->executeToolById($tool_config->getToolId(), $parameters);
-    }
-
-    // Handle optional authentication mode.
-    if ($authentication_mode === 'optional') {
-      // If user is anonymous, execute without scope validation.
-      if ($is_anonymous) {
-        return $this->executeToolById($tool_config->getToolId(), $parameters);
-      }
-
-      // For authenticated users, validate scopes (logs warning on failure).
-      $this->validateToolScopes($tool_config, $mcpName, FALSE);
+      $this->validateToolScopes($tool_config, $mcpName);
 
       return $this->executeToolById($tool_config->getToolId(), $parameters);
     }
@@ -397,17 +384,13 @@ final class McpBridgeService {
    *   The tool configuration entity.
    * @param string $mcpName
    *   The MCP tool name for error messages.
-   * @param bool $throwOnFailure
-   *   TRUE to throw InsufficientScopeException on failure, FALSE to log a
-   *   warning.
    *
    * @throws \Drupal\mcp_server\Exception\InsufficientScopeException
-   *   If throwOnFailure is TRUE and required scopes are missing.
+   *   If required scopes are missing.
    */
   protected function validateToolScopes(
     McpToolConfig $config,
     string $mcpName,
-    bool $throwOnFailure,
   ): void {
     $required_scopes = $config->getScopeNames();
 
@@ -434,26 +417,13 @@ final class McpBridgeService {
         implode(', ', $validation->tokenScopes)
       );
 
-      if ($throwOnFailure) {
-        throw new InsufficientScopeException(
-          $message,
-          $mcpName,
-          $validation->requiredScopes,
-          $validation->missingScopes,
-          $validation->tokenScopes
-        );
-      }
-      else {
-        $this->logger->warning(
-          'User lacks required scopes for tool @tool but optional auth mode allows execution. Required: @required, Missing: @missing, Current: @current',
-          [
-            '@tool' => $mcpName,
-            '@required' => implode(', ', $validation->requiredScopes),
-            '@missing' => implode(', ', $validation->missingScopes),
-            '@current' => implode(', ', $validation->tokenScopes),
-          ]
-        );
-      }
+      throw new InsufficientScopeException(
+        $message,
+        $mcpName,
+        $validation->requiredScopes,
+        $validation->missingScopes,
+        $validation->tokenScopes
+      );
     }
   }
 

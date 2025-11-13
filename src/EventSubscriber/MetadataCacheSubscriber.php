@@ -26,7 +26,7 @@ final class MetadataCacheSubscriber implements EventSubscriberInterface {
    */
   public static function getSubscribedEvents(): array {
     // Run early in the response phase, before cache is finalized.
-    // Higher priority = runs earlier. Default Drupal caching runs at priority 0.
+    // Higher priority = runs earlier. Default caching runs at priority 0.
     return [
       KernelEvents::RESPONSE => ['onResponse', 100],
     ];

@@ -81,18 +81,18 @@ final class McpToolConfig extends ConfigEntityBase {
   /**
    * The authentication mode for this tool.
    *
-   * Possible values: 'required', 'optional', 'disabled'.
+   * Possible values: 'required', 'disabled'.
    *
    * @var string
    */
-  protected string $authentication_mode = 'optional';
+  protected string $authentication_mode = 'disabled';
 
   /**
    * Array of required OAuth scope IDs.
    *
    * Empty array means no scope restrictions (any authenticated user can
    * execute the tool). Scopes are only validated when authentication_mode
-   * is 'required' or 'optional'.
+   * is 'required'.
    *
    * @var array
    */
@@ -134,17 +134,17 @@ final class McpToolConfig extends ConfigEntityBase {
    * Gets the authentication mode for this tool.
    *
    * @return string
-   *   One of: 'required', 'optional', 'disabled'.
+   *   One of: 'required', 'disabled'.
    */
   public function getAuthenticationMode(): string {
-    return $this->authentication_mode ?? 'optional';
+    return $this->authentication_mode ?? 'disabled';
   }
 
   /**
    * Sets the authentication mode for this tool.
    *
    * @param string $mode
-   *   One of: 'required', 'optional', 'disabled'.
+   *   One of: 'required', 'disabled'.
    *
    * @return $this
    *   The entity for chaining.
@@ -153,7 +153,7 @@ final class McpToolConfig extends ConfigEntityBase {
    *   If the mode is not one of the allowed values.
    */
   public function setAuthenticationMode(string $mode): self {
-    if (!in_array($mode, ['required', 'optional', 'disabled'], TRUE)) {
+    if (!in_array($mode, ['required', 'disabled'], TRUE)) {
       throw new \InvalidArgumentException('Invalid authentication mode');
     }
     $this->authentication_mode = $mode;
@@ -173,12 +173,11 @@ final class McpToolConfig extends ConfigEntityBase {
   /**
    * Checks if authentication is enabled for this tool.
    *
-   * Returns TRUE for both 'required' and 'optional' modes, indicating that
-   * authentication metadata should be included in tool responses.
+   * Returns TRUE for 'required' mode, indicating that authentication metadata
+   * should be included in tool responses.
    *
    * @return bool
-   *   TRUE if authentication is enabled (required or optional), FALSE if
-   *   disabled.
+   *   TRUE if authentication is enabled (required), FALSE if disabled.
    */
   public function requiresAuthentication(): bool {
     return $this->getAuthenticationMode() !== 'disabled';
@@ -236,7 +235,7 @@ final class McpToolConfig extends ConfigEntityBase {
    * @return $this
    *   The entity for chaining.
    */
-  public function setScopes(array $scopes): static {
+  public function setScopes(array $scopes): self {
     $this->scopes = $scopes;
     return $this;
   }

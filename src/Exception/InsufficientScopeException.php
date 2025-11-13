@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\mcp_server\Exception;
 
 /**
  * Exception thrown when OAuth scopes are insufficient for a tool.
  */
-class InsufficientScopeException extends \RuntimeException {
+final class InsufficientScopeException extends \RuntimeException {
 
   /**
    * Constructs an InsufficientScopeException.
@@ -27,10 +29,10 @@ class InsufficientScopeException extends \RuntimeException {
    */
   public function __construct(
     string $message,
-    private readonly string $toolName,
-    private readonly array $requiredScopes,
-    private readonly array $missingScopes,
-    private readonly array $currentScopes,
+    public readonly string $toolName,
+    public readonly array $requiredScopes,
+    public readonly array $missingScopes,
+    public readonly array $currentScopes,
     int $code = 0,
     ?\Throwable $previous = NULL,
   ) {
@@ -38,50 +40,7 @@ class InsufficientScopeException extends \RuntimeException {
   }
 
   /**
-   * Gets the tool name.
-   *
-   * @return string
-   *   The tool name.
-   */
-  public function getToolName(): string {
-    return $this->toolName;
-  }
-
-  /**
-   * Gets the required scopes.
-   *
-   * @return array
-   *   The array of required OAuth scopes.
-   */
-  public function getRequiredScopes(): array {
-    return $this->requiredScopes;
-  }
-
-  /**
-   * Gets the missing scopes.
-   *
-   * @return array
-   *   The array of missing OAuth scopes.
-   */
-  public function getMissingScopes(): array {
-    return $this->missingScopes;
-  }
-
-  /**
-   * Gets the current scopes.
-   *
-   * @return array
-   *   The array of currently granted OAuth scopes.
-   */
-  public function getCurrentScopes(): array {
-    return $this->currentScopes;
-  }
-
-  /**
    * Gets structured error data for JSON-RPC error responses.
-   *
-   * @return array
-   *   An array containing tool name and scope information.
    */
   public function getErrorData(): array {
     return [
