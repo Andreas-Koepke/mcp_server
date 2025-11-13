@@ -81,8 +81,9 @@ final class OAuthScopeDiscoveryService {
     // Load all enabled configurations.
     $configs = $storage->loadMultiple($config_ids);
 
-    // Aggregate all scope IDs from configurations.
-    $all_scope_ids = array_reduce(
+    // Aggregate all scope names from configurations.
+    // Note: getScopes() returns scope names (strings), not entity IDs.
+    $all_scope_names = array_reduce(
       $configs,
       static fn(array $scopes, $config) => array_merge(
         $scopes,
@@ -91,34 +92,9 @@ final class OAuthScopeDiscoveryService {
       []
     );
 
-    // Deduplicate scope IDs.
-    $unique_scope_ids = array_unique($all_scope_ids);
-
-    // Load scope entities directly using entity storage and extract names.
-    $scope_names = [];
-    try {
-      $scope_storage = $this->entityTypeManager->getStorage('oauth2_scope');
-      foreach ($unique_scope_ids as $scope_id) {
-        try {
-          $scope = $scope_storage->load($scope_id);
-          if ($scope !== NULL) {
-            $scope_names[] = $scope->getName();
-          }
-        }
-        catch (\Exception $e) {
-          // Skip scopes that fail to load.
-          continue;
-        }
-      }
-    }
-    catch (\Exception $e) {
-      // If scope storage fails, return empty array.
-      $scope_names = [];
-    }
-
-    // Sort alphabetically and re-index for JSON array encoding.
+    // Deduplicate and sort scope names alphabetically.
+    $scope_names = array_values(array_unique($all_scope_names));
     sort($scope_names);
-    $scope_names = array_values(array_unique($scope_names));
 
     // Cache the result.
     $this->cacheBackend->set(

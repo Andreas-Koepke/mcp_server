@@ -88,11 +88,11 @@ final class McpToolConfig extends ConfigEntityBase {
   protected string $authentication_mode = 'disabled';
 
   /**
-   * Array of required OAuth scope IDs.
+   * Array of required OAuth scope names.
    *
-   * Empty array means no scope restrictions (any authenticated user can
-   * execute the tool). Scopes are only validated when authentication_mode
-   * is 'required'.
+   * Scope names like 'content:read', 'content:write', etc. Empty array means
+   * no scope restrictions (any authenticated user can execute the tool).
+   * Scopes are only validated when authentication_mode is 'required'.
    *
    * @var array
    */
@@ -194,43 +194,23 @@ final class McpToolConfig extends ConfigEntityBase {
   }
 
   /**
-   * Gets the required OAuth scope names by loading scope entities.
+   * Gets the required OAuth scope names.
    *
-   * This method loads the actual scope entities and extracts their names,
-   * ensuring proper scope name resolution rather than string manipulation.
+   * The scopes field directly stores scope names (e.g., 'content:read'),
+   * so this method simply returns them.
    *
    * @return array
    *   Array of scope names (strings).
    */
   public function getScopeNames(): array {
-    $scope_names = [];
-    try {
-      $scope_storage = \Drupal::entityTypeManager()->getStorage('oauth2_scope');
-      foreach ($this->scopes as $scope_id) {
-        try {
-          $scope = $scope_storage->load($scope_id);
-          if ($scope !== NULL) {
-            $scope_names[] = $scope->getName();
-          }
-        }
-        catch (\Exception $e) {
-          // Skip scopes that fail to load.
-          continue;
-        }
-      }
-    }
-    catch (\Exception $e) {
-      // If scope storage fails, return empty array.
-      return [];
-    }
-    return $scope_names;
+    return $this->scopes ?? [];
   }
 
   /**
    * Sets the required OAuth scopes for this tool.
    *
    * @param array $scopes
-   *   Array of scope IDs.
+   *   Array of scope names (e.g., ['content:read', 'content:write']).
    *
    * @return $this
    *   The entity for chaining.
