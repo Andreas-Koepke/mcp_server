@@ -101,7 +101,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertAnonymousRequestToRequiredToolReturns401();
     $this->assertAuthenticatedRequestToRequiredToolSucceeds();
     $this->assertInvalidTokenReturns401();
-    $this->assertAnonymousRequestToOptionalToolSucceeds();
 
     // OAuth metadata scenarios.
     $this->assertMetadataEndpointWithoutScopes();
@@ -266,47 +265,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * Assert anonymous request to optional mode tool succeeds.
-   */
-  private function assertAnonymousRequestToOptionalToolSucceeds(): void {
-    // Initialize MCP session without authentication.
-    $session_id = $this->initializeMcpSession();
-
-    // Build JSON-RPC request for optional auth tool.
-    $jsonrpc_request = [
-      'jsonrpc' => '2.0',
-      'method' => 'tools/call',
-      'params' => [
-        'name' => 'test_optional_tool',
-        'arguments' => ['message' => 'optional test'],
-      ],
-      'id' => 4,
-    ];
-
-    // Make request without Authorization header.
-    $response = $this->drupalPost(
-      '/_mcp',
-      Json::encode($jsonrpc_request),
-      [
-        'Content-Type' => 'application/json',
-        'Mcp-Session-Id' => $session_id,
-      ]
-    );
-
-    // Assert 200 OK status (tool execution allowed for anonymous).
-    $this->assertEquals(200, $response->getStatusCode(), 'Anonymous request to optional auth tool should succeed');
-
-    // Parse response body.
-    $body = Json::decode($response->getBody()->getContents());
-
-    // Should be a valid JSON-RPC response (not an error).
-    $this->assertEquals('2.0', $body['jsonrpc'], 'Response should be valid JSON-RPC 2.0');
-    $this->assertEquals(4, $body['id'], 'Response ID should match request ID');
-    $this->assertArrayNotHasKey('error', $body, 'Response should not contain error for optional auth tool');
-    $this->assertArrayHasKey('result', $body, 'Response should contain result when tool execution succeeds');
-  }
-
-  /**
    * Assert metadata endpoint works without scopes.
    */
   private function assertMetadataEndpointWithoutScopes(): void {
@@ -373,7 +331,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Required fields per RFC 9728.
     $this->assertArrayHasKey('resource', $metadata, 'RFC 9728 requires resource field');
 
-    // Optional but expected fields.
+    // scopes_supported is optional but must be an array if present.
     if (isset($metadata['scopes_supported'])) {
       $this->assertIsArray($metadata['scopes_supported'], 'scopes_supported must be an array if present');
       foreach ($metadata['scopes_supported'] as $scope) {
@@ -433,17 +391,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ]);
     $required_tool->setAuthenticationMode('required');
     $required_tool->save();
-
-    // Tool with optional authentication.
-    $optional_tool = McpToolConfig::create([
-      'id' => 'test_optional_auth',
-      'label' => 'Test Optional Auth',
-      'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'test_optional_tool',
-      'status' => TRUE,
-    ]);
-    $optional_tool->setAuthenticationMode('optional');
-    $optional_tool->save();
   }
 
   /**

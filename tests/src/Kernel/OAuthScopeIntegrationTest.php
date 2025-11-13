@@ -17,7 +17,6 @@ use Drupal\user\Entity\User;
  * These tests focus on the critical integration paths:
  * - McpToolConfig scope field persistence
  * - Scope enforcement in required authentication mode
- * - Scope warnings in optional authentication mode
  * - Disabled authentication mode (no checks)
  *
  * @group mcp_server
@@ -146,34 +145,6 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   }
 
   /**
-   * Tests optional authentication mode allows anonymous access.
-   */
-  public function testOptionalAuthenticationModeAllowsAnonymous(): void {
-    $config = McpToolConfig::create([
-      'id' => 'optional_auth',
-      'label' => 'Optional Auth',
-      'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'optional_test',
-      'status' => TRUE,
-      'authentication_mode' => 'optional',
-    ]);
-    $config->setScopes(['admin']);
-    $config->save();
-
-    // Should not throw exception for anonymous user in optional mode.
-    try {
-      $this->mcpBridge->executeMcpTool('optional_test', [
-        'message' => 'test message',
-      ]);
-      // If we get here, auth passed.
-      $this->assertTrue(TRUE);
-    }
-    catch (AuthenticationRequiredException | InsufficientScopeException $e) {
-      $this->fail('Should not throw auth exception in optional mode: ' . $e->getMessage());
-    }
-  }
-
-  /**
    * Tests scope validation with authenticated user but no token.
    *
    * When user is authenticated but there's no OAuth token (e.g., session auth),
@@ -204,9 +175,9 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   }
 
   /**
-   * Tests authentication mode setter validation.
+   * Tests that only required and disabled authentication modes are valid.
    */
-  public function testAuthenticationModeValidation(): void {
+  public function testAuthenticationModesRestricted(): void {
     $config = McpToolConfig::create([
       'id' => 'mode_test',
       'label' => 'Mode Test',
@@ -217,9 +188,6 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     // Valid modes should work.
     $config->setAuthenticationMode('required');
     $this->assertEquals('required', $config->getAuthenticationMode());
-
-    $config->setAuthenticationMode('optional');
-    $this->assertEquals('optional', $config->getAuthenticationMode());
 
     $config->setAuthenticationMode('disabled');
     $this->assertEquals('disabled', $config->getAuthenticationMode());

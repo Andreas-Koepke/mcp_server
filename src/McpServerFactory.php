@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Mcp\Server;
 use Mcp\Server\Session\FileSessionStore;
@@ -22,6 +23,8 @@ final class McpServerFactory {
   /**
    * Constructs an McpServerFactory.
    *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The config factory.
    * @param \Drupal\mcp_server\McpBridgeService $mcpBridge
    *   The MCP bridge service.
    * @param \Psr\Log\LoggerInterface $logger
@@ -32,6 +35,7 @@ final class McpServerFactory {
    *   The session store.
    */
   public function __construct(
+    private readonly ConfigFactoryInterface $configFactory,
     private readonly McpBridgeService $mcpBridge,
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
@@ -45,9 +49,25 @@ final class McpServerFactory {
    *   The configured MCP server.
    */
   public function create(): Server {
+    // Read configuration.
+    $config = $this->configFactory->get('mcp_server.settings');
+    $server_name = $config->get('server_name') ?: 'Drupal MCP Server';
+    $server_version = $config->get('server_version') ?: '1.0.0';
+    $pagination_limit = $config->get('pagination_limit') ?: 50;
+
+    // Validate pagination limit.
+    $pagination_limit = (int) $pagination_limit;
+    if ($pagination_limit < 1 || $pagination_limit > 1000) {
+      $this->logger->warning(
+        'Invalid pagination_limit (@limit). Using default: 50',
+        ['@limit' => $pagination_limit]
+      );
+      $pagination_limit = 50;
+    }
+
     $builder = Server::builder()
-      ->setServerInfo('Drupal MCP Server', '1.0.0')
-      ->setPaginationLimit(50)
+      ->setServerInfo($server_name, $server_version)
+      ->setPaginationLimit($pagination_limit)
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
       ->setSession($this->sessionStore);
@@ -68,6 +88,35 @@ final class McpServerFactory {
     }
 
     return $builder->build();
+  }
+
+  /**
+   * Creates a FileSessionStore with configurable TTL.
+   *
+   * This static factory method is used by the service container to create the
+   * session store service with a configurable session TTL from settings.
+   *
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The config factory.
+   * @param string $directory
+   *   The directory to store session files.
+   *
+   * @return \Mcp\Server\Session\FileSessionStore
+   *   The configured session store.
+   */
+  public static function createSessionStore(
+    ConfigFactoryInterface $configFactory,
+    string $directory,
+  ): FileSessionStore {
+    $config = $configFactory->get('mcp_server.settings');
+    $ttl = (int) ($config->get('session_ttl') ?: 3600);
+
+    // Validate session TTL.
+    if ($ttl < 1) {
+      $ttl = 3600;
+    }
+
+    return new FileSessionStore($directory, $ttl);
   }
 
 }

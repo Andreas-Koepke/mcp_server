@@ -2,9 +2,10 @@ services:
   # Session store for MCP server.
   mcp_server.session.store:
     class: Mcp\Server\Session\FileSessionStore
+    factory: ['Drupal\mcp_server\McpServerFactory', 'createSessionStore']
     arguments:
+      - '@config.factory'
       - '%app.root%/sites/default/files/private/mcp_sessions'
-      - 3600
 
   # Configuration service.
   mcp_server.config:
@@ -19,6 +20,7 @@ services:
   mcp_server.server.factory:
     class: Drupal\mcp_server\McpServerFactory
     arguments:
+      - '@config.factory'
       - '@mcp_server.bridge'
       - '@logger.channel.mcp_server'
       - '@event_dispatcher'

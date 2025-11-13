@@ -252,12 +252,25 @@ graph TD
 - Linting: PASSED
 - Tests: 2 errors, 5 failures (expected - will be fixed in Phase 2)
 
-### Phase 2: Validation and Enhancement
+### ⚠️ Phase 2: Validation and Enhancement (PARTIALLY COMPLETE - BUGS FOUND)
 **Parallel Tasks:**
-- Task 02: Update Auth Tests (authentication-simplification) - depends on: 01
-- Task 03: Implement Config Settings (configuration-implementation) - depends on: 01
+- ✔️ Task 02: Update Auth Tests (authentication-simplification) - **COMPLETED** - depends on: 01
+- ✔️ Task 03: Implement Config Settings (configuration-implementation) - **COMPLETED** - depends on: 01
 
 **Rationale:** Tests and configuration can be developed in parallel once authentication is simplified.
+
+**Completion Notes:**
+- **Task 02**: Successfully removed all "optional" mode tests (3 test methods removed, 3 test methods updated)
+- **Task 03**: Configuration system fully implemented - all 4 settings now functional with validation
+- Session TTL: Successfully implemented via static factory method
+- Linting: PASSED
+- **CRITICAL ISSUE**: Task 02 revealed 5 test failures caused by bugs in Task 01:
+  1. Scope handling broken in McpToolConfig::getScopeNames()
+  2. OAuthScopeDiscoveryService returning empty arrays
+  3. Scope validation not throwing expected exceptions
+  4. OAuth metadata endpoint missing scopes_supported field
+
+**Status**: Phase 2 tasks completed but cannot proceed to Phase 3/4 until Task 01 bugs are fixed.
 
 ### Phase 3: Comprehensive Testing
 **Parallel Tasks:**
