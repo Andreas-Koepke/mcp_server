@@ -295,3 +295,77 @@ graph TD
 - Maximum Parallelism: 2 tasks (in Phase 2)
 - Critical Path Length: 4 phases
 - Task Groups: 2 (authentication-simplification, configuration-implementation, documentation)
+
+## Execution Summary
+
+**Status**: ⚠️ Partially Completed (Phases 1-2 Complete, Phases 3-4 Blocked)
+**Completed Date**: 2025-11-13
+
+### Results
+
+**Phases Completed:**
+- ✅ **Phase 1**: Authentication simplification completed successfully
+  - Removed "optional" authentication mode from codebase
+  - Config schema restricted to binary modes (required/disabled)
+  - McpBridgeService simplified by 15+ lines
+  - Linting passed, commit created
+
+- ✅ **Phase 2**: Test updates and configuration implementation completed
+  - Test suite updated to remove all "optional" mode references (3 test methods removed, 3 updated)
+  - Configuration system fully implemented - all 4 settings now functional
+  - Session TTL implemented via static factory method
+  - Linting passed, commit created
+
+**Tasks Completed**: 3 of 5 (Task 01, 02, 03)
+**Tasks Blocked**: 2 of 5 (Task 04, 05)
+
+### Noteworthy Events
+
+**Critical Issue Discovered:**
+During Task 02 execution, comprehensive testing revealed 5 test failures caused by bugs introduced in Task 01:
+
+1. **testRequiredAuthorization**: McpToolConfig::getScopeNames() returning empty array instead of configured scopes
+2. **testScopeAggregation**: OAuthScopeDiscoveryService::getScopesSupported() returning empty instead of aggregated scopes
+3. **testDisabledToolsIgnored**: Missing expected scope in results
+4. **testRequiredModeWithScopesFailsWithoutToken**: Scope validation not throwing InsufficientScopeException
+5. **testEndToEndWorkflows**: OAuth metadata endpoint missing scopes_supported field
+
+**Root Cause:**
+The bugs appear to be in scope field handling within McpToolConfig entity. When the entity was modified in Task 01 to remove "optional" mode handling, the scope retrieval/storage mechanism was inadvertently broken.
+
+**Impact:**
+- Cannot proceed to Phase 3 (Add Config Tests) - new tests would also fail
+- Cannot proceed to Phase 4 (Update Documentation) - docs would be inaccurate
+- Phase 2 tasks (02, 03) are complete and correct - the tests properly identify production code bugs
+
+### Recommendations
+
+**Immediate Action Required:**
+1. **Fix Task 01 Scope Bugs**: Investigate and repair McpToolConfig::getScopeNames() and related scope handling
+   - Review changes to src/Entity/McpToolConfig.php from Task 01
+   - Ensure scope field is properly read and returned
+   - Verify OAuthScopeDiscoveryService can aggregate scopes from configs
+
+2. **Re-run Test Suite**: After fixing scope bugs, verify all 25 tests pass
+
+3. **Resume Blueprint Execution**: Once tests are green, continue with:
+   - Phase 3: Task 04 (Add Config Tests)
+   - Phase 4: Task 05 (Update Documentation)
+   - Post-execution: Archive plan
+
+**Success Criteria for Completion:**
+- All 25 tests passing (currently 20/25)
+- All 5 tasks completed
+- README.md updated to reflect binary authentication
+- Plan archived with full execution summary
+
+**Lessons Learned:**
+- Task 01 should have run the full test suite before completion, not just noted expected failures
+- Early comprehensive testing would have caught scope bugs immediately
+- Breaking changes require extra scrutiny of related functionality (authentication → scopes)
+
+**Estimated Remaining Effort:**
+- Bug fixes: 30-60 minutes
+- Task 04 (Config Tests): 30 minutes
+- Task 05 (Documentation): 20 minutes
+- Total: ~2 hours to complete plan
