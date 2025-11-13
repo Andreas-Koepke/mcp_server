@@ -175,6 +175,9 @@ label: 'Example Tool'
 tool_id: 'module_name:tool_name'
 mcp_name: 'custom_name'
 description: 'Custom description for AI context'
+authentication_mode: required  # or 'disabled'
+scopes:
+  - 'example:scope'
 ```
 
 Then import:
@@ -183,6 +186,15 @@ Then import:
 drush config:import
 drush cache:rebuild
 ```
+
+### Authentication Modes
+
+Each MCP tool configuration supports two authentication modes:
+
+- **`required`**: OAuth2 Bearer token must be present with all specified scopes. Requests without valid authentication receive HTTP 401. Requests with insufficient scopes receive HTTP 403.
+- **`disabled`**: No authentication checks performed. Tool executes for all requests.
+
+Use `required` for tools that modify data or access sensitive information. Use `disabled` only for public, read-only tools with no security concerns.
 
 ### Example: Exposing a Custom Tool
 
@@ -281,14 +293,14 @@ Edit `config/sync/mcp_server.settings.yml`:
 server_name: 'Drupal MCP Server'
 server_version: '1.0.0'
 pagination_limit: 50
-discovery_paths:
-  - 'web/modules/custom'
-  - 'web/modules/contrib'
-exclude_paths:
-  - 'vendor'
-  - 'node_modules'
 session_ttl: 3600
 ```
+
+**Available Settings:**
+- `server_name`: Server name shown to AI assistants (default: 'Drupal MCP Server')
+- `server_version`: Server version string (default: '1.0.0')
+- `pagination_limit`: Maximum items in paginated responses, 1-1000 (default: 50)
+- `session_ttl`: Session time-to-live in seconds (default: 3600)
 
 Then import:
 
