@@ -63,6 +63,12 @@ final class McpServerController extends ControllerBase {
    *   The HTTP response.
    */
   public function handle(Request $request): Response {
+    $this->logger->info('MCP request received');
+
+    $this->logger->info('User is: @user', [
+      '@user' => $this->currentUser()->isAnonymous() ? 'anonymous' : $this->currentUser()->getAccountName(),
+    ]);
+
     try {
       $transport = new StreamableHttpTransport(
         $this->httpMessageFactory->createRequest($request),
@@ -77,8 +83,12 @@ final class McpServerController extends ControllerBase {
       // The MCP Server library catches exceptions from tool handlers and
       // converts them to JSON-RPC INTERNAL_ERROR (-32603). We detect our
       // custom error types by checking for special markers in the message.
-      $response_body = (string) $psr_response->getBody();
+      $body = $psr_response->getBody();
+      $response_body = (string) $body;
       $json_response = json_decode($response_body, TRUE);
+
+      // Rewind the stream so it can be read again later.
+      $body->rewind();
 
       if (isset($json_response['error']) && is_array($json_response['error'])) {
         $error_message = $json_response['error']['message'] ?? '';
@@ -87,16 +97,16 @@ final class McpServerController extends ControllerBase {
         if (str_contains($error_message, '[AUTH_REQUIRED]')) {
           $this->logger->info('Converting MCP authentication error to HTTP 401');
 
-          // Extract request ID and rewrite the error response.
+          // Extract request ID and data from the error response.
           $request_id = $json_response['id'] ?? NULL;
-          $clean_message = str_replace('[AUTH_REQUIRED]', '', $error_message);
+          $error_data = $json_response['error']['data'] ?? [];
 
           $response = new JsonResponse([
             'jsonrpc' => '2.0',
             'error' => [
               'code' => -32001,
               'message' => 'Authentication required',
-              'data' => ['details' => $clean_message],
+              'data' => $error_data,
             ],
             'id' => $request_id,
           ], 401);
@@ -109,15 +119,16 @@ final class McpServerController extends ControllerBase {
         if (str_contains($error_message, '[INSUFFICIENT_SCOPE]')) {
           $this->logger->info('Converting MCP scope error to HTTP 403');
 
+          // Extract request ID and data from the error response.
           $request_id = $json_response['id'] ?? NULL;
-          $clean_message = str_replace('[INSUFFICIENT_SCOPE]', '', $error_message);
+          $error_data = $json_response['error']['data'] ?? [];
 
           $response = new JsonResponse([
             'jsonrpc' => '2.0',
             'error' => [
               'code' => -32003,
               'message' => 'Insufficient OAuth scopes',
-              'data' => ['details' => $clean_message],
+              'data' => $error_data,
             ],
             'id' => $request_id,
           ], 403);

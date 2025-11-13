@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Service;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
+use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
+use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -20,27 +23,36 @@ final class OAuthScopeValidator {
    * Constructs a new OAuthScopeValidator.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager for loading oauth2_token entities.
+   *   The entity type manager for loading oauth2_token and oauth2_scope entities.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
    *   The request stack for accessing the current request.
+   * @param \Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface $httpMessageFactory
+   *   The PSR-7 HTTP message factory.
+   * @param \Drupal\simple_oauth\Server\ResourceServerFactoryInterface $resourceServerFactory
+   *   The OAuth2 resource server factory.
+   * @param \Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface $httpFoundationFactory
+   *   The HTTP foundation factory.
    */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly RequestStack $requestStack,
+    private readonly HttpMessageFactoryInterface $httpMessageFactory,
+    private readonly ResourceServerFactoryInterface $resourceServerFactory,
+    private readonly HttpFoundationFactoryInterface $httpFoundationFactory,
   ) {}
 
   /**
    * Extracts OAuth scopes from the current request's access token.
    *
    * This method:
-   * - Extracts the Bearer token from the Authorization header
-   * - Loads the corresponding oauth2_token entity by token value
-   * - Validates the token is not revoked or expired
-   * - Extracts and returns the scope IDs from the token.
+   * - Validates the Bearer token using Simple OAuth's resource server
+   * - Loads the corresponding oauth2_token entity by oauth_access_token_id
+   * - Validates the token is not revoked
+   * - Loads scope entities and extracts their names.
    *
    * @return array
-   *   Array of scope ID strings. Empty array if no token, invalid token,
-   *   or if any error occurs during extraction.
+   *   Array of scope name strings (e.g., "tutorial:read"). Empty array if
+   *   no token, invalid token, or if any error occurs during extraction.
    */
   public function extractTokenScopes(): array {
     // Get the current request.
@@ -49,20 +61,26 @@ final class OAuthScopeValidator {
       return [];
     }
 
-    // Extract Authorization header.
+    // Check for Bearer token in Authorization header.
     $authorization = $request->headers->get('Authorization');
     if (!$authorization || !str_starts_with($authorization, 'Bearer ')) {
       return [];
     }
 
-    // Extract token value (everything after "Bearer ").
-    $token_value = substr($authorization, 7);
-
     try {
-      // Load oauth2_token entity by token value.
-      $tokens = $this->entityTypeManager
-        ->getStorage('oauth2_token')
-        ->loadByProperties(['value' => $token_value]);
+      // Create a PSR-7 message from the request for OAuth library validation.
+      $psr7_request = $this->httpMessageFactory->createRequest($request);
+      $resource_server = $this->resourceServerFactory->get();
+      $output_psr7_request = $resource_server->validateAuthenticatedRequest($psr7_request);
+
+      // Convert back to HttpFoundation request to access attributes.
+      $auth_request = $this->httpFoundationFactory->createRequest($output_psr7_request);
+
+      // Load oauth2_token entity by oauth_access_token_id.
+      $token_storage = $this->entityTypeManager->getStorage('oauth2_token');
+      $tokens = $token_storage->loadByProperties([
+        'value' => $auth_request->attributes->get('oauth_access_token_id'),
+      ]);
 
       if (empty($tokens)) {
         return [];
@@ -71,24 +89,26 @@ final class OAuthScopeValidator {
       /** @var \Drupal\simple_oauth\Entity\Oauth2TokenInterface $token */
       $token = reset($tokens);
 
-      // Check if token is revoked or expired.
-      if ($token->isRevoked() || $token->get('expire')->value < time()) {
+      // Check if token is revoked.
+      if ($token->isRevoked()) {
         return [];
       }
 
-      // Extract scopes from token using Simple OAuth's scopes field API.
-      $scopes_field = $token->get('scopes');
-      $scope_ids = [];
-
-      // The scopes field provides a getScopes() method that returns scope IDs.
-      foreach ($scopes_field->getScopes() as $scope) {
-        $scope_ids[] = $scope;
+      // Extract scope IDs from token field values.
+      $field_item_list = $token->get('scopes');
+      $scope_names = [];
+      foreach ($field_item_list as $field_item) {
+        $scope_names[] = $field_item->getScope()->getName();
       }
 
-      return $scope_ids;
+      if (empty($scope_names)) {
+        return [];
+      }
+
+      return array_values($scope_names);
     }
     catch (\Exception $e) {
-      // Token loading failed, return empty array (defensive programming).
+      // Token validation or loading failed, return empty array.
       return [];
     }
   }

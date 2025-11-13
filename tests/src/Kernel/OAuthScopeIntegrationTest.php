@@ -33,6 +33,12 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     'mcp_server_test_tool',
     'system',
     'user',
+    'file',
+    'image',
+    'options',
+    'simple_oauth',
+    'consumers',
+    'serialization',
   ];
 
   /**
@@ -45,8 +51,12 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installConfig(['tool', 'mcp_server']);
     $this->installEntitySchema('user');
+    $this->installEntitySchema('file');
+    $this->installEntitySchema('consumer');
+    $this->installEntitySchema('oauth2_scope');
+    $this->installEntitySchema('oauth2_token');
+    $this->installConfig(['user', 'simple_oauth', 'tool', 'mcp_server']);
     $this->mcpBridge = $this->container->get('mcp_server.bridge');
   }
 

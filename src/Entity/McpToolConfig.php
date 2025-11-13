@@ -26,7 +26,7 @@ use Drupal\Core\Entity\EntityStorageInterface;
  *   ),
  *   handlers = {
  *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
- *     "list_builder" = "Drupal\Core\Config\Entity\ConfigEntityListBuilder",
+ *     "list_builder" = "Drupal\mcp_server\McpToolConfigListBuilder",
  *     "form" = {
  *       "add" = "Drupal\mcp_server\Form\McpToolConfigForm",
  *       "edit" = "Drupal\mcp_server\Form\McpToolConfigForm",
@@ -192,6 +192,39 @@ final class McpToolConfig extends ConfigEntityBase {
    */
   public function getScopes(): array {
     return $this->scopes;
+  }
+
+  /**
+   * Gets the required OAuth scope names by loading scope entities.
+   *
+   * This method loads the actual scope entities and extracts their names,
+   * ensuring proper scope name resolution rather than string manipulation.
+   *
+   * @return array
+   *   Array of scope names (strings).
+   */
+  public function getScopeNames(): array {
+    $scope_names = [];
+    try {
+      $scope_storage = \Drupal::entityTypeManager()->getStorage('oauth2_scope');
+      foreach ($this->scopes as $scope_id) {
+        try {
+          $scope = $scope_storage->load($scope_id);
+          if ($scope !== NULL) {
+            $scope_names[] = $scope->getName();
+          }
+        }
+        catch (\Exception $e) {
+          // Skip scopes that fail to load.
+          continue;
+        }
+      }
+    }
+    catch (\Exception $e) {
+      // If scope storage fails, return empty array.
+      return [];
+    }
+    return $scope_names;
   }
 
   /**

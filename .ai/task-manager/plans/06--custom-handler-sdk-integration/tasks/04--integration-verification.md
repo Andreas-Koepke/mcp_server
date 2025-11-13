@@ -2,7 +2,7 @@
 id: 4
 group: "testing"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2025-11-11
 skills:
   - phpunit

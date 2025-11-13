@@ -82,6 +82,9 @@ services:
     arguments:
       - '@entity_type.manager'
       - '@request_stack'
+      - '@psr7.http_message_factory'
+      - '@simple_oauth.server.resource_server.factory'
+      - '@psr7.http_foundation_factory'
 
   # OAuth scope discovery service.
   # Aggregates and caches unique OAuth scopes from enabled MCP tool configs.
@@ -97,5 +100,12 @@ services:
     class: Drupal\mcp_server\EventSubscriber\ResourceMetadataSubscriber
     arguments:
       - '@mcp_server.oauth_scope_discovery'
+    tags:
+      - { name: event_subscriber }
+
+  # Response subscriber to add MCP cache tags to metadata endpoint.
+  # Ensures metadata responses are invalidated when tool configs change.
+  mcp_server.metadata_cache_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\MetadataCacheSubscriber
     tags:
       - { name: event_subscriber }

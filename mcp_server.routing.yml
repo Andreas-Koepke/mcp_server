@@ -7,9 +7,13 @@ mcp_server.handle:
     # The default permission is 'access content'. Consider creating a custom
     # permission for production deployments to restrict MCP server access.
     _permission: 'access content'
-  methods: [POST]
+  methods: [GET, POST]
   options:
-    _auth: ['oauth2']
+    # Allow both cookie and OAuth2 authentication.
+    # OAuth authentication failures will be handled gracefully by the
+    # authentication system, allowing protocol-level requests like 'initialize'
+    # to proceed as anonymous.
+    _auth: ['cookie', 'oauth2']
     no_cache: TRUE
 
 entity.mcp_tool_config.collection:
@@ -43,3 +47,11 @@ entity.mcp_tool_config.delete_form:
     _title: 'Delete MCP Tool Configuration'
   requirements:
     _permission: 'administer mcp tool configurations'
+
+mcp_server.tool_autocomplete:
+  path: '/admin/config/services/mcp-server/tools/autocomplete'
+  defaults:
+    _controller: '\Drupal\mcp_server\Controller\ToolAutocompleteController::handleAutocomplete'
+  requirements:
+    _permission: 'administer mcp tool configurations'
+  methods: [GET]

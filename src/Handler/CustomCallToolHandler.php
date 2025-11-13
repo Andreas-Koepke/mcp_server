@@ -76,18 +76,31 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
         'tool' => $tool_name,
       ]);
 
-      // Return authentication error with marker for controller.
-      $content = [new TextContent('[AUTH_REQUIRED]' . $e->getMessage())];
-      return new Response($request->getId(), CallToolResult::error($content));
+      // Return proper JSON-RPC error with marker for controller.
+      // Include structured data so controller can extract tool info.
+      return new Error(
+        id: $request->getId(),
+        code: -32603,
+        message: '[AUTH_REQUIRED]' . $e->getMessage(),
+        data: [
+          'tool' => $e->getToolName(),
+          'authentication_mode' => $e->getAuthenticationMode(),
+        ],
+      );
     }
     catch (InsufficientScopeException $e) {
       $this->logger->info('Insufficient scopes for tool', [
         'tool' => $tool_name,
       ]);
 
-      // Return scope error with marker for controller.
-      $content = [new TextContent('[INSUFFICIENT_SCOPE]' . $e->getMessage())];
-      return new Response($request->getId(), CallToolResult::error($content));
+      // Return proper JSON-RPC error with marker for controller.
+      // Include structured data so controller can extract error info.
+      return new Error(
+        id: $request->getId(),
+        code: -32603,
+        message: '[INSUFFICIENT_SCOPE]' . $e->getMessage(),
+        data: $e->getErrorData(),
+      );
     }
     catch (\Throwable $e) {
       $this->logger->error('Tool execution failed', [

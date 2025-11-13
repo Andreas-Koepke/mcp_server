@@ -49,7 +49,7 @@ final class ToolAutocompleteController extends ControllerBase {
     }
 
     $query = strtolower($query);
-    $allTools = $this->toolApiDiscovery->getAllTools();
+    $allTools = $this->toolApiDiscovery->getAvailableTools();
 
     foreach ($allTools as $toolId => $toolDef) {
       // Match against tool ID or label.

@@ -22,6 +22,14 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     'mcp_server',
     'tool',
     'mcp_server_test_tool',
+    'simple_oauth',
+    'consumers',
+    'serialization',
+    'user',
+    'system',
+    'file',
+    'image',
+    'options',
   ];
 
   /**
@@ -34,7 +42,12 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installConfig(['tool', 'mcp_server']);
+    $this->installEntitySchema('user');
+    $this->installEntitySchema('file');
+    $this->installEntitySchema('consumer');
+    $this->installEntitySchema('oauth2_scope');
+    $this->installEntitySchema('oauth2_token');
+    $this->installConfig(['user', 'simple_oauth', 'tool', 'mcp_server']);
     $this->mcpBridge = $this->container->get('mcp_server.bridge');
   }
 

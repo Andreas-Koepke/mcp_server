@@ -17,14 +17,30 @@ final class McpToolConfigTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['tool', 'mcp_server'];
+  protected static $modules = [
+    'tool',
+    'mcp_server',
+    'simple_oauth',
+    'consumers',
+    'serialization',
+    'user',
+    'system',
+    'file',
+    'image',
+    'options',
+  ];
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installConfig(['tool', 'mcp_server']);
+    $this->installEntitySchema('user');
+    $this->installEntitySchema('file');
+    $this->installEntitySchema('consumer');
+    $this->installEntitySchema('oauth2_scope');
+    $this->installEntitySchema('oauth2_token');
+    $this->installConfig(['user', 'simple_oauth', 'tool', 'mcp_server']);
   }
 
   /**

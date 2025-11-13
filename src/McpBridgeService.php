@@ -102,7 +102,7 @@ final class McpBridgeService {
           $tool_metadata['authorization'] = [
             'method' => 'oauth2',
             'mode' => $config->getAuthenticationMode(),
-            'requiredScopes' => $config->getScopes(),
+            'requiredScopes' => $config->getScopeNames(),
           ];
         }
 
@@ -179,7 +179,7 @@ final class McpBridgeService {
             $tool_metadata['authorization'] = [
               'method' => 'oauth2',
               'mode' => $config->getAuthenticationMode(),
-              'requiredScopes' => $config->getScopes(),
+              'requiredScopes' => $config->getScopeNames(),
             ];
           }
 
@@ -409,7 +409,7 @@ final class McpBridgeService {
     string $mcpName,
     bool $throwOnFailure,
   ): void {
-    $required_scopes = $config->getScopes();
+    $required_scopes = $config->getScopeNames();
 
     // No restrictions if scopes array is empty.
     if (empty($required_scopes)) {

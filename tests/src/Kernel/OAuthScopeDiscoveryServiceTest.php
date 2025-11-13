@@ -20,8 +20,14 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
   protected static $modules = [
     'system',
     'user',
+    'file',
+    'image',
+    'options',
     'mcp_server',
     'tool',
+    'simple_oauth',
+    'consumers',
+    'serialization',
   ];
 
   /**
@@ -39,7 +45,11 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
 
     $this->installEntitySchema('mcp_tool_config');
     $this->installEntitySchema('user');
-    $this->installConfig(['mcp_server']);
+    $this->installEntitySchema('file');
+    $this->installEntitySchema('consumer');
+    $this->installEntitySchema('oauth2_scope');
+    $this->installEntitySchema('oauth2_token');
+    $this->installConfig(['user', 'simple_oauth', 'mcp_server']);
 
     $this->scopeDiscovery = $this->container->get('mcp_server.oauth_scope_discovery');
   }

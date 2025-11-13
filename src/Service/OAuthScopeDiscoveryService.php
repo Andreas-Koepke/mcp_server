@@ -31,7 +31,7 @@ final class OAuthScopeDiscoveryService {
    * Constructs a new OAuthScopeDiscoveryService.
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager for loading MCP tool configurations.
+   *   The entity type manager for loading MCP tool configurations and scopes.
    * @param \Drupal\Core\Cache\CacheBackendInterface $cacheBackend
    *   The cache backend for storing aggregated scopes.
    */
@@ -81,8 +81,8 @@ final class OAuthScopeDiscoveryService {
     // Load all enabled configurations.
     $configs = $storage->loadMultiple($config_ids);
 
-    // Aggregate all scopes from configurations.
-    $all_scopes = array_reduce(
+    // Aggregate all scope IDs from configurations.
+    $all_scope_ids = array_reduce(
       $configs,
       static fn(array $scopes, $config) => array_merge(
         $scopes,
@@ -91,19 +91,44 @@ final class OAuthScopeDiscoveryService {
       []
     );
 
-    // Deduplicate and sort alphabetically.
-    $unique_scopes = array_unique($all_scopes);
-    sort($unique_scopes);
+    // Deduplicate scope IDs.
+    $unique_scope_ids = array_unique($all_scope_ids);
+
+    // Load scope entities directly using entity storage and extract names.
+    $scope_names = [];
+    try {
+      $scope_storage = $this->entityTypeManager->getStorage('oauth2_scope');
+      foreach ($unique_scope_ids as $scope_id) {
+        try {
+          $scope = $scope_storage->load($scope_id);
+          if ($scope !== NULL) {
+            $scope_names[] = $scope->getName();
+          }
+        }
+        catch (\Exception $e) {
+          // Skip scopes that fail to load.
+          continue;
+        }
+      }
+    }
+    catch (\Exception $e) {
+      // If scope storage fails, return empty array.
+      $scope_names = [];
+    }
+
+    // Sort alphabetically and re-index for JSON array encoding.
+    sort($scope_names);
+    $scope_names = array_values(array_unique($scope_names));
 
     // Cache the result.
     $this->cacheBackend->set(
       self::CACHE_ID,
-      $unique_scopes,
+      $scope_names,
       Cache::PERMANENT,
       [self::CACHE_TAG]
     );
 
-    return $unique_scopes;
+    return $scope_names;
   }
 
 }
