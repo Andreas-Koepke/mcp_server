@@ -7,7 +7,7 @@ namespace Drupal\mcp_server\Entity;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
-use Drupal\simple_oauth\Entities\ScopeEntityInterface;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface;
 
 /**
  * Defines the MCP Tool Configuration entity.
@@ -38,14 +38,13 @@ use Drupal\simple_oauth\Entities\ScopeEntityInterface;
  *   admin_permission = "administer mcp tool configurations",
  *   entity_keys = {
  *     "id" = "id",
- *     "label" = "label",
+ *     "label" = "mcp_tool_name",
  *     "status" = "status",
  *   },
  *   config_export = {
  *     "id",
- *     "label",
+ *     "mcp_tool_name",
  *     "tool_id",
- *     "mcp_name",
  *     "description",
  *     "status",
  *     "authentication_mode",
@@ -68,11 +67,9 @@ final class McpToolConfig extends ConfigEntityBase {
   protected string $tool_id = '';
 
   /**
-   * Override for the MCP tool name.
-   *
-   * If not set, defaults to tool_id.
+   * The MCP tool name.
    */
-  protected ?string $mcp_name = NULL;
+  protected string $mcp_tool_name = '';
 
   /**
    * Override for the tool description.
@@ -110,18 +107,6 @@ final class McpToolConfig extends ConfigEntityBase {
   }
 
   /**
-   * Gets the MCP tool name.
-   *
-   * Returns the custom MCP name override if set, otherwise the tool_id.
-   *
-   * @return string
-   *   The MCP tool name.
-   */
-  public function getMcpName(): string {
-    return $this->mcp_name ?? $this->tool_id;
-  }
-
-  /**
    * Gets the tool description override.
    *
    * @return string|null
@@ -135,7 +120,7 @@ final class McpToolConfig extends ConfigEntityBase {
    * Gets the authentication mode for this tool.
    *
    * @return string
-   *   One of: 'required', 'disabled'.
+   *   One of: 'required', 'optional', 'disabled'.
    */
   public function getAuthenticationMode(): string {
     return $this->authentication_mode ?? 'disabled';
@@ -145,7 +130,7 @@ final class McpToolConfig extends ConfigEntityBase {
    * Sets the authentication mode for this tool.
    *
    * @param string $mode
-   *   One of: 'required', 'disabled'.
+   *   One of: 'required', 'optional', 'disabled'.
    *
    * @return $this
    *   The entity for chaining.
@@ -154,7 +139,7 @@ final class McpToolConfig extends ConfigEntityBase {
    *   If the mode is not one of the allowed values.
    */
   public function setAuthenticationMode(string $mode): self {
-    if (!in_array($mode, ['required', 'disabled'], TRUE)) {
+    if (!in_array($mode, ['required', 'optional', 'disabled'], TRUE)) {
       throw new \InvalidArgumentException('Invalid authentication mode');
     }
     $this->authentication_mode = $mode;
@@ -205,8 +190,8 @@ final class McpToolConfig extends ConfigEntityBase {
    */
   public function getScopeNames(): array {
     return array_map(
-      static fn (ScopeEntityInterface $scope_entity) => $scope_entity->getName(),
-      $this->entityTypeManager()->getStorage($this->getEntityTypeId())->loadMultiple($this->scopes),
+      static fn (Oauth2ScopeEntityInterface $scope_entity) => $scope_entity->getName(),
+      $this->entityTypeManager()->getStorage('oauth2_scope')->loadMultiple($this->scopes),
     );
   }
 
@@ -230,9 +215,12 @@ final class McpToolConfig extends ConfigEntityBase {
   public function preSave(EntityStorageInterface $storage): void {
     parent::preSave($storage);
 
-    // Ensure tool_id is set.
     if (empty($this->tool_id)) {
       throw new \InvalidArgumentException('The tool_id field is required.');
+    }
+
+    if (empty($this->mcp_tool_name)) {
+      throw new \InvalidArgumentException('The mcp_tool_name field is required.');
     }
   }
 

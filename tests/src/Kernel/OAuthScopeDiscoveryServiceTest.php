@@ -69,6 +69,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
     // Create first tool config.
     McpToolConfig::create([
       'id' => 'tool1',
+      'mcp_tool_name' => 'Tool 1',
       'tool_id' => 'tool1',
       'status' => TRUE,
       'authentication_mode' => 'required',
@@ -78,6 +79,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
     // Create second tool config.
     McpToolConfig::create([
       'id' => 'tool2',
+      'mcp_tool_name' => 'Tool 2',
       'tool_id' => 'tool2',
       'status' => TRUE,
       'authentication_mode' => 'required',
@@ -98,6 +100,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
     // Enabled tool.
     McpToolConfig::create([
       'id' => 'enabled',
+      'mcp_tool_name' => 'Enabled Tool',
       'tool_id' => 'enabled',
       'status' => TRUE,
       'scopes' => ['enabled:scope'],
@@ -106,6 +109,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
     // Disabled tool.
     McpToolConfig::create([
       'id' => 'disabled',
+      'mcp_tool_name' => 'Disabled Tool',
       'tool_id' => 'disabled',
       'status' => FALSE,
       'scopes' => ['disabled:scope'],
@@ -123,6 +127,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
   public function testEmptyScopesArray(): void {
     McpToolConfig::create([
       'id' => 'no_scopes',
+      'mcp_tool_name' => 'No Scopes Tool',
       'tool_id' => 'no_scopes',
       'status' => TRUE,
       'scopes' => [],

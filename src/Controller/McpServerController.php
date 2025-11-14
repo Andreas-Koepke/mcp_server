@@ -173,7 +173,7 @@ final class McpServerController extends ControllerBase {
       // Insufficient OAuth scopes for tool execution.
       // Error code -32003: Insufficient scope (PRD 2).
       $this->logger->info('Insufficient scopes for tool @tool', [
-        '@tool' => $e->getToolName(),
+        '@tool' => $e->getErrorData()['tool'] ?? '',
       ]);
 
       // Extract request ID from request if available.

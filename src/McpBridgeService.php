@@ -87,7 +87,7 @@ final class McpBridgeService {
         }
 
         // Apply configuration overrides.
-        $mcp_name = $config->getMcpName();
+        $mcp_name = $config->label();
         $tool_metadata = [
           'id' => $mcp_name,
           'label' => $config->label(),
@@ -147,7 +147,7 @@ final class McpBridgeService {
           continue;
         }
 
-        if ($config->getMcpName() === $mcpName) {
+        if ($config->label() === $mcpName) {
           $tool_id = $config->getToolId();
           $tool_definition = $this->toolApiDiscovery->getToolDefinition(
             $tool_id
@@ -279,7 +279,7 @@ final class McpBridgeService {
           continue;
         }
 
-        if ($config->getMcpName() === $mcpName) {
+        if ($config->label() === $mcpName) {
           return $config;
         }
       }

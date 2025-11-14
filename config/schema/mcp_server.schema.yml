@@ -26,16 +26,30 @@ mcp_server.mcp_tool_config.*:
     id:
       type: string
       label: 'Machine name'
-    label:
+      constraints:
+        NotBlank: []
+        Length:
+          max: 255
+        Regex:
+          pattern: '/^[a-z0-9_]+$/'
+          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
+    mcp_tool_name:
       type: label
-      label: 'Label'
+      label: 'MCP Tool Name'
+      constraints:
+        NotBlank:
+          message: 'The MCP Tool Name field is required.'
+        Length:
+          max: 255
+          maxMessage: 'The MCP Tool Name cannot be longer than 255 characters.'
     tool_id:
       type: string
       label: 'Tool API Tool ID'
-    mcp_name:
-      type: string
-      label: 'MCP Tool Name Override'
-      nullable: true
+      constraints:
+        NotBlank:
+          message: 'The Tool API Tool ID field is required.'
+        Length:
+          max: 255
     description:
       type: text
       label: 'Description Override'
@@ -47,7 +61,10 @@ mcp_server.mcp_tool_config.*:
       type: string
       label: 'Authentication Mode'
       constraints:
-        AllowedValues: [required, disabled]
+        NotBlank: []
+        AllowedValues:
+          choices: [required, optional, disabled]
+          message: 'The authentication mode must be one of: "required", "optional", or "disabled".'
     scopes:
       type: sequence
       label: 'Required OAuth Scopes'

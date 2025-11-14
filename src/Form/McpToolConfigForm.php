@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\ToolApiDiscovery;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -45,13 +46,16 @@ final class McpToolConfigForm extends EntityForm {
   public function form(array $form, FormStateInterface $form_state): array {
     $form = parent::form($form, $form_state);
     $entity = $this->entity;
+    if (!$entity instanceof McpToolConfig) {
+      return $form;
+    }
 
-    $form['label'] = [
+    $form['mcp_tool_name'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('Label'),
+      '#title' => $this->t('MCP Tool Name'),
       '#maxlength' => 255,
       '#default_value' => $entity->label(),
-      '#description' => $this->t('A human-readable label for this configuration.'),
+      '#description' => $this->t('The name of this tool as exposed to MCP clients. Also serves as the administrative label.'),
       '#required' => TRUE,
     ];
 
@@ -60,6 +64,7 @@ final class McpToolConfigForm extends EntityForm {
       '#default_value' => $entity->id(),
       '#machine_name' => [
         'exists' => [$this, 'exist'],
+        'source' => ['mcp_tool_name'],
       ],
       '#disabled' => !$entity->isNew(),
     ];
@@ -72,14 +77,6 @@ final class McpToolConfigForm extends EntityForm {
       '#required' => TRUE,
       '#description' => $this->t('The ID of the Tool API tool to expose (e.g., module_name:tool_name)'),
       '#autocomplete_route_name' => 'mcp_server.tool_autocomplete',
-    ];
-
-    // MCP name override.
-    $form['mcp_name'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('MCP Tool Name'),
-      '#default_value' => $entity->get('mcp_name'),
-      '#description' => $this->t('Override the tool name for MCP. Leave empty to use the Tool ID.'),
     ];
 
     // Description override.

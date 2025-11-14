@@ -288,21 +288,25 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   private function assertMetadataEndpointWithScopes(): void {
     // Create tool configs with scopes.
-    McpToolConfig::create([
+    $config1 = McpToolConfig::create([
       'id' => 'metadata_tool1',
+      'mcp_tool_name' => 'metadata_tool1',
       'tool_id' => 'metadata_tool1',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['content:read', 'content:write'],
-    ])->save();
+    ]);
+    $config1->setScopes(['content:read', 'content:write']);
+    $config1->save();
 
-    McpToolConfig::create([
+    $config2 = McpToolConfig::create([
       'id' => 'metadata_tool2',
+      'mcp_tool_name' => 'metadata_tool2',
       'tool_id' => 'metadata_tool2',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['widget:delete'],
-    ])->save();
+    ]);
+    $config2->setScopes(['widget:delete']);
+    $config2->save();
 
     $this->drupalGet('/.well-known/oauth-protected-resource');
     $this->assertSession()->statusCodeEquals(200);
@@ -384,9 +388,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Tool with required authentication.
     $required_tool = McpToolConfig::create([
       'id' => 'test_required_auth',
-      'label' => 'Test Required Auth',
+      'mcp_tool_name' => 'test_required_tool',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'test_required_tool',
       'status' => TRUE,
     ]);
     $required_tool->setAuthenticationMode('required');

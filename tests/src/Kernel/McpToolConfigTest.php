@@ -44,22 +44,18 @@ final class McpToolConfigTest extends KernelTestBase {
   }
 
   /**
-   * Tests getMcpName() fallback behavior.
+   * Tests label() returns the configured tool name.
    */
-  public function testMcpNameFallback(): void {
-    // Without custom mcp_name, should return tool_id.
+  public function testMcpToolName(): void {
+    // Test that mcp_tool_name is returned correctly via label().
     $config = McpToolConfig::create([
-      'id' => 'fallback_test',
-      'label' => 'Fallback Test',
+      'id' => 'tool_name_test',
+      'mcp_tool_name' => 'Custom Tool Name',
       'tool_id' => 'module:tool_name',
       'status' => TRUE,
     ]);
 
-    $this->assertEquals('module:tool_name', $config->getMcpName());
-
-    // With custom mcp_name, should return that.
-    $config->set('mcp_name', 'custom_name');
-    $this->assertEquals('custom_name', $config->getMcpName());
+    $this->assertEquals('Custom Tool Name', $config->label());
   }
 
   /**
@@ -68,7 +64,7 @@ final class McpToolConfigTest extends KernelTestBase {
   public function testToolIdRequired(): void {
     $config = McpToolConfig::create([
       'id' => 'invalid_test',
-      'label' => 'Invalid Test',
+      'mcp_tool_name' => 'Invalid Test',
       'status' => TRUE,
     ]);
 
@@ -83,7 +79,7 @@ final class McpToolConfigTest extends KernelTestBase {
   public function testAuthenticationModeValidation(): void {
     $config = McpToolConfig::create([
       'id' => 'test_auth_validation',
-      'label' => 'Test Auth Validation',
+      'mcp_tool_name' => 'Test Auth Validation',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
     ]);

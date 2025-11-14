@@ -56,15 +56,15 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   public function testRequiredAuthorization(): void {
     // Create tool config with required auth.
-    McpToolConfig::create([
+    $config = McpToolConfig::create([
       'id' => 'required_tool',
-      'label' => 'Required Tool',
+      'mcp_tool_name' => 'required_tool',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'required_tool',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['test:read', 'test:write'],
-    ])->save();
+    ]);
+    $config->setScopes(['test:read', 'test:write']);
+    $config->save();
 
     // Get enabled tools.
     $tools = $this->mcpBridge->getEnabledTools();
@@ -88,9 +88,8 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     // Create tool config with disabled auth.
     McpToolConfig::create([
       'id' => 'disabled_tool',
-      'label' => 'Disabled Tool',
+      'mcp_tool_name' => 'disabled_tool',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'disabled_tool',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ])->save();
@@ -111,15 +110,15 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   public function testEmptyScopes(): void {
     // Create tool config with required auth but no scopes.
-    McpToolConfig::create([
+    $config = McpToolConfig::create([
       'id' => 'no_scopes_tool',
-      'label' => 'No Scopes Tool',
+      'mcp_tool_name' => 'no_scopes_tool',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'no_scopes_tool',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => [],
-    ])->save();
+    ]);
+    $config->setScopes([]);
+    $config->save();
 
     // Get enabled tools.
     $tools = $this->mcpBridge->getEnabledTools();
@@ -141,21 +140,20 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   public function testMultipleToolsWithDifferentAuthModes(): void {
     // Create tools with different auth modes.
-    McpToolConfig::create([
+    $config1 = McpToolConfig::create([
       'id' => 'tool1',
-      'label' => 'Tool 1',
+      'mcp_tool_name' => 'tool1',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'tool1',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['scope1'],
-    ])->save();
+    ]);
+    $config1->setScopes(['scope1']);
+    $config1->save();
 
     McpToolConfig::create([
       'id' => 'tool2',
-      'label' => 'Tool 2',
+      'mcp_tool_name' => 'tool2',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'tool2',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ])->save();

@@ -11,7 +11,7 @@
     "js:check": "npm run lint:check && npm run format:check",
     "js:fix": "npm run lint:fix && npm run format:fix",
     "cspell:check": "cspell '**/*.{php,md,yml,yaml,txt}' --no-progress --show-context",
-    "stylelint:check": "stylelint '**/*.css'",
+    "stylelint:check": "stylelint --allow-empty-input '**/*.css'",
     "check": "npm run js:check && npm run stylelint:check && npm run cspell:check",
     "semantic-release": "semantic-release",
     "e2e:install": "playwright install",

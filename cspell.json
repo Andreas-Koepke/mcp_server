@@ -41,7 +41,12 @@
     "modelcontextprotocol",
     "endcode",
     "nids",
-    "csrftoken"
+    "csrftoken",
+    "analyse",
+    "langcode",
+    "mcps",
+    "Streamable",
+    "SIMPLETEST"
   ],
   "ignorePaths": [
     "node_modules/**",

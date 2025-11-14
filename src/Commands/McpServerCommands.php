@@ -86,7 +86,7 @@ final class McpServerCommands extends DrushCommands {
       // Insufficient OAuth scopes for tool execution (STDIO transport).
       // Error code -32003: Insufficient scope (PRD 2).
       $this->logger()->info('Insufficient scopes for tool @tool', [
-        '@tool' => $e->getToolName(),
+        '@tool' => $e->getErrorData()['tool'] ?? '',
       ]);
 
       // Send JSON-RPC error response to STDIO.

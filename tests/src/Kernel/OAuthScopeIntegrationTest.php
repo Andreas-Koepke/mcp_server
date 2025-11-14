@@ -66,9 +66,8 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     // Create tool with disabled authentication.
     $config = McpToolConfig::create([
       'id' => 'disabled_auth',
-      'label' => 'Disabled Auth',
+      'mcp_tool_name' => 'disabled_test',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'disabled_test',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ]);
@@ -95,9 +94,8 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   public function testRequiredAuthenticationModeBlocksAnonymous(): void {
     $config = McpToolConfig::create([
       'id' => 'required_auth',
-      'label' => 'Required Auth',
+      'mcp_tool_name' => 'required_test',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'required_test',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -121,9 +119,8 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
 
     $config = McpToolConfig::create([
       'id' => 'empty_scopes',
-      'label' => 'Empty Scopes',
+      'mcp_tool_name' => 'empty_scopes_test',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'empty_scopes_test',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -161,9 +158,8 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
 
     $config = McpToolConfig::create([
       'id' => 'with_scopes',
-      'label' => 'With Scopes',
+      'mcp_tool_name' => 'scopes_test',
       'tool_id' => 'mcp_server_test:example',
-      'mcp_name' => 'scopes_test',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -180,7 +176,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   public function testAuthenticationModesRestricted(): void {
     $config = McpToolConfig::create([
       'id' => 'mode_test',
-      'label' => 'Mode Test',
+      'mcp_tool_name' => 'Mode Test',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
     ]);
