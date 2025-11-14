@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Entity;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\simple_oauth\Entities\ScopeEntityInterface;
 
 /**
  * Defines the MCP Tool Configuration entity.
@@ -203,7 +204,10 @@ final class McpToolConfig extends ConfigEntityBase {
    *   Array of scope names (strings).
    */
   public function getScopeNames(): array {
-    return $this->scopes ?? [];
+    return array_map(
+      static fn (ScopeEntityInterface $scope_entity) => $scope_entity->getName(),
+      $this->entityTypeManager()->getStorage($this->getEntityTypeId())->loadMultiple($this->scopes),
+    );
   }
 
   /**
