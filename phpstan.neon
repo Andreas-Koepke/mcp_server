@@ -5,5 +5,4 @@ parameters:
     - src/
     - tests/
   ignoreErrors:
-    - '#Trying to mock an undefined method .* on class .*ContextRepositoryInterface#'
     - '#Unsafe usage of new static\(\)#'
