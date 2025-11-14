@@ -3,6 +3,7 @@
 **CRITICAL**: this module is still in active development and has not been released yet. Do not add any backwards compatibility layers, or migrations, in any of your solutions.
 
 ## Build/Test Commands
+
 - **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/`
 - **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
 - **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
@@ -10,6 +11,7 @@
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
 
 ## Code Style (PHP 8.3+)
+
 - **Strict types**: Always use `declare(strict_types=1);`
 - **Classes**: Prefer `final` classes; use constructor property promotion with `readonly` where possible
 - **Variables**: `snake_case` for locals/parameters, `lowerCamelCase` for class properties
@@ -25,6 +27,7 @@
 ## Testing Philosophy
 
 ### Core Principle
+
 **Test what your module does, not what the framework does.**
 
 If a test would pass or fail regardless of your module's code, it's testing the framework, not your module. Framework tests belong in the framework's test suite.
@@ -32,11 +35,13 @@ If a test would pass or fail regardless of your module's code, it's testing the 
 ### Scope Guidelines
 
 **Test module-specific logic:**
+
 - Custom validation, computation, or transformation logic written in this module
 - Integration between services where module-specific behavior occurs
 - Business rules and workflows unique to this module's purpose
 
 **Do NOT test framework behavior:**
+
 - Base class functionality inherited from framework parent classes
 - Standard framework APIs that work the same way for all modules
 - Language features or standard library behavior
@@ -47,6 +52,7 @@ If a test would pass or fail regardless of your module's code, it's testing the 
 ### Performance Considerations
 
 Expensive test setup (database, HTTP stack, full bootstrap) should be minimized:
+
 - Consolidate test scenarios to reduce expensive setup repetition
 - Use the lightest test base class that covers your needs (Unit < Kernel < Functional)
 - Prefer helper methods over additional test methods when they share expensive setup

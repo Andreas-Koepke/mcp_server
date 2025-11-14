@@ -23,7 +23,6 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - [License](#license)
 - [Credits](#credits)
 
-
 ## Features
 
 - **Dynamic Tool Discovery**: MCP tools are provided dynamically from configuration entities
@@ -175,7 +174,7 @@ label: 'Example Tool'
 tool_id: 'module_name:tool_name'
 mcp_name: 'custom_name'
 description: 'Custom description for AI context'
-authentication_mode: required  # or 'disabled'
+authentication_mode: required # or 'disabled'
 scopes:
   - 'example:scope'
 ```
@@ -297,6 +296,7 @@ session_ttl: 3600
 ```
 
 **Available Settings:**
+
 - `server_name`: Server name shown to AI assistants (default: 'Drupal MCP Server')
 - `server_version`: Server version string (default: '1.0.0')
 - `pagination_limit`: Maximum items in paginated responses, 1-1000 (default: 50)
@@ -346,6 +346,7 @@ $available_tools = $bridge->getAvailableToolApiTools();
 ```
 
 The bridge service allows you to:
+
 - Discover and list all enabled MCP tools
 - Get tool definitions with configuration overrides applied
 - Execute tools by their MCP names
