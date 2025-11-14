@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Service;
 
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\simple_oauth\Plugin\Field\FieldType\Oauth2ScopeReferenceItemInterface;
 use Drupal\simple_oauth\Server\ResourceServerFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
@@ -99,6 +100,7 @@ final class OAuthScopeValidator {
       $field_item_list = $token->get('scopes');
       $scope_names = [];
       foreach ($field_item_list as $field_item) {
+        assert($field_item instanceof Oauth2ScopeReferenceItemInterface);
         $scope_names[] = $field_item->getScope()->getName();
       }
 
@@ -106,7 +108,7 @@ final class OAuthScopeValidator {
         return [];
       }
 
-      return array_values($scope_names);
+      return $scope_names;
     }
     catch (\Exception $e) {
       // Token validation or loading failed, return empty array.

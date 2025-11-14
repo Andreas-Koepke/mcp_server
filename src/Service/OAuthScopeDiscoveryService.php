@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Service;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\mcp_server\Entity\McpToolConfig;
 
 /**
  * Discovers and aggregates OAuth scopes from MCP tool configurations.
@@ -85,10 +86,10 @@ final class OAuthScopeDiscoveryService {
     // Note: getScopes() returns scope names (strings), not entity IDs.
     $all_scope_names = array_reduce(
       $configs,
-      static fn(array $scopes, $config) => array_merge(
-        $scopes,
-        $config->getScopes()
-      ),
+      static function (array $scopes, $config): array {
+        assert($config instanceof McpToolConfig);
+        return array_merge($scopes, $config->getScopes());
+      },
       []
     );
 

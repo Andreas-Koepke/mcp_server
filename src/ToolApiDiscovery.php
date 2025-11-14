@@ -114,10 +114,6 @@ final class ToolApiDiscovery {
     $input_definitions = $definition->getInputDefinitions();
 
     foreach ($input_definitions as $name => $input_definition) {
-      if (!$input_definition instanceof InputDefinitionInterface) {
-        continue;
-      }
-
       $property_schema = $this->convertInputDefinitionToSchema(
         $input_definition
       );

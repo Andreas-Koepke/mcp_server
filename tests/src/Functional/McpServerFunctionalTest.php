@@ -115,6 +115,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Verify tool config was created correctly.
     $config = \Drupal::entityTypeManager()->getStorage('mcp_tool_config')->load('test_required_auth');
     $this->assertNotNull($config, 'Tool config should exist');
+    assert($config instanceof McpToolConfig);
     $this->assertEquals('required', $config->getAuthenticationMode(), 'Tool should have required auth mode');
 
     // First initialize MCP session.

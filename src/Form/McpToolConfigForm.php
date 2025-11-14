@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\ToolApiDiscovery;
+use Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -169,7 +170,9 @@ final class McpToolConfigForm extends EntityForm {
 
     // Filter out unchecked values (checkboxes return 0 for unchecked).
     $scopes = array_filter($form_state->getValue('scopes'));
-    $this->entity->setScopes(array_keys($scopes));
+    $entity = $this->entity;
+    assert($entity instanceof McpToolConfig);
+    $entity->setScopes(array_keys($scopes));
   }
 
   /**
@@ -207,6 +210,7 @@ final class McpToolConfigForm extends EntityForm {
 
       $options = [];
       foreach ($scopes as $scope) {
+        assert($scope instanceof Oauth2ScopeEntityInterface);
         $options[$scope->id()] = sprintf(
           '%s - %s',
           $scope->label(),

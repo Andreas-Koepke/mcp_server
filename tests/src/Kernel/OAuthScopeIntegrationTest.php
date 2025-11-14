@@ -81,7 +81,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
         'message' => 'test message',
       ]);
       // If we get here without exception, test passes.
-      $this->assertTrue(TRUE);
+      $this->addToAssertionCount(1);
     }
     catch (AuthenticationRequiredException | InsufficientScopeException $e) {
       $this->fail('Should not throw auth exception in disabled mode: ' . $e->getMessage());
@@ -134,7 +134,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
         'message' => 'test message',
       ]);
       // If we get here, auth passed.
-      $this->assertTrue(TRUE);
+      $this->addToAssertionCount(1);
     }
     catch (AuthenticationRequiredException | InsufficientScopeException $e) {
       $this->fail('Should not throw auth exception with empty scopes: ' . $e->getMessage());
