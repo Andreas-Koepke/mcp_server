@@ -98,17 +98,12 @@ final class OAuthScopeValidator {
 
       // Extract scope IDs from token field values.
       $field_item_list = $token->get('scopes');
-      $scope_names = [];
+      $scope_ids = [];
       foreach ($field_item_list as $field_item) {
         assert($field_item instanceof Oauth2ScopeReferenceItemInterface);
-        $scope_names[] = $field_item->getScope()->getName();
+        $scope_ids[] = $field_item->getScope()->getName();
       }
-
-      if (empty($scope_names)) {
-        return [];
-      }
-
-      return $scope_names;
+      return $scope_ids;
     }
     catch (\Exception $e) {
       // Token validation or loading failed, return empty array.

@@ -94,7 +94,6 @@ services:
     class: Drupal\mcp_server\Service\OAuthScopeDiscoveryService
     arguments:
       - '@entity_type.manager'
-      - '@cache.default'
 
   # Resource metadata subscriber.
   # Extends RFC 9728 Protected Resource Metadata with MCP tool scopes.
