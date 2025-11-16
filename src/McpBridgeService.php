@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 use Drupal\mcp_server\Exception\InsufficientScopeException;
 use Drupal\mcp_server\Service\OAuthScopeValidator;
 
 /**
- * Bridge service integrating Tool API with MCP tool configurations.
+ * Bridge service integrating Tool API with MCP configurations.
  *
- * This service provides a unified interface for managing MCP tools by
- * combining Tool API discovery with configuration entity overrides.
+ * This service provides a unified interface for managing MCP tools and
+ * prompts by combining Tool API discovery with configuration entity overrides.
  */
 final class McpBridgeService {
 
@@ -33,6 +35,8 @@ final class McpBridgeService {
    *   The OAuth scope validator service.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user service.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
+   *   The cache backend service.
    */
   public function __construct(
     private readonly ToolApiDiscovery $toolApiDiscovery,
@@ -40,6 +44,7 @@ final class McpBridgeService {
     private readonly LoggerChannelInterface $logger,
     private readonly OAuthScopeValidator $scopeValidator,
     private readonly AccountProxyInterface $currentUser,
+    private readonly CacheBackendInterface $cache,
   ) {}
 
   /**
@@ -424,6 +429,135 @@ final class McpBridgeService {
         $validation->missingScopes,
         $validation->tokenScopes
       );
+    }
+  }
+
+  /**
+   * Gets all enabled MCP prompts.
+   *
+   * Returns prompts that have configuration entities marked as enabled.
+   * Access is restricted to users with 'access mcp server prompts' permission.
+   *
+   * @return array<string, array>
+   *   Array of enabled MCP prompts keyed by prompt name. Each prompt contains:
+   *   - name: string - The prompt identifier
+   *   - title: string|null - Optional human-readable title
+   *   - description: string|null - Optional prompt description
+   *   - arguments: array - Array of argument definitions
+   *   - messages: array - Array of message objects with role and content
+   */
+  public function getEnabledPrompts(): array {
+    if (!$this->currentUser->hasPermission('access mcp server prompts')) {
+      return [];
+    }
+
+    $cache_id = 'mcp_server:enabled_prompts';
+    $cached = $this->cache->get($cache_id);
+
+    if ($cached !== FALSE) {
+      return $cached->data;
+    }
+
+    try {
+      $storage = $this->entityTypeManager->getStorage('mcp_prompt_config');
+      $query = $storage->getQuery()
+        ->condition('status', TRUE)
+        ->accessCheck(FALSE);
+
+      $config_ids = $query->execute();
+      $configs = $storage->loadMultiple($config_ids);
+      $enabled_prompts = [];
+
+      foreach ($configs as $config) {
+        if (!$config instanceof McpPromptConfig) {
+          continue;
+        }
+
+        $prompt_name = $config->label();
+        $enabled_prompts[$prompt_name] = [
+          'name' => $prompt_name,
+          'title' => $config->getTitle(),
+          'description' => $config->getDescription(),
+          'arguments' => $config->getArguments(),
+          'messages' => $config->getMessages(),
+        ];
+      }
+
+      $this->cache->set($cache_id, $enabled_prompts, CacheBackendInterface::CACHE_PERMANENT, ['mcp_server:discovery']);
+
+      return $enabled_prompts;
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to retrieve enabled MCP prompts: @message',
+        ['@message' => $e->getMessage()]
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Gets a specific MCP prompt by its name.
+   *
+   * @param string $name
+   *   The prompt name.
+   *
+   * @return array|null
+   *   Prompt definition array in MCP protocol format, or NULL if the prompt
+   *   is not found, disabled, or user lacks permission.
+   */
+  public function getMcpPrompt(string $name): ?array {
+    if (!$this->currentUser->hasPermission('access mcp server prompts')) {
+      return NULL;
+    }
+
+    $cache_id = 'mcp_server:prompt:' . $name;
+    $cached = $this->cache->get($cache_id);
+
+    if ($cached !== FALSE) {
+      return $cached->data;
+    }
+
+    try {
+      $storage = $this->entityTypeManager->getStorage('mcp_prompt_config');
+      $query = $storage->getQuery()
+        ->condition('status', TRUE)
+        ->accessCheck(FALSE);
+
+      $config_ids = $query->execute();
+      $configs = $storage->loadMultiple($config_ids);
+
+      foreach ($configs as $config) {
+        if (!$config instanceof McpPromptConfig) {
+          continue;
+        }
+
+        if ($config->label() === $name) {
+          $prompt_data = [
+            'name' => $name,
+            'title' => $config->getTitle(),
+            'description' => $config->getDescription(),
+            'arguments' => $config->getArguments(),
+            'messages' => $config->getMessages(),
+          ];
+
+          $this->cache->set($cache_id, $prompt_data, CacheBackendInterface::CACHE_PERMANENT, ['mcp_server:discovery']);
+
+          return $prompt_data;
+        }
+      }
+
+      return NULL;
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to retrieve MCP prompt @name: @message',
+        [
+          '@name' => $name,
+          '@message' => $e->getMessage(),
+        ]
+      );
+      return NULL;
     }
   }
 

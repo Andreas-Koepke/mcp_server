@@ -298,3 +298,62 @@ The prompts feature will integrate alongside existing tools functionality:
 - Keep authentication simple (permission-based) unlike tools' OAuth model
 - Focus on getting all content types working from the start rather than iterative additions
 - Single comprehensive functional test is sufficient per module testing philosophy
+
+## Task Dependency Visualization
+
+```mermaid
+graph TD
+    001[Task 001: Prompt Config Entity] --> 002[Task 002: Configuration Schema]
+    001 --> 003[Task 003: Admin UI Components]
+    001 --> 004[Task 004: Permissions and Discovery]
+    002 --> 005[Task 005: Functional Test]
+    003 --> 005
+    004 --> 005
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Foundation
+**Parallel Tasks:**
+- ✔️ Task 001: Create McpPromptConfig Configuration Entity [completed]
+
+**Description:** Establish the foundational configuration entity that stores all MCP prompt metadata. This entity is the core data structure that all other components depend on.
+
+### Phase 2: Structure and Interface
+**Parallel Tasks:**
+- Task 002: Define Configuration Schema for McpPromptConfig (depends on: 001)
+- Task 003: Build Complete Admin UI for Prompt Management (depends on: 001)
+- Task 004: Implement Permissions and Discovery Service (depends on: 001)
+
+**Description:** Build the supporting infrastructure around the entity. Schema ensures proper validation, Admin UI provides site builder interface, and Discovery service exposes prompts via API. These can execute in parallel as they have no interdependencies.
+
+### Phase 3: Verification
+**Parallel Tasks:**
+- Task 005: Create Comprehensive Functional Test (depends on: 002, 003, 004)
+
+**Description:** Verify the complete implementation through end-to-end functional testing covering CRUD workflow, discovery service, and permission checks.
+
+### Post-phase Actions
+- Run PHPStan analysis: `vendor/bin/phpstan analyse`
+- Run PHPCS linting: `vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/`
+- Test configuration export/import workflow
+- Rebuild cache: `vendor/bin/drush cache:rebuild`
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
+- Maximum Parallelism: 3 tasks (in Phase 2)
+- Critical Path Length: 3 phases
+
+### Complexity Analysis
+All tasks analyzed using the AIDVR framework:
+- Task 001: Complexity 4.0 - No decomposition needed
+- Task 002: Complexity 3.0 - No decomposition needed
+- Task 003: Complexity 5.0 - At threshold but cohesive (tightly coupled UI components)
+- Task 004: Complexity 4.0 - No decomposition needed
+- Task 005: Complexity 4.0 - No decomposition needed
+
+All tasks meet the complexity threshold (≤5). Task 003 represents the most complex work but remains a cohesive unit as the admin UI components are highly interdependent.

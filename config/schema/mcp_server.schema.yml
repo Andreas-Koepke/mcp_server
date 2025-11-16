@@ -72,3 +72,130 @@ mcp_server.mcp_tool_config.*:
       sequence:
         type: string
         label: 'Scope ID'
+
+mcp_server.mcp_prompt_config.*:
+  type: config_entity
+  label: 'MCP Prompt Configuration'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+      constraints:
+        NotBlank: []
+        Length:
+          max: 255
+        Regex:
+          pattern: '/^[a-z0-9_]+$/'
+          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
+    label:
+      type: label
+      label: 'Label'
+      constraints:
+        NotBlank:
+          message: 'The label field is required.'
+        Length:
+          max: 255
+          maxMessage: 'The label cannot be longer than 255 characters.'
+    title:
+      type: string
+      label: 'Prompt Title'
+      nullable: true
+    description:
+      type: text
+      label: 'Prompt Description'
+      nullable: true
+    arguments:
+      type: sequence
+      label: 'Arguments'
+      description: 'Argument definitions for this prompt'
+      sequence:
+        type: mapping
+        label: 'Argument'
+        mapping:
+          name:
+            type: string
+            label: 'Argument Name'
+            constraints:
+              NotBlank:
+                message: 'Argument name is required.'
+          description:
+            type: string
+            label: 'Argument Description'
+            constraints:
+              NotBlank:
+                message: 'Argument description is required.'
+          required:
+            type: boolean
+            label: 'Required'
+    messages:
+      type: sequence
+      label: 'Messages'
+      description: 'Message objects with role and typed content'
+      sequence:
+        type: mapping
+        label: 'Message'
+        mapping:
+          role:
+            type: string
+            label: 'Role'
+            constraints:
+              NotBlank:
+                message: 'Message role is required.'
+              AllowedValues:
+                choices: [user, assistant]
+                message: 'Role must be "user" or "assistant".'
+          content:
+            type: sequence
+            label: 'Content'
+            description: 'Polymorphic content items supporting text, image, audio, and resource types'
+            sequence:
+              type: mcp_server.message_content_item
+              label: 'Content Item'
+    status:
+      type: boolean
+      label: 'Enabled'
+
+mcp_server.message_content_item:
+  type: mapping
+  label: 'Message Content Item'
+  mapping:
+    type:
+      type: string
+      label: 'Content Type'
+      constraints:
+        NotBlank:
+          message: 'Content type is required.'
+        AllowedValues:
+          choices: [text, image, audio, resource]
+          message: 'Content type must be "text", "image", "audio", or "resource".'
+    text:
+      type: string
+      label: 'Text Content'
+      nullable: true
+    data:
+      type: string
+      label: 'Binary Data (Base64)'
+      nullable: true
+    mimeType:
+      type: string
+      label: 'MIME Type'
+      nullable: true
+    resource:
+      type: mapping
+      label: 'Resource Object'
+      nullable: true
+      mapping:
+        uri:
+          type: string
+          label: 'Resource URI'
+          constraints:
+            NotBlank:
+              message: 'Resource URI is required.'
+        mimeType:
+          type: string
+          label: 'MIME Type'
+          nullable: true
+        text:
+          type: string
+          label: 'Resource Text'
+          nullable: true

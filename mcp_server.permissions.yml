@@ -2,3 +2,12 @@ administer mcp tool configurations:
   title: 'Administer MCP tool configurations'
   description: 'Manage which Tool API tools are exposed as MCP tools'
   restrict access: true
+
+administer mcp prompt configurations:
+  title: 'Administer MCP prompt configurations'
+  description: 'Create, edit, and delete MCP prompt configurations'
+  restrict access: true
+
+access mcp server prompts:
+  title: 'Access MCP server prompts'
+  description: 'Discover and view enabled MCP prompts'

@@ -53,7 +53,7 @@ services:
       - '@logger.channel.mcp_server'
 
   # MCP Bridge service.
-  # Integrates Tool API discovery with MCP tool configuration entities.
+  # Integrates Tool API discovery with MCP tool and prompt configurations.
   mcp_server.bridge:
     class: Drupal\mcp_server\McpBridgeService
     arguments:
@@ -62,6 +62,7 @@ services:
       - '@logger.channel.mcp_server'
       - '@mcp_server.oauth_scope_validator'
       - '@current_user'
+      - '@cache.default'
 
   # Drush command for STDIO transport.
   mcp_server.commands:
