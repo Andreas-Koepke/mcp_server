@@ -1,9 +1,9 @@
 ---
 id: 1
-group: "handler-implementation"
+group: handler-implementation
 dependencies: []
-status: "completed"
-created: 2025-11-11
+status: completed
+created: 2025-11-11T00:00:00.000Z
 skills:
   - php
   - drupal-backend
