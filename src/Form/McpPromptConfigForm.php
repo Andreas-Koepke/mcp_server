@@ -84,28 +84,24 @@ final class McpPromptConfigForm extends EntityForm {
       '#description' => $this->t('When enabled, this prompt will be exposed to MCP clients.'),
     ];
 
-    // Arguments wrapper with AJAX.
-    $form['arguments_wrapper'] = [
-      '#type' => 'container',
-      '#attributes' => ['id' => 'arguments-wrapper'],
-    ];
-
-    $form['arguments_wrapper']['arguments'] = [
+    // Arguments fieldset with AJAX.
+    $form['arguments'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Arguments'),
       '#description' => $this->t('Define arguments that can be provided to this prompt.'),
+      '#prefix' => '<div id="arguments-wrapper">',
+      '#suffix' => '</div>',
       '#tree' => TRUE,
-      '#parents' => ['arguments'],
     ];
 
     $arguments = $form_state->get('arguments') ?? $entity->getArguments();
     $form_state->set('arguments', $arguments);
 
     foreach ($arguments as $index => $argument) {
-      $form['arguments_wrapper']['arguments'][$index] = $this->buildArgumentElement($argument, $index);
+      $form['arguments'][$index] = $this->buildArgumentElement($argument, $index);
     }
 
-    $form['arguments_wrapper']['arguments']['add_argument'] = [
+    $form['arguments']['add_argument'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add argument'),
       '#submit' => ['::addArgumentSubmit'],
@@ -115,28 +111,24 @@ final class McpPromptConfigForm extends EntityForm {
       ],
     ];
 
-    // Messages wrapper with AJAX.
-    $form['messages_wrapper'] = [
-      '#type' => 'container',
-      '#attributes' => ['id' => 'messages-wrapper'],
-    ];
-
-    $form['messages_wrapper']['messages'] = [
+    // Messages fieldset with AJAX.
+    $form['messages'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Messages'),
       '#description' => $this->t('Define the message sequence for this prompt.'),
+      '#prefix' => '<div id="messages-wrapper">',
+      '#suffix' => '</div>',
       '#tree' => TRUE,
-      '#parents' => ['messages'],
     ];
 
     $messages = $form_state->get('messages') ?? $entity->getMessages();
     $form_state->set('messages', $messages);
 
     foreach ($messages as $index => $message) {
-      $form['messages_wrapper']['messages'][$index] = $this->buildMessageElement($message, $index, $form_state);
+      $form['messages'][$index] = $this->buildMessageElement($message, $index, $form_state);
     }
 
-    $form['messages_wrapper']['messages']['add_message'] = [
+    $form['messages']['add_message'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add message'),
       '#submit' => ['::addMessageSubmit'],
@@ -217,19 +209,16 @@ final class McpPromptConfigForm extends EntityForm {
   private function buildMessageElement(array $message, int $index, FormStateInterface $form_state): array {
     $wrapper_id = 'message-' . $index . '-wrapper';
 
+    // Fieldset with wrapper div for AJAX replacement.
     $element = [
-      '#type' => 'container',
-      '#attributes' => ['id' => $wrapper_id],
-    ];
-
-    $element['fieldset'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Message @num', ['@num' => $index + 1]),
-      '#parents' => ['messages', $index],
+      '#prefix' => '<div id="' . $wrapper_id . '">',
+      '#suffix' => '</div>',
       '#tree' => TRUE,
     ];
 
-    $element['fieldset']['role'] = [
+    $element['role'] = [
       '#type' => 'select',
       '#title' => $this->t('Role'),
       '#options' => [
@@ -241,7 +230,7 @@ final class McpPromptConfigForm extends EntityForm {
     ];
 
     // Content items.
-    $element['fieldset']['content'] = [
+    $element['content'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Content'),
       '#tree' => TRUE,
@@ -249,7 +238,7 @@ final class McpPromptConfigForm extends EntityForm {
 
     $content = $message['content'] ?? [];
     foreach ($content as $content_index => $content_item) {
-      $element['fieldset']['content'][$content_index] = $this->buildContentElement(
+      $element['content'][$content_index] = $this->buildContentElement(
         $content_item,
         $index,
         $content_index,
@@ -257,19 +246,19 @@ final class McpPromptConfigForm extends EntityForm {
       );
     }
 
-    $element['fieldset']['content']['add_content'] = [
+    $element['content']['add_content'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add content'),
       '#name' => 'add_content_' . $index,
       '#submit' => ['::addContentSubmit'],
       '#ajax' => [
         'callback' => '::messageAjaxCallback',
-        'wrapper' => $wrapper_id,
+        'wrapper' => 'message-' . $index . '-wrapper',
       ],
       '#message_index' => $index,
     ];
 
-    $element['fieldset']['remove'] = [
+    $element['remove'] = [
       '#type' => 'submit',
       '#value' => $this->t('Remove message'),
       '#name' => 'remove_message_' . $index,
@@ -300,8 +289,13 @@ final class McpPromptConfigForm extends EntityForm {
    *   Form element array.
    */
   private function buildContentElement(array $content_item, int $message_index, int $content_index, FormStateInterface $form_state): array {
-    $content_type_key = "messages[$message_index][content][$content_index][type]";
-    $content_type = $form_state->getValue($content_type_key) ?? $content_item['type'] ?? 'text';
+    // Check user input first (for AJAX rebuilds), then submitted values, then
+    // default.
+    $user_input = $form_state->getUserInput();
+    $content_type = $user_input['messages'][$message_index]['content'][$content_index]['type']
+      ?? $form_state->getValue(['messages', $message_index, 'content', $content_index, 'type'])
+      ?? $content_item['type']
+      ?? 'text';
 
     $element = [
       '#type' => 'fieldset',
@@ -323,13 +317,14 @@ final class McpPromptConfigForm extends EntityForm {
         'callback' => '::messageAjaxCallback',
         'wrapper' => 'message-' . $message_index . '-wrapper',
       ],
+      '#message_index' => $message_index,
     ];
 
     // Dynamic content fields based on type.
     match ($content_type) {
       'text' => $element += $this->buildTextContentFields($content_item),
-      'image' => $element += $this->buildImageContentFields($content_item, $message_index, $content_index),
-      'audio' => $element += $this->buildAudioContentFields($content_item, $message_index, $content_index),
+      'image' => $element += $this->buildImageContentFields($content_item, $message_index, $content_index, $form_state),
+      'audio' => $element += $this->buildAudioContentFields($content_item, $message_index, $content_index, $form_state),
       'resource' => $element += $this->buildResourceContentFields($content_item),
       default => NULL,
     };
@@ -367,9 +362,36 @@ final class McpPromptConfigForm extends EntityForm {
   /**
    * Builds image content fields.
    */
-  private function buildImageContentFields(array $content_item, int $message_index, int $content_index): array {
+  private function buildImageContentFields(array $content_item, int $message_index, int $content_index, FormStateInterface $form_state): array {
+    $user_input = $form_state->getUserInput();
+
+    // Default to 'manual' if mimeType and data are already populated.
+    $has_data = !empty($content_item['mimeType']) && !empty($content_item['data']);
+    $default_method = $has_data ? 'manual' : 'upload';
+
+    $input_method_key = $user_input['messages'][$message_index]['content'][$content_index]['input_method']
+      ?? $content_item['input_method']
+      ?? $default_method;
+
     $fields = [
-      'file_upload' => [
+      'input_method' => [
+        '#type' => 'radios',
+        '#title' => $this->t('Input Method'),
+        '#options' => [
+          'upload' => $this->t('Upload file'),
+          'manual' => $this->t('Manual entry (MIME type + base64 data)'),
+        ],
+        '#default_value' => $input_method_key,
+        '#required' => TRUE,
+        '#ajax' => [
+          'callback' => '::messageAjaxCallback',
+          'wrapper' => 'message-' . $message_index . '-wrapper',
+        ],
+      ],
+    ];
+
+    if ($input_method_key === 'upload') {
+      $fields['file_upload'] = [
         '#type' => 'managed_file',
         '#title' => $this->t('Image File'),
         '#upload_location' => 'temporary://mcp_prompts',
@@ -379,20 +401,24 @@ final class McpPromptConfigForm extends EntityForm {
           ],
         ],
         '#description' => $this->t('Upload an image file. Will be converted to base64.'),
-      ],
-      'mimeType' => [
+      ];
+    }
+    else {
+      $fields['mimeType'] = [
         '#type' => 'textfield',
         '#title' => $this->t('MIME Type'),
         '#default_value' => $content_item['mimeType'] ?? '',
+        '#required' => TRUE,
         '#description' => $this->t('E.g., image/png, image/jpeg'),
-      ],
-      'data' => [
+      ];
+      $fields['data'] = [
         '#type' => 'textarea',
         '#title' => $this->t('Base64 Data'),
         '#default_value' => $content_item['data'] ?? '',
-        '#description' => $this->t('Base64 encoded image data (auto-populated from file upload).'),
-      ],
-    ];
+        '#required' => TRUE,
+        '#description' => $this->t('Base64 encoded image data.'),
+      ];
+    }
 
     return $fields;
   }
@@ -400,9 +426,36 @@ final class McpPromptConfigForm extends EntityForm {
   /**
    * Builds audio content fields.
    */
-  private function buildAudioContentFields(array $content_item, int $message_index, int $content_index): array {
+  private function buildAudioContentFields(array $content_item, int $message_index, int $content_index, FormStateInterface $form_state): array {
+    $user_input = $form_state->getUserInput();
+
+    // Default to 'manual' if mimeType and data are already populated.
+    $has_data = !empty($content_item['mimeType']) && !empty($content_item['data']);
+    $default_method = $has_data ? 'manual' : 'upload';
+
+    $input_method_key = $user_input['messages'][$message_index]['content'][$content_index]['input_method']
+      ?? $content_item['input_method']
+      ?? $default_method;
+
     $fields = [
-      'file_upload' => [
+      'input_method' => [
+        '#type' => 'radios',
+        '#title' => $this->t('Input Method'),
+        '#options' => [
+          'upload' => $this->t('Upload file'),
+          'manual' => $this->t('Manual entry (MIME type + base64 data)'),
+        ],
+        '#default_value' => $input_method_key,
+        '#required' => TRUE,
+        '#ajax' => [
+          'callback' => '::messageAjaxCallback',
+          'wrapper' => 'message-' . $message_index . '-wrapper',
+        ],
+      ],
+    ];
+
+    if ($input_method_key === 'upload') {
+      $fields['file_upload'] = [
         '#type' => 'managed_file',
         '#title' => $this->t('Audio File'),
         '#upload_location' => 'temporary://mcp_prompts',
@@ -412,20 +465,24 @@ final class McpPromptConfigForm extends EntityForm {
           ],
         ],
         '#description' => $this->t('Upload an audio file. Will be converted to base64.'),
-      ],
-      'mimeType' => [
+      ];
+    }
+    else {
+      $fields['mimeType'] = [
         '#type' => 'textfield',
         '#title' => $this->t('MIME Type'),
         '#default_value' => $content_item['mimeType'] ?? '',
+        '#required' => TRUE,
         '#description' => $this->t('E.g., audio/wav, audio/mp3'),
-      ],
-      'data' => [
+      ];
+      $fields['data'] = [
         '#type' => 'textarea',
         '#title' => $this->t('Base64 Data'),
         '#default_value' => $content_item['data'] ?? '',
-        '#description' => $this->t('Base64 encoded audio data (auto-populated from file upload).'),
-      ],
-    ];
+        '#required' => TRUE,
+        '#description' => $this->t('Base64 encoded audio data.'),
+      ];
+    }
 
     return $fields;
   }
@@ -465,14 +522,14 @@ final class McpPromptConfigForm extends EntityForm {
    * AJAX callback for arguments fieldset.
    */
   public function argumentsAjaxCallback(array &$form, FormStateInterface $form_state): array {
-    return $form['arguments_wrapper'];
+    return $form['arguments'];
   }
 
   /**
    * AJAX callback for messages fieldset.
    */
   public function messagesAjaxCallback(array &$form, FormStateInterface $form_state): array {
-    return $form['messages_wrapper'];
+    return $form['messages'];
   }
 
   /**
@@ -482,11 +539,11 @@ final class McpPromptConfigForm extends EntityForm {
     $triggering_element = $form_state->getTriggeringElement();
     $message_index = $triggering_element['#message_index'] ?? NULL;
 
-    if ($message_index !== NULL && isset($form['messages_wrapper']['messages'][$message_index])) {
-      return $form['messages_wrapper']['messages'][$message_index];
+    if ($message_index !== NULL && isset($form['messages'][$message_index])) {
+      return $form['messages'][$message_index];
     }
 
-    return $form['messages_wrapper'];
+    return $form['messages'];
   }
 
   /**
@@ -643,8 +700,20 @@ final class McpPromptConfigForm extends EntityForm {
    * Validates image content.
    */
   private function validateImageContent(array $content_item, int $msg_index, int $content_index, FormStateInterface $form_state): void {
-    if (empty($content_item['data']) && empty($content_item['file_upload'])) {
-      $form_state->setErrorByName("messages][$msg_index][content][$content_index][data", $this->t('Image data or file upload is required.'));
+    $input_method = $content_item['input_method'] ?? 'upload';
+
+    if ($input_method === 'upload') {
+      if (empty($content_item['file_upload'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][file_upload", $this->t('Image file upload is required.'));
+      }
+    }
+    else {
+      if (empty($content_item['mimeType'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][mimeType", $this->t('MIME type is required.'));
+      }
+      if (empty($content_item['data'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][data", $this->t('Base64 data is required.'));
+      }
     }
   }
 
@@ -652,8 +721,20 @@ final class McpPromptConfigForm extends EntityForm {
    * Validates audio content.
    */
   private function validateAudioContent(array $content_item, int $msg_index, int $content_index, FormStateInterface $form_state): void {
-    if (empty($content_item['data']) && empty($content_item['file_upload'])) {
-      $form_state->setErrorByName("messages][$msg_index][content][$content_index][data", $this->t('Audio data or file upload is required.'));
+    $input_method = $content_item['input_method'] ?? 'upload';
+
+    if ($input_method === 'upload') {
+      if (empty($content_item['file_upload'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][file_upload", $this->t('Audio file upload is required.'));
+      }
+    }
+    else {
+      if (empty($content_item['mimeType'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][mimeType", $this->t('MIME type is required.'));
+      }
+      if (empty($content_item['data'])) {
+        $form_state->setErrorByName("messages][$msg_index][content][$content_index][data", $this->t('Base64 data is required.'));
+      }
     }
   }
 
@@ -788,11 +869,18 @@ final class McpPromptConfigForm extends EntityForm {
 
     $type = str_starts_with($mime_prefix, 'image/') ? 'image' : 'audio';
 
-    return [
+    $result = [
       'type' => $type,
       'data' => $data,
-      'mimeType' => $mimeType,
     ];
+
+    // Only include mimeType if it's not empty to allow entity validation to
+    // catch the error.
+    if (!empty($mimeType)) {
+      $result['mimeType'] = $mimeType;
+    }
+
+    return $result;
   }
 
   /**

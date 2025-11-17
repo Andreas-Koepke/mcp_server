@@ -34,7 +34,7 @@ final class OAuthScopeDiscoveryService {
    * This method:
    * - Loads all enabled McpToolConfig entities
    * - Extracts scopes from each configuration
-   * - Deduplicates and sorts scopes alphabetically
+   * - Deduplicates and sorts scopes alphabetically.
    *
    * @return array
    *   Array of unique scope IDs (strings), sorted alphabetically.

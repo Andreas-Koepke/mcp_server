@@ -8,6 +8,7 @@ use Drupal\Component\Serialization\Json;
 use Drupal\consumers\Entity\Consumer;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 use Drupal\Tests\simple_oauth\Functional\RequestHelperTrait;
 use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
 
@@ -23,6 +24,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   use SimpleOauthTestTrait;
   use RequestHelperTrait;
+  use OAuth2ScopeTestTrait;
 
   /**
    * {@inheritdoc}
@@ -288,6 +290,13 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    * Assert metadata endpoint includes MCP scopes.
    */
   private function assertMetadataEndpointWithScopes(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes([
+      'content:read',
+      'content:write',
+      'widget:delete',
+    ]);
+
     // Create tool configs with scopes.
     $config1 = McpToolConfig::create([
       'id' => 'metadata_tool1',
@@ -296,7 +305,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config1->setScopes(['content:read', 'content:write']);
+    $config1->setScopes([$scope_ids['content:read'], $scope_ids['content:write']]);
     $config1->save();
 
     $config2 = McpToolConfig::create([
@@ -306,7 +315,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config2->setScopes(['widget:delete']);
+    $config2->setScopes([$scope_ids['widget:delete']]);
     $config2->save();
 
     $this->drupalGet('/.well-known/oauth-protected-resource');

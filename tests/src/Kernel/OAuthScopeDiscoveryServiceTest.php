@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Entity\McpToolConfig;
+use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 
 /**
  * Tests OAuth scope discovery service.
@@ -13,6 +14,8 @@ use Drupal\mcp_server\Entity\McpToolConfig;
  * @group mcp_server
  */
 final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
+
+  use OAuth2ScopeTestTrait;
 
   /**
    * {@inheritdoc}
@@ -66,6 +69,13 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
    * Tests scope aggregation from multiple tools.
    */
   public function testScopeAggregation(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes([
+      'content:read',
+      'content:write',
+      'widget:delete',
+    ]);
+
     // Create first tool config.
     McpToolConfig::create([
       'id' => 'tool1',
@@ -73,7 +83,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
       'tool_id' => 'tool1',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['content:read', 'content:write'],
+      'scopes' => [$scope_ids['content:read'], $scope_ids['content:write']],
     ])->save();
 
     // Create second tool config.
@@ -83,7 +93,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
       'tool_id' => 'tool2',
       'status' => TRUE,
       'authentication_mode' => 'required',
-      'scopes' => ['widget:delete', 'content:read'],
+      'scopes' => [$scope_ids['widget:delete'], $scope_ids['content:read']],
     ])->save();
 
     $scopes = $this->scopeDiscovery->getScopesSupported();
@@ -97,13 +107,19 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
    * Tests disabled tools are ignored.
    */
   public function testDisabledToolsIgnored(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes([
+      'enabled:scope',
+      'disabled:scope',
+    ]);
+
     // Enabled tool.
     McpToolConfig::create([
       'id' => 'enabled',
       'mcp_tool_name' => 'Enabled Tool',
       'tool_id' => 'enabled',
       'status' => TRUE,
-      'scopes' => ['enabled:scope'],
+      'scopes' => [$scope_ids['enabled:scope']],
     ])->save();
 
     // Disabled tool.
@@ -112,7 +128,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
       'mcp_tool_name' => 'Disabled Tool',
       'tool_id' => 'disabled',
       'status' => FALSE,
-      'scopes' => ['disabled:scope'],
+      'scopes' => [$scope_ids['disabled:scope']],
     ])->save();
 
     $scopes = $this->scopeDiscovery->getScopesSupported();

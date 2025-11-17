@@ -46,7 +46,10 @@
     "langcode",
     "mcps",
     "Streamable",
-    "SIMPLETEST"
+    "SIMPLETEST",
+    "groundstrokes",
+    "baseliner",
+    "handers"
   ],
   "ignorePaths": [
     "node_modules/**",
@@ -56,5 +59,11 @@
     "ci-artifacts/**",
     "playwright-report/**",
     "test-results/**"
+  ],
+  "overrides": [
+    {
+      "filename": "**/tests/modules/mcp_server_test_tool/config/install/*.yml",
+      "ignoreRegExpList": ["/data:\\s*['\"]?[A-Za-z0-9+/=]{20,}['\"]?/g"]
+    }
   ]
 }

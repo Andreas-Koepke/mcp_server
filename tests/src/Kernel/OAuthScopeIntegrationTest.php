@@ -9,6 +9,7 @@ use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\McpBridgeService;
 use Drupal\mcp_server\Exception\InsufficientScopeException;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
+use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 use Drupal\user\Entity\User;
 
 /**
@@ -22,6 +23,8 @@ use Drupal\user\Entity\User;
  * @group mcp_server
  */
 final class OAuthScopeIntegrationTest extends KernelTestBase {
+
+  use OAuth2ScopeTestTrait;
 
   /**
    * {@inheritdoc}
@@ -63,6 +66,9 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    * Tests disabled authentication mode allows anonymous access.
    */
   public function testDisabledAuthenticationModeAllowsAnonymous(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes(['admin']);
+
     // Create tool with disabled authentication.
     $config = McpToolConfig::create([
       'id' => 'disabled_auth',
@@ -71,7 +77,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ]);
-    $config->setScopes(['admin']);
+    $config->setScopes([$scope_ids['admin']]);
     $config->save();
 
     // Execute as anonymous user - should not throw authentication exception.
@@ -148,6 +154,9 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    * required mode with scopes should fail due to missing token scopes.
    */
   public function testRequiredModeWithScopesFailsWithoutToken(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes(['read', 'write']);
+
     // Create authenticated user.
     $user = User::create([
       'name' => 'test_user',
@@ -163,7 +172,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config->setScopes(['read', 'write']);
+    $config->setScopes([$scope_ids['read'], $scope_ids['write']]);
     $config->save();
 
     $this->expectException(InsufficientScopeException::class);

@@ -1,0 +1,17 @@
+id: tennis_tip_basic
+label: Tennis Tip Generator
+title: 'Generate personalized tennis tips'
+description: 'Provides customized tennis tips based on skill level and focus area'
+status: true
+arguments:
+  - name: skill_level
+    description: 'Player skill level (beginner, intermediate, advanced)'
+    required: true
+  - name: focus_area
+    description: 'Area to focus on (serve, forehand, backhand, volley, footwork)'
+    required: true
+messages:
+  - role: user
+    content:
+      - type: text
+        text: 'Generate a tennis tip for a {{ skill_level }} player focusing on {{ focus_area }}. Include specific drills and common mistakes to avoid.'

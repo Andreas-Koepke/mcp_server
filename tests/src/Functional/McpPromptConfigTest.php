@@ -10,7 +10,8 @@ use Drupal\Tests\BrowserTestBase;
  * Functional tests for MCP Prompt Configuration CRUD workflow.
  *
  * Tests the complete lifecycle of prompt configurations including UI creation,
- * editing, status toggling, permission checks, and discovery service integration.
+ * editing, status toggling, permission checks, and discovery service
+ * integration.
  *
  * @group mcp_server
  */
@@ -24,6 +25,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     'tool',
     'user',
     'system',
+    'simple_oauth',
   ];
 
   /**
@@ -58,7 +60,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
 
     // Create: Fill form with basic fields, 2 arguments, and 2 messages.
-    $this->drupalGet('/admin/config/services/mcp-server/prompt/add');
+    $this->drupalGet('/admin/config/services/mcp-server/prompts/add');
     $this->assertSession()->statusCodeEquals(200);
 
     // Start by adding arguments and messages first (AJAX operations).
@@ -179,7 +181,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
     // Clear cache and verify via discovery service.
-    $this->container->get('cache.default')->invalidateAll();
+    $this->container->get('cache.default')->deleteAll();
     $updated_prompt = $bridge_service->getMcpPrompt('Test Prompt');
 
     $this->assertEquals('Updated Test Prompt Title', $updated_prompt['title']);
@@ -192,7 +194,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
     // Verify discovery service respects disabled status.
-    $this->container->get('cache.default')->invalidateAll();
+    $this->container->get('cache.default')->deleteAll();
     $enabled_prompts_after_disable = $bridge_service->getEnabledPrompts();
     $this->assertArrayNotHasKey('Test Prompt', $enabled_prompts_after_disable);
 
@@ -204,7 +206,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     $this->submitForm(['status' => TRUE], 'Save');
 
     // Verify it's back in discovery.
-    $this->container->get('cache.default')->invalidateAll();
+    $this->container->get('cache.default')->deleteAll();
     $enabled_prompts_after_enable = $bridge_service->getEnabledPrompts();
     $this->assertArrayHasKey('Test Prompt', $enabled_prompts_after_enable);
 
@@ -245,7 +247,7 @@ final class McpPromptConfigTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
 
     // Verify gone from discovery.
-    $this->container->get('cache.default')->invalidateAll();
+    $this->container->get('cache.default')->deleteAll();
     $prompts_after_delete = $bridge_service->getEnabledPrompts();
     $this->assertArrayNotHasKey('Test Prompt', $prompts_after_delete);
 

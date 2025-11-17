@@ -189,7 +189,9 @@ final class McpToolConfig extends ConfigEntityBase {
    *   Array of scope names (strings).
    */
   public function getScopeNames(): array {
-    $scope_entities = $this->entityTypeManager()->getStorage('oauth2_scope')->loadMultiple($this->scopes);
+    $scope_entities = $this->entityTypeManager()
+      ->getStorage('oauth2_scope')
+      ->loadMultiple($this->scopes);
     return array_map(
       static function ($scope_entity): string {
         assert($scope_entity instanceof Oauth2ScopeEntityInterface);

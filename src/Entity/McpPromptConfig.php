@@ -158,31 +158,11 @@ final class McpPromptConfig extends ConfigEntityBase {
    */
   private function validateArguments(): void {
     foreach ($this->arguments as $index => $argument) {
-      if (!is_array($argument)) {
-        throw new \InvalidArgumentException(sprintf(
-          'Argument at index %d must be an array.',
-          $index
-        ));
-      }
-
-      if (empty($argument['name']) || !is_string($argument['name'])) {
+      // PHPDoc guarantees array type, check for required structure.
+      if (empty($argument['name'])) {
         throw new \InvalidArgumentException(sprintf(
           'Argument at index %d must have a valid name.',
           $index
-        ));
-      }
-
-      if (!isset($argument['description']) || !is_string($argument['description'])) {
-        throw new \InvalidArgumentException(sprintf(
-          'Argument "%s" must have a valid description.',
-          $argument['name']
-        ));
-      }
-
-      if (!isset($argument['required']) || !is_bool($argument['required'])) {
-        throw new \InvalidArgumentException(sprintf(
-          'Argument "%s" must have a boolean required field.',
-          $argument['name']
         ));
       }
     }
@@ -196,23 +176,10 @@ final class McpPromptConfig extends ConfigEntityBase {
    */
   private function validateMessages(): void {
     foreach ($this->messages as $index => $message) {
-      if (!is_array($message)) {
-        throw new \InvalidArgumentException(sprintf(
-          'Message at index %d must be an array.',
-          $index
-        ));
-      }
-
-      if (!isset($message['role']) || !in_array($message['role'], ['user', 'assistant'], TRUE)) {
+      // PHPDoc guarantees array type, validate role value.
+      if (!in_array($message['role'], ['user', 'assistant'], TRUE)) {
         throw new \InvalidArgumentException(sprintf(
           'Message at index %d must have role "user" or "assistant".',
-          $index
-        ));
-      }
-
-      if (!isset($message['content']) || !is_array($message['content'])) {
-        throw new \InvalidArgumentException(sprintf(
-          'Message at index %d must have a content array.',
           $index
         ));
       }

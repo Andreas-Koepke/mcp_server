@@ -17,7 +17,7 @@
   ],
   "require": {
     "php": "^8.3",
-    "drupal/tool": "^1@alpha",
+    "drupal/tool": "1.0.x-dev",
     "mcp/sdk": "dev-main"
   },
   "require-dev": {

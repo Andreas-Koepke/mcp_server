@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_server\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\McpBridgeService;
+use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 
 /**
  * Tests tool authorization metadata in tools list.
@@ -14,6 +15,8 @@ use Drupal\mcp_server\McpBridgeService;
  * @group mcp_server
  */
 final class ToolAuthorizationMetadataTest extends KernelTestBase {
+
+  use OAuth2ScopeTestTrait;
 
   /**
    * {@inheritdoc}
@@ -55,6 +58,12 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    * Tests authorization field for required auth mode.
    */
   public function testRequiredAuthorization(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes([
+      'test:read',
+      'test:write',
+    ]);
+
     // Create tool config with required auth.
     $config = McpToolConfig::create([
       'id' => 'required_tool',
@@ -63,7 +72,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config->setScopes(['test:read', 'test:write']);
+    $config->setScopes([$scope_ids['test:read'], $scope_ids['test:write']]);
     $config->save();
 
     // Get enabled tools.
@@ -139,6 +148,9 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    * Tests multiple tools with different auth modes.
    */
   public function testMultipleToolsWithDifferentAuthModes(): void {
+    // Create OAuth2 scope entities.
+    $scope_ids = $this->createOAuth2Scopes(['scope1']);
+
     // Create tools with different auth modes.
     $config1 = McpToolConfig::create([
       'id' => 'tool1',
@@ -147,7 +159,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config1->setScopes(['scope1']);
+    $config1->setScopes([$scope_ids['scope1']]);
     $config1->save();
 
     McpToolConfig::create([
