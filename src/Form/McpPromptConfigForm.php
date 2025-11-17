@@ -84,24 +84,28 @@ final class McpPromptConfigForm extends EntityForm {
       '#description' => $this->t('When enabled, this prompt will be exposed to MCP clients.'),
     ];
 
-    // Arguments fieldset with AJAX.
-    $form['arguments'] = [
+    // Arguments wrapper with AJAX.
+    $form['arguments_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'arguments-wrapper'],
+    ];
+
+    $form['arguments_wrapper']['arguments'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Arguments'),
       '#description' => $this->t('Define arguments that can be provided to this prompt.'),
-      '#prefix' => '<div id="arguments-wrapper">',
-      '#suffix' => '</div>',
       '#tree' => TRUE,
+      '#parents' => ['arguments'],
     ];
 
     $arguments = $form_state->get('arguments') ?? $entity->getArguments();
     $form_state->set('arguments', $arguments);
 
     foreach ($arguments as $index => $argument) {
-      $form['arguments'][$index] = $this->buildArgumentElement($argument, $index);
+      $form['arguments_wrapper']['arguments'][$index] = $this->buildArgumentElement($argument, $index);
     }
 
-    $form['arguments']['add_argument'] = [
+    $form['arguments_wrapper']['arguments']['add_argument'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add argument'),
       '#submit' => ['::addArgumentSubmit'],
@@ -111,24 +115,28 @@ final class McpPromptConfigForm extends EntityForm {
       ],
     ];
 
-    // Messages fieldset with AJAX.
-    $form['messages'] = [
+    // Messages wrapper with AJAX.
+    $form['messages_wrapper'] = [
+      '#type' => 'container',
+      '#attributes' => ['id' => 'messages-wrapper'],
+    ];
+
+    $form['messages_wrapper']['messages'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Messages'),
       '#description' => $this->t('Define the message sequence for this prompt.'),
-      '#prefix' => '<div id="messages-wrapper">',
-      '#suffix' => '</div>',
       '#tree' => TRUE,
+      '#parents' => ['messages'],
     ];
 
     $messages = $form_state->get('messages') ?? $entity->getMessages();
     $form_state->set('messages', $messages);
 
     foreach ($messages as $index => $message) {
-      $form['messages'][$index] = $this->buildMessageElement($message, $index, $form_state);
+      $form['messages_wrapper']['messages'][$index] = $this->buildMessageElement($message, $index, $form_state);
     }
 
-    $form['messages']['add_message'] = [
+    $form['messages_wrapper']['messages']['add_message'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add message'),
       '#submit' => ['::addMessageSubmit'],
@@ -457,14 +465,14 @@ final class McpPromptConfigForm extends EntityForm {
    * AJAX callback for arguments fieldset.
    */
   public function argumentsAjaxCallback(array &$form, FormStateInterface $form_state): array {
-    return $form['arguments'];
+    return $form['arguments_wrapper'];
   }
 
   /**
    * AJAX callback for messages fieldset.
    */
   public function messagesAjaxCallback(array &$form, FormStateInterface $form_state): array {
-    return $form['messages'];
+    return $form['messages_wrapper'];
   }
 
   /**
