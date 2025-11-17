@@ -482,11 +482,11 @@ final class McpPromptConfigForm extends EntityForm {
     $triggering_element = $form_state->getTriggeringElement();
     $message_index = $triggering_element['#message_index'] ?? NULL;
 
-    if ($message_index !== NULL && isset($form['messages'][$message_index])) {
-      return $form['messages'][$message_index];
+    if ($message_index !== NULL && isset($form['messages_wrapper']['messages'][$message_index])) {
+      return $form['messages_wrapper']['messages'][$message_index];
     }
 
-    return $form['messages'];
+    return $form['messages_wrapper'];
   }
 
   /**
