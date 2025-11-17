@@ -24,6 +24,8 @@
 - **Error handling**: Use specific exception classes; never suppress errors in production code
 - **Testing**: Test business logic only, not framework features; green tests must mean working code
 
+**CRITICAL**: NEVER use `eval()` or have the code generate strings with code during runtime in order to integrate with `mcp/sdk` or for any other purpose.
+
 ## Testing Philosophy
 
 ### Core Principle
@@ -54,5 +56,6 @@ If a test would pass or fail regardless of your module's code, it's testing the 
 Expensive test setup (database, HTTP stack, full bootstrap) should be minimized:
 
 - Consolidate test scenarios to reduce expensive setup repetition
-- Use the lightest test base class that covers your needs (Unit < Kernel < Functional)
 - Prefer helper methods over additional test methods when they share expensive setup
+- Only allow ONE Functional and FunctionalJavaScript test per module.
+- Only allow ONE test function for each Functional and FunctionalJavaScript test classes. Use helper methods inside.
