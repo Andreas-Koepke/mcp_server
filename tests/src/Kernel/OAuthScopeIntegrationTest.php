@@ -67,7 +67,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    */
   public function testDisabledAuthenticationModeAllowsAnonymous(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes(['admin']);
+    $scope_ids = $this->createOauthScopes(['admin']);
 
     // Create tool with disabled authentication.
     $config = McpToolConfig::create([
@@ -155,7 +155,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    */
   public function testRequiredModeWithScopesFailsWithoutToken(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes(['read', 'write']);
+    $scope_ids = $this->createOauthScopes(['read', 'write']);
 
     // Create authenticated user.
     $user = User::create([

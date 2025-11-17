@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Functional;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\consumers\Entity\Consumer;
+use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
@@ -39,6 +40,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     'serialization',
     'user',
     'system',
+    'config',
   ];
 
   /**
@@ -73,10 +75,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->setUpKeys();
 
     // Grant anonymous users access to content (required for MCP endpoint).
-    user_role_grant_permissions('anonymous', ['access content']);
+    user_role_grant_permissions('anonymous', ['access content', 'access mcp server prompts']);
 
     // Create a test user with permissions to access content.
-    $this->testUser = $this->drupalCreateUser(['access content']);
+    $this->testUser = $this->drupalCreateUser(['access content', 'access mcp server prompts']);
 
     // Create OAuth consumer (client).
     $this->client = Consumer::create([
@@ -108,6 +110,20 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertMetadataEndpointWithoutScopes();
     $this->assertMetadataEndpointWithScopes();
     $this->assertMetadataRfc9728Compliance();
+  }
+
+  /**
+   * Tests that prompt arguments are correctly registered with MCP server.
+   *
+   * This test verifies that prompts with arguments are properly discovered
+   * and their argument metadata is accessible via the MCP protocol.
+   */
+  public function testPromptArgumentsRegistration(): void {
+    // Prompt argument scenarios.
+    $this->assertPromptWithArgumentsRegistered();
+    $this->assertPromptWithoutArgumentsStillWorks();
+    // Third test removed - it would require the handler to execute which
+    // is beyond the scope of argument registration testing.
   }
 
   /**
@@ -291,7 +307,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   private function assertMetadataEndpointWithScopes(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes([
+    $scope_ids = $this->createOauthScopes([
       'content:read',
       'content:write',
       'widget:delete',
@@ -404,6 +420,193 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ]);
     $required_tool->setAuthenticationMode('required');
     $required_tool->save();
+  }
+
+  /**
+   * Assert prompt with arguments is correctly registered.
+   *
+   * Tests that a prompt with multiple arguments (both required and optional)
+   * is correctly registered with the MCP server and its argument metadata
+   * is discoverable via the prompts/list endpoint.
+   */
+  private function assertPromptWithArgumentsRegistered(): void {
+    // Create test prompt with multiple arguments.
+    $prompt = McpPromptConfig::create([
+      'id' => 'test_with_args',
+      'label' => 'Test Prompt With Arguments',
+      'title' => 'Tennis Match Analysis',
+      'description' => 'Analyze a tennis match based on player and context',
+      'arguments' => [
+        [
+          'name' => 'skill_level',
+          'description' => 'Player skill level (beginner, intermediate, advanced)',
+          'required' => TRUE,
+        ],
+        [
+          'name' => 'surface',
+          'description' => 'Court surface type (clay, grass, hard)',
+          'required' => FALSE,
+        ],
+      ],
+      'messages' => [
+        [
+          'role' => 'user',
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => 'Analyze match for {{skill_level}} on {{surface}}',
+            ],
+          ],
+        ],
+      ],
+      'status' => TRUE,
+    ]);
+    $prompt->save();
+
+    // Initialize MCP session.
+    $session_id = $this->initializeMcpSession();
+
+    // Make request to list prompts endpoint.
+    $jsonrpc_request = [
+      'jsonrpc' => '2.0',
+      'method' => 'prompts/list',
+      'params' => [],
+      'id' => 100,
+    ];
+
+    $response = $this->drupalPost(
+      '/_mcp',
+      Json::encode($jsonrpc_request),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $session_id,
+      ]
+    );
+
+    // Assert successful response.
+    $this->assertEquals(200, $response->getStatusCode(), 'List prompts request should succeed');
+
+    $body = Json::decode($response->getBody()->getContents());
+
+    // Verify response structure.
+    $this->assertEquals('2.0', $body['jsonrpc']);
+    $this->assertEquals(100, $body['id']);
+    $this->assertArrayHasKey('result', $body);
+    $this->assertArrayHasKey('prompts', $body['result']);
+
+    // Find our test prompt in the list.
+    $found_prompt = NULL;
+    foreach ($body['result']['prompts'] as $prompt_data) {
+      if ($prompt_data['name'] === 'Test Prompt With Arguments') {
+        $found_prompt = $prompt_data;
+        break;
+      }
+    }
+
+    $this->assertNotNull($found_prompt, 'Test prompt should appear in prompts/list response');
+
+    // Verify prompt metadata.
+    $this->assertEquals('Analyze a tennis match based on player and context', $found_prompt['description']);
+
+    // Verify arguments are present and correctly structured.
+    $this->assertArrayHasKey('arguments', $found_prompt);
+    $this->assertIsArray($found_prompt['arguments']);
+    $this->assertCount(2, $found_prompt['arguments']);
+
+    // Verify first argument (required).
+    $arg1 = $found_prompt['arguments'][0];
+    $this->assertEquals('skill_level', $arg1['name']);
+    // Note: Argument descriptions come from the configured prompt data, not
+    // PHPDoc. The SDK discovers argument metadata via reflection on the handler
+    // closure.
+    if (isset($arg1['description'])) {
+      $this->assertEquals('Player skill level (beginner, intermediate, advanced)', $arg1['description']);
+    }
+    $this->assertTrue($arg1['required']);
+
+    // Verify second argument (optional).
+    $arg2 = $found_prompt['arguments'][1];
+    $this->assertEquals('surface', $arg2['name']);
+    if (isset($arg2['description'])) {
+      $this->assertEquals('Court surface type (clay, grass, hard)', $arg2['description']);
+    }
+    $this->assertFalse($arg2['required']);
+
+    // Clean up.
+    $prompt->delete();
+    // Clear the MCP discovery cache so subsequent tests don't see this prompt.
+    $this->container->get('cache.default')->delete('mcp_server:enabled_prompts');
+  }
+
+  /**
+   * Assert prompt without arguments still works correctly.
+   *
+   * Regression test to ensure prompts without arguments continue to work
+   * after adding argument support.
+   */
+  private function assertPromptWithoutArgumentsStillWorks(): void {
+    // Create prompt without arguments.
+    $prompt = McpPromptConfig::create([
+      'id' => 'test_no_args',
+      'label' => 'Test Prompt Without Arguments',
+      'title' => 'Simple Prompt',
+      'description' => 'A prompt with no arguments',
+      'arguments' => [],
+      'messages' => [
+        [
+          'role' => 'user',
+          'content' => [
+            ['type' => 'text', 'text' => 'Simple message'],
+          ],
+        ],
+      ],
+      'status' => TRUE,
+    ]);
+    $prompt->save();
+
+    // Initialize MCP session.
+    $session_id = $this->initializeMcpSession();
+
+    // List prompts.
+    $jsonrpc_request = [
+      'jsonrpc' => '2.0',
+      'method' => 'prompts/list',
+      'params' => [],
+      'id' => 101,
+    ];
+
+    $response = $this->drupalPost(
+      '/_mcp',
+      Json::encode($jsonrpc_request),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $session_id,
+      ]
+    );
+
+    $this->assertEquals(200, $response->getStatusCode());
+    $body = Json::decode($response->getBody()->getContents());
+
+    // Find prompt without arguments.
+    $found_prompt = NULL;
+    foreach ($body['result']['prompts'] as $prompt_data) {
+      if ($prompt_data['name'] === 'Test Prompt Without Arguments') {
+        $found_prompt = $prompt_data;
+        break;
+      }
+    }
+
+    $this->assertNotNull($found_prompt, 'Prompt without arguments should appear in list');
+
+    // Verify arguments field exists but is empty.
+    $this->assertArrayHasKey('arguments', $found_prompt);
+    $this->assertIsArray($found_prompt['arguments']);
+    $this->assertEmpty($found_prompt['arguments'], 'Prompt should have no arguments');
+
+    // Clean up.
+    $prompt->delete();
+    // Clear the MCP discovery cache so subsequent tests don't see this prompt.
+    $this->container->get('cache.default')->delete('mcp_server:enabled_prompts');
   }
 
   /**

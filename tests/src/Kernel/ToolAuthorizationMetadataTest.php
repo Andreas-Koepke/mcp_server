@@ -59,7 +59,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   public function testRequiredAuthorization(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes([
+    $scope_ids = $this->createOauthScopes([
       'test:read',
       'test:write',
     ]);
@@ -149,7 +149,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
    */
   public function testMultipleToolsWithDifferentAuthModes(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes(['scope1']);
+    $scope_ids = $this->createOauthScopes(['scope1']);
 
     // Create tools with different auth modes.
     $config1 = McpToolConfig::create([

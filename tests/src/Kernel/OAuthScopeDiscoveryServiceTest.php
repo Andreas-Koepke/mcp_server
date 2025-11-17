@@ -70,7 +70,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
    */
   public function testScopeAggregation(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes([
+    $scope_ids = $this->createOauthScopes([
       'content:read',
       'content:write',
       'widget:delete',
@@ -108,7 +108,7 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
    */
   public function testDisabledToolsIgnored(): void {
     // Create OAuth2 scope entities.
-    $scope_ids = $this->createOAuth2Scopes([
+    $scope_ids = $this->createOauthScopes([
       'enabled:scope',
       'disabled:scope',
     ]);

@@ -20,7 +20,7 @@ trait OAuth2ScopeTestTrait {
    * @return array
    *   Array of created scope entity IDs, keyed by scope name.
    */
-  protected function createOAuth2Scopes(array $scope_names): array {
+  protected function createOauthScopes(array $scope_names): array {
     $scope_ids = [];
 
     foreach ($scope_names as $scope_name) {

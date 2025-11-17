@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Mcp\Server;
 use Mcp\Server\Session\FileSessionStore;
@@ -86,6 +87,12 @@ final class McpServerFactory {
         inputSchema: $tool_data['inputSchema'],
       );
     }
+
+    // Register prompts using custom loader that bypasses reflection.
+    // This ensures argument descriptions from configuration are properly
+    // exposed.
+    $promptLoader = new PromptConfigLoader($this->mcpBridge, $this->logger);
+    $builder->addLoaders($promptLoader);
 
     return $builder->build();
   }
