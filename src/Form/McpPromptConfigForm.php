@@ -207,14 +207,21 @@ final class McpPromptConfigForm extends EntityForm {
    *   Form element array.
    */
   private function buildMessageElement(array $message, int $index, FormStateInterface $form_state): array {
+    $wrapper_id = 'message-' . $index . '-wrapper';
+
     $element = [
-      '#type' => 'fieldset',
-      '#title' => $this->t('Message @num', ['@num' => $index + 1]),
-      '#prefix' => '<div id="message-' . $index . '-wrapper">',
-      '#suffix' => '</div>',
+      '#type' => 'container',
+      '#attributes' => ['id' => $wrapper_id],
     ];
 
-    $element['role'] = [
+    $element['fieldset'] = [
+      '#type' => 'fieldset',
+      '#title' => $this->t('Message @num', ['@num' => $index + 1]),
+      '#parents' => ['messages', $index],
+      '#tree' => TRUE,
+    ];
+
+    $element['fieldset']['role'] = [
       '#type' => 'select',
       '#title' => $this->t('Role'),
       '#options' => [
@@ -226,7 +233,7 @@ final class McpPromptConfigForm extends EntityForm {
     ];
 
     // Content items.
-    $element['content'] = [
+    $element['fieldset']['content'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Content'),
       '#tree' => TRUE,
@@ -234,7 +241,7 @@ final class McpPromptConfigForm extends EntityForm {
 
     $content = $message['content'] ?? [];
     foreach ($content as $content_index => $content_item) {
-      $element['content'][$content_index] = $this->buildContentElement(
+      $element['fieldset']['content'][$content_index] = $this->buildContentElement(
         $content_item,
         $index,
         $content_index,
@@ -242,19 +249,19 @@ final class McpPromptConfigForm extends EntityForm {
       );
     }
 
-    $element['content']['add_content'] = [
+    $element['fieldset']['content']['add_content'] = [
       '#type' => 'submit',
       '#value' => $this->t('Add content'),
       '#name' => 'add_content_' . $index,
       '#submit' => ['::addContentSubmit'],
       '#ajax' => [
         'callback' => '::messageAjaxCallback',
-        'wrapper' => 'message-' . $index . '-wrapper',
+        'wrapper' => $wrapper_id,
       ],
       '#message_index' => $index,
     ];
 
-    $element['remove'] = [
+    $element['fieldset']['remove'] = [
       '#type' => 'submit',
       '#value' => $this->t('Remove message'),
       '#name' => 'remove_message_' . $index,
