@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
+use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 
 /**
  * Manages Prompt Argument Completion Provider plugins.
@@ -36,7 +37,16 @@ final class PromptArgumentCompletionProviderManager extends DefaultPluginManager
       'Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderInterface',
       'Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider'
     );
+
+    // Use attribute-based discovery for PHP 8 attributes.
+    $this->discovery = new AttributeClassDiscovery(
+      $this->subdir,
+      $namespaces,
+      'Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider'
+    );
+
     $this->setCacheBackend($cache_backend, 'mcp_server_prompt_argument_completion_provider_plugins');
+    $this->alterInfo('mcp_server_prompt_argument_completion_provider');
   }
 
 }

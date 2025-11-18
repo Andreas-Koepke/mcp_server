@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Annotation;
 
+use Drupal\Component\Plugin\Attribute\AttributeBase;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Defines a Prompt Argument Completion Provider attribute.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
-class PromptArgumentCompletionProvider {
+class PromptArgumentCompletionProvider extends AttributeBase {
 
   /**
    * Constructs a PromptArgumentCompletionProvider attribute.

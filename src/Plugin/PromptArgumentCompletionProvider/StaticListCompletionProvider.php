@@ -22,25 +22,56 @@ final class StaticListCompletionProvider extends PromptArgumentCompletionProvide
   /**
    * {@inheritdoc}
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
-    return [];
+  public function defaultConfiguration() {
+    return [
+      'values' => [],
+    ];
   }
 
   /**
    * {@inheritdoc}
    */
-  public function validateConfigurationForm(array &$form, FormStateInterface $form_state) {}
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+    $form['values'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Completion values'),
+      '#description' => $this->t('Enter one completion value per line.'),
+      '#default_value' => implode("\n", $this->configuration['values'] ?? []),
+      '#rows' => 5,
+      '#required' => TRUE,
+    ];
+    return $form;
+  }
 
   /**
    * {@inheritdoc}
    */
-  public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {}
+  public function validateConfigurationForm(array &$form, FormStateInterface $form_state) {
+    $values = $form_state->getValue('values');
+    $lines = array_filter(array_map('trim', explode("\n", $values)));
+
+    if (empty($lines)) {
+      $form_state->setError(
+        $form['values'],
+        $this->t('At least one completion value is required.')
+      );
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {
+    $values = $form_state->getValue('values');
+    $lines = array_filter(array_map('trim', explode("\n", $values)));
+    $this->configuration['values'] = array_values($lines);
+  }
 
   /**
    * {@inheritdoc}
    */
   public function getCompletions(string $current_value, array $configuration): array {
-    $values = $configuration['values'] ?? [];
+    $values = $this->configuration['values'] ?? [];
     if (empty($current_value)) {
       return $values;
     }

@@ -127,6 +127,24 @@ mcp_server.mcp_prompt_config.*:
           required:
             type: boolean
             label: 'Required'
+          completion_providers:
+            type: sequence
+            label: 'Completion Providers'
+            nullable: true
+            sequence:
+              type: mapping
+              label: 'Completion Provider Configuration'
+              mapping:
+                plugin_id:
+                  type: string
+                  label: 'Plugin ID'
+                  constraints:
+                    NotBlank:
+                      message: 'Completion provider plugin ID is required.'
+                configuration:
+                  type: mcp_server.completion_provider.[%parent.plugin_id]
+                  label: 'Plugin Configuration'
+                  nullable: true
     messages:
       type: sequence
       label: 'Messages'
@@ -199,3 +217,15 @@ mcp_server.message_content_item:
           type: string
           label: 'Resource Text'
           nullable: true
+
+mcp_server.completion_provider.static_list:
+  type: mapping
+  label: 'Static List Completion Provider Configuration'
+  mapping:
+    values:
+      type: sequence
+      label: 'Static Values'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Value'
