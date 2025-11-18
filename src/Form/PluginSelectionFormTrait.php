@@ -45,8 +45,13 @@ trait PluginSelectionFormTrait {
    */
   public function pluginSelectionAjaxCallback(array &$form, FormStateInterface $form_state): array {
     $trigger = $form_state->getTriggeringElement();
-    $parents = array_slice($trigger['#array_parents'], 0, -1);
-    $parents[] = 'config_wrapper';
+    // Checkboxes create child elements, so we need to go up 2 levels.
+    // For example: ['arguments', 0, 'completion_providers', 'static_list']
+    // becomes: ['arguments', 0, 'config_wrapper']
+    $parents = [
+      ...array_slice($trigger['#array_parents'], 0, -2),
+      'config_wrapper',
+    ];
     $element = NestedArray::getValue($form, $parents);
 
     // Return empty container if element not found (defensive coding).
