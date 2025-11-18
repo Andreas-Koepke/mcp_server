@@ -75,9 +75,21 @@ final class McpPromptConfig extends ConfigEntityBase {
    * Array of argument definitions.
    *
    * Each argument has: name (string), description (string),
-   * required (bool).
+   * required (bool), completion_providers (array, optional).
    *
-   * @var array<int, array{name: string, description: string, required: bool}>
+   * Completion providers structure:
+   * - plugin_id (string): The completion provider plugin ID
+   * - configuration (array, optional): Plugin-specific configuration
+   *
+   * @var array<int, array{
+   *   name: string,
+   *   description: string,
+   *   required: bool,
+   *   completion_providers?: array<int, array{
+   *     plugin_id: string,
+   *     configuration?: array
+   *   }>
+   * }>
    */
   protected array $arguments = [];
 
@@ -133,6 +145,24 @@ final class McpPromptConfig extends ConfigEntityBase {
   }
 
   /**
+   * Gets completion providers for a specific argument.
+   *
+   * @param string $argument_name
+   *   The argument name.
+   *
+   * @return array
+   *   Array of completion provider configurations.
+   */
+  public function getArgumentCompletionProviders(string $argument_name): array {
+    foreach ($this->arguments as $argument) {
+      if ($argument['name'] === $argument_name) {
+        return $argument['completion_providers'] ?? [];
+      }
+    }
+    return [];
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function preSave(EntityStorageInterface $storage): void {
@@ -165,7 +195,70 @@ final class McpPromptConfig extends ConfigEntityBase {
           $index
         ));
       }
+
+      // Validate completion providers if present.
+      if (isset($argument['completion_providers'])) {
+        $this->validateCompletionProviders($argument, $index);
+      }
     }
+  }
+
+  /**
+   * Validates completion provider configuration for an argument.
+   *
+   * @param array $argument
+   *   The argument configuration.
+   * @param int $index
+   *   The argument index for error reporting.
+   *
+   * @throws \InvalidArgumentException
+   *   When completion provider structure is invalid.
+   */
+  private function validateCompletionProviders(array $argument, int $index): void {
+    if (!is_array($argument['completion_providers'])) {
+      throw new \InvalidArgumentException(
+        sprintf('Argument "%s" completion_providers must be an array.', $argument['name'])
+      );
+    }
+
+    $plugin_manager = $this->getCompletionProviderManager();
+    $available_plugins = array_keys($plugin_manager->getDefinitions());
+
+    foreach ($argument['completion_providers'] as $provider_index => $provider) {
+      // Validate plugin_id exists.
+      if (empty($provider['plugin_id']) || !is_string($provider['plugin_id'])) {
+        throw new \InvalidArgumentException(
+          sprintf('Argument "%s" completion provider at index %d must have a valid plugin_id.',
+            $argument['name'], $provider_index)
+        );
+      }
+
+      // Validate plugin exists.
+      if (!in_array($provider['plugin_id'], $available_plugins, TRUE)) {
+        throw new \InvalidArgumentException(
+          sprintf('Argument "%s" references unknown completion provider plugin "%s".',
+            $argument['name'], $provider['plugin_id'])
+        );
+      }
+
+      // Validate configuration is array if present.
+      if (isset($provider['configuration']) && !is_array($provider['configuration'])) {
+        throw new \InvalidArgumentException(
+          sprintf('Argument "%s" completion provider configuration must be an array.',
+            $argument['name'])
+        );
+      }
+    }
+  }
+
+  /**
+   * Gets the completion provider plugin manager.
+   *
+   * @return \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
+   *   The plugin manager.
+   */
+  private function getCompletionProviderManager() {
+    return \Drupal::service('plugin.manager.prompt_argument_completion_provider');
   }
 
   /**

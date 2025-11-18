@@ -7,6 +7,7 @@ namespace Drupal\mcp_server;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
+use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Mcp\Server;
 use Mcp\Server\Session\FileSessionStore;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -34,6 +35,8 @@ final class McpServerFactory {
    *   The event dispatcher.
    * @param \Mcp\Server\Session\FileSessionStore $sessionStore
    *   The session store.
+   * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
+   *   The completion provider plugin manager.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -41,6 +44,7 @@ final class McpServerFactory {
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly FileSessionStore $sessionStore,
+    private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
   ) {}
 
   /**
@@ -91,7 +95,11 @@ final class McpServerFactory {
     // Register prompts using custom loader that bypasses reflection.
     // This ensures argument descriptions from configuration are properly
     // exposed.
-    $promptLoader = new PromptConfigLoader($this->mcpBridge, $this->logger);
+    $promptLoader = new PromptConfigLoader(
+      $this->mcpBridge,
+      $this->logger,
+      $this->completionProviderManager
+    );
     $builder->addLoaders($promptLoader);
 
     return $builder->build();

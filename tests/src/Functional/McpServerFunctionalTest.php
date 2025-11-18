@@ -12,6 +12,7 @@ use Drupal\Tests\BrowserTestBase;
 use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 use Drupal\Tests\simple_oauth\Functional\RequestHelperTrait;
 use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
+use Drupal\user\UserInterface;
 
 /**
  * Consolidated functional tests for MCP Server end-to-end workflows.
@@ -60,7 +61,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    *
    * @var \Drupal\user\UserInterface
    */
-  protected $testUser;
+  protected UserInterface $testUser;
 
   /**
    * {@inheritdoc}
@@ -75,10 +76,16 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->setUpKeys();
 
     // Grant anonymous users access to content (required for MCP endpoint).
-    user_role_grant_permissions('anonymous', ['access content', 'access mcp server prompts']);
+    user_role_grant_permissions('anonymous', [
+      'access content',
+      'access mcp server prompts',
+    ]);
 
     // Create a test user with permissions to access content.
-    $this->testUser = $this->drupalCreateUser(['access content', 'access mcp server prompts']);
+    $this->testUser = $this->drupalCreateUser([
+      'access content',
+      'access mcp server prompts',
+    ]);
 
     // Create OAuth consumer (client).
     $this->client = Consumer::create([
@@ -131,7 +138,9 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   private function assertAnonymousRequestToRequiredToolReturns401(): void {
     // Verify tool config was created correctly.
-    $config = \Drupal::entityTypeManager()->getStorage('mcp_tool_config')->load('test_required_auth');
+    $config = \Drupal::entityTypeManager()
+      ->getStorage('mcp_tool_config')
+      ->load('test_required_auth');
     $this->assertNotNull($config, 'Tool config should exist');
     assert($config instanceof McpToolConfig);
     $this->assertEquals('required', $config->getAuthenticationMode(), 'Tool should have required auth mode');
@@ -321,7 +330,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
-    $config1->setScopes([$scope_ids['content:read'], $scope_ids['content:write']]);
+    $config1->setScopes([
+      $scope_ids['content:read'],
+      $scope_ids['content:write'],
+    ]);
     $config1->save();
 
     $config2 = McpToolConfig::create([
@@ -506,7 +518,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertNotNull($found_prompt, 'Test prompt should appear in prompts/list response');
 
     // Verify prompt metadata.
-    $this->assertEquals('Analyze a tennis match based on player and context', $found_prompt['description']);
+    $this->assertEquals(
+      'Analyze a tennis match based on player and context',
+      $found_prompt['description']
+    );
 
     // Verify arguments are present and correctly structured.
     $this->assertArrayHasKey('arguments', $found_prompt);
@@ -535,7 +550,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Clean up.
     $prompt->delete();
     // Clear the MCP discovery cache so subsequent tests don't see this prompt.
-    $this->container->get('cache.default')->delete('mcp_server:enabled_prompts');
+    $this->container->get('cache.default')
+      ->delete('mcp_server:enabled_prompts');
   }
 
   /**
@@ -606,7 +622,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Clean up.
     $prompt->delete();
     // Clear the MCP discovery cache so subsequent tests don't see this prompt.
-    $this->container->get('cache.default')->delete('mcp_server:enabled_prompts');
+    $this->container->get('cache.default')
+      ->delete('mcp_server:enabled_prompts');
   }
 
   /**

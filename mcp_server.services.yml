@@ -25,6 +25,7 @@ services:
       - '@logger.channel.mcp_server'
       - '@event_dispatcher'
       - '@mcp_server.session.store'
+      - '@plugin.manager.prompt_argument_completion_provider'
 
   # MCP Server.
   # The main server instance created by the factory.
@@ -111,3 +112,9 @@ services:
     class: Drupal\mcp_server\EventSubscriber\MetadataCacheSubscriber
     tags:
       - { name: event_subscriber }
+
+  # Prompt Argument Completion Provider plugin manager.
+  # Manages completion provider plugins for prompt arguments.
+  plugin.manager.prompt_argument_completion_provider:
+    class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
+    parent: default_plugin_manager
