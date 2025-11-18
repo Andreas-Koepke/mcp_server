@@ -112,12 +112,15 @@ mcp_server.mcp_prompt_config.*:
         type: mapping
         label: 'Argument'
         mapping:
-          name:
+          label:
+            type: label
+            label: 'Label'
+          machine_name:
             type: string
-            label: 'Argument Name'
+            label: 'Machine name'
             constraints:
               NotBlank:
-                message: 'Argument name is required.'
+                message: 'Argument machine name is required.'
           description:
             type: string
             label: 'Argument Description'
