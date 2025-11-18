@@ -2,8 +2,9 @@
 id: 3
 group: "form-integration"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: "2025-11-18"
+completed: "2025-11-18"
 skills:
   - drupal-backend
   - forms
@@ -18,11 +19,11 @@ Create a reusable trait that provides AJAX-based plugin selection with dynamic c
 - forms: AJAX callbacks, form state management, dynamic forms
 
 ## Acceptance Criteria
-- [ ] Trait created at src/Form/PluginSelectionFormTrait.php
-- [ ] injectPluginSelector() method supports multiple cardinality (checkboxes)
-- [ ] AJAX callback returns plugin configuration wrapper
-- [ ] SubformState used for isolated plugin form processing
-- [ ] Trait methods handle validation and submission
+- [x] Trait created at src/Form/PluginSelectionFormTrait.php
+- [x] injectPluginSelector() method supports multiple cardinality (checkboxes)
+- [x] AJAX callback returns plugin configuration wrapper
+- [x] SubformState used for isolated plugin form processing
+- [x] Trait methods handle validation and submission
 
 Use your internal Todo tool to track these and keep on track.
 

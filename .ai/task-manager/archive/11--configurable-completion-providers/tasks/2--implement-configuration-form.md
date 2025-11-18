@@ -2,8 +2,9 @@
 id: 2
 group: "plugin-architecture"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: "2025-11-18"
+completed: "2025-11-18"
 skills:
   - drupal-backend
   - forms
@@ -18,11 +19,11 @@ Update the StaticListCompletionProvider plugin to implement configuration form m
 - forms: Form element definition, validation patterns
 
 ## Acceptance Criteria
-- [ ] StaticListCompletionProvider implements all PluginFormInterface methods
-- [ ] Configuration form includes textarea for values (one per line)
-- [ ] Validation ensures at least one value is provided
-- [ ] getCompletions() uses $this->configuration['values'] instead of parameters
-- [ ] Default configuration returns ['values' => []]
+- [x] StaticListCompletionProvider implements all PluginFormInterface methods
+- [x] Configuration form includes textarea for values (one per line)
+- [x] Validation ensures at least one value is provided
+- [x] getCompletions() uses $this->configuration['values'] instead of parameters
+- [x] Default configuration returns ['values' => []]
 
 Use your internal Todo tool to track these and keep on track.
 
