@@ -90,7 +90,7 @@ trait PluginSelectionFormTrait {
 
     // Build options array for checkboxes.
     $plugin_options = array_map(
-      static fn(array $definition): string => $definition['label'] ?? $definition['id'],
+      static fn(array $definition): string => (string) ($definition['label'] ?? $definition['id']),
       $definitions
     );
 
