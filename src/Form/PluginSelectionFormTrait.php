@@ -65,8 +65,8 @@ trait PluginSelectionFormTrait {
    * @param array $existing_configuration
    *   Existing plugin configurations, expected format:
    *   [
-   *     ['plugin_id' => 'id1', 'settings' => [...]],
-   *     ['plugin_id' => 'id2', 'settings' => [...]],
+   *     ['plugin_id' => 'id1', 'configuration' => [...]],
+   *     ['plugin_id' => 'id2', 'configuration' => [...]],
    *   ].
    * @param string $field_name
    *   The name of the field for plugin selection checkboxes.
@@ -127,17 +127,17 @@ trait PluginSelectionFormTrait {
         continue;
       }
 
-      // Find existing settings for this plugin.
-      $plugin_settings = [];
+      // Find existing configuration for this plugin.
+      $plugin_configuration = [];
       foreach ($existing_configuration as $config) {
         if (($config['plugin_id'] ?? NULL) === $plugin_id) {
-          $plugin_settings = $config['settings'] ?? [];
+          $plugin_configuration = $config['configuration'] ?? [];
           break;
         }
       }
 
-      // Create plugin instance with existing settings.
-      $plugin = $plugin_manager->createInstance($plugin_id, $plugin_settings);
+      // Create plugin instance with existing configuration.
+      $plugin = $plugin_manager->createInstance($plugin_id, $plugin_configuration);
 
       if (!$plugin instanceof PluginFormInterface) {
         continue;
@@ -283,8 +283,8 @@ trait PluginSelectionFormTrait {
    * @return array
    *   Array of plugin configurations, format:
    *   [
-   *     ['plugin_id' => 'id1', 'settings' => [...]],
-   *     ['plugin_id' => 'id2', 'settings' => [...]],
+   *     ['plugin_id' => 'id1', 'configuration' => [...]],
+   *     ['plugin_id' => 'id2', 'configuration' => [...]],
    *   ].
    */
   protected function updatePluginConfiguration(
@@ -317,10 +317,10 @@ trait PluginSelectionFormTrait {
       $element = NestedArray::getValue($form, $element_parents);
 
       if (!$element) {
-        // Plugin has no configuration form, store with empty settings.
+        // Plugin has no configuration form, store with empty configuration.
         $configurations[] = [
           'plugin_id' => $plugin_id,
-          'settings' => [],
+          'configuration' => [],
         ];
         continue;
       }
@@ -331,7 +331,7 @@ trait PluginSelectionFormTrait {
       if (!$plugin instanceof PluginFormInterface) {
         $configurations[] = [
           'plugin_id' => $plugin_id,
-          'settings' => [],
+          'configuration' => [],
         ];
         continue;
       }
@@ -346,7 +346,7 @@ trait PluginSelectionFormTrait {
       // Store the plugin ID and its configuration.
       $configurations[] = [
         'plugin_id' => $plugin_id,
-        'settings' => $plugin->getConfiguration(),
+        'configuration' => $plugin->getConfiguration(),
       ];
     }
 

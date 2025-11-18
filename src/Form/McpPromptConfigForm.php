@@ -16,6 +16,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class McpPromptConfigForm extends EntityForm {
 
+  use PluginSelectionFormTrait;
+
   /**
    * The completion provider plugin manager.
    */
@@ -107,7 +109,7 @@ final class McpPromptConfigForm extends EntityForm {
     $form_state->set('arguments', $arguments);
 
     foreach ($arguments as $index => $argument) {
-      $form['arguments'][$index] = $this->buildArgumentElement($argument, $index);
+      $form['arguments'][$index] = $this->buildArgumentElement($argument, $index, $form_state);
     }
 
     $form['arguments']['add_argument'] = [
@@ -157,11 +159,13 @@ final class McpPromptConfigForm extends EntityForm {
    *   The argument data.
    * @param int $index
    *   The argument index.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
    *
    * @return array
    *   Form element array.
    */
-  private function buildArgumentElement(array $argument, int $index): array {
+  private function buildArgumentElement(array $argument, int $index, FormStateInterface $form_state): array {
     $element = [
       '#type' => 'fieldset',
       '#title' => $this->t('Argument @num', ['@num' => $index + 1]),
@@ -187,56 +191,15 @@ final class McpPromptConfigForm extends EntityForm {
       '#default_value' => $argument['required'] ?? FALSE,
     ];
 
-    // Add completion providers fieldset.
-    $element['completion'] = [
-      '#type' => 'details',
-      '#title' => $this->t('Autocomplete'),
-      '#open' => FALSE,
-      '#description' => $this->t('Configure autocomplete suggestions for this argument.'),
-    ];
-
-    // Get available plugins.
-    $plugin_definitions = $this->completionProviderManager->getDefinitions();
-
-    // Get existing completion provider configuration.
-    $existing_providers = $argument['completion_providers'] ?? [];
-    $selected_plugin_id = $existing_providers[0]['plugin_id'] ?? NULL;
-    $existing_config = $existing_providers[0]['configuration'] ?? [];
-
-    // Build checkbox for each plugin.
-    foreach ($plugin_definitions as $plugin_id => $definition) {
-      $checkbox_name = "arguments[$index][completion][{$plugin_id}_enabled]";
-
-      $element['completion']["{$plugin_id}_enabled"] = [
-        '#type' => 'checkbox',
-        '#title' => $definition['label'],
-        '#description' => $definition['description'],
-        '#default_value' => ($selected_plugin_id === $plugin_id) ? 1 : 0,
-      ];
-
-      // Add plugin-specific configuration fields.
-      $element['completion']["{$plugin_id}_config"] = [
-        '#type' => 'container',
-        '#states' => [
-          'visible' => [
-            ":input[name=\"{$checkbox_name}\"]" => ['checked' => TRUE],
-          ],
-        ],
-      ];
-
-      // Static list plugin configuration.
-      if ($plugin_id === 'static_list') {
-        $element['completion']["{$plugin_id}_config"]['values'] = [
-          '#type' => 'textarea',
-          '#title' => $this->t('Values'),
-          '#description' => $this->t('Enter one value per line. These will be offered as autocomplete suggestions.'),
-          '#default_value' => isset($existing_config['values']) ? implode("\n", $existing_config['values']) : '',
-          '#rows' => 5,
-        ];
-      }
-
-      // Future plugins can add their own config fields here.
-    }
+    // Inject plugin selector for completion providers.
+    $this->injectPluginSelector(
+      $element,
+      $form_state,
+      $argument['completion_providers'] ?? [],
+      'completion_providers',
+      $index,
+      TRUE
+    );
 
     $element['remove'] = [
       '#type' => 'submit',
@@ -720,10 +683,8 @@ final class McpPromptConfigForm extends EntityForm {
           $form_state->setErrorByName("arguments][$index][description", $this->t('Argument description is required.'));
         }
 
-        // Validate completion providers.
-        if (isset($argument['completion'])) {
-          $this->validateCompletionProviders($argument, $index, $form_state);
-        }
+        // Validate completion providers using trait.
+        $this->validatePluginForm($form, $form_state, 'completion_providers', $index, TRUE);
       }
     }
 
@@ -749,46 +710,6 @@ final class McpPromptConfigForm extends EntityForm {
           default => NULL,
         };
       }
-    }
-  }
-
-  /**
-   * Validates completion provider configuration for an argument.
-   *
-   * @param array $argument
-   *   The argument data.
-   * @param int $index
-   *   The argument index.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state.
-   */
-  private function validateCompletionProviders(array $argument, int $index, FormStateInterface $form_state): void {
-    $enabled_count = 0;
-    $plugin_definitions = $this->completionProviderManager->getDefinitions();
-
-    foreach ($plugin_definitions as $plugin_id => $definition) {
-      if (!empty($argument['completion']["{$plugin_id}_enabled"])) {
-        $enabled_count++;
-
-        // Validate static_list has values.
-        if ($plugin_id === 'static_list') {
-          $values = $argument['completion']["{$plugin_id}_config"]['values'] ?? '';
-          if (trim($values) === '') {
-            $form_state->setErrorByName(
-              "arguments][$index][completion][{$plugin_id}_config][values",
-              $this->t('Static list completion provider requires at least one value.')
-            );
-          }
-        }
-      }
-    }
-
-    // Only allow one provider per argument.
-    if ($enabled_count > 1) {
-      $form_state->setErrorByName(
-        "arguments][$index][completion",
-        $this->t('Only one completion provider can be enabled per argument.')
-      );
     }
   }
 
@@ -874,14 +795,16 @@ final class McpPromptConfigForm extends EntityForm {
         'required' => (bool) ($arg['required'] ?? FALSE),
       ];
 
-      // Process completion providers.
-      $completion_providers = $this->processCompletionProviders($arg);
-      if (!empty($completion_providers)) {
-        $processed_arg['completion_providers'] = $completion_providers;
-      }
-
       return $processed_arg;
     }, $arguments);
+
+    // Process completion providers using trait for each argument.
+    foreach ($arguments as $index => $argument) {
+      $providers = $this->updatePluginConfiguration($form, $form_state, 'completion_providers', $index, TRUE);
+      if (!empty($providers)) {
+        $arguments[$index]['completion_providers'] = $providers;
+      }
+    }
 
     // Process messages.
     $messages = array_filter(
@@ -911,47 +834,6 @@ final class McpPromptConfigForm extends EntityForm {
     assert($entity instanceof McpPromptConfig);
     $entity->set('arguments', array_values($arguments));
     $entity->set('messages', array_values($messages));
-  }
-
-  /**
-   * Processes completion provider configuration from form values.
-   *
-   * @param array $arg
-   *   The argument form values.
-   *
-   * @return array
-   *   Array of completion provider configurations.
-   */
-  private function processCompletionProviders(array $arg): array {
-    $completion_providers = [];
-    $plugin_definitions = $this->completionProviderManager->getDefinitions();
-
-    foreach ($plugin_definitions as $plugin_id => $definition) {
-      // Check if this plugin is enabled.
-      if (!empty($arg['completion']["{$plugin_id}_enabled"])) {
-        $provider_config = [
-          'plugin_id' => $plugin_id,
-        ];
-
-        // Extract plugin-specific configuration.
-        if ($plugin_id === 'static_list') {
-          $values_text = $arg['completion']["{$plugin_id}_config"]['values'] ?? '';
-          if (!empty($values_text)) {
-            $values_array = array_filter(
-              array_map('trim', explode("\n", $values_text)),
-              fn($v) => $v !== ''
-            );
-            $provider_config['configuration'] = ['values' => array_values($values_array)];
-          }
-        }
-
-        // Only allow one provider per argument for now.
-        $completion_providers[] = $provider_config;
-        break;
-      }
-    }
-
-    return $completion_providers;
   }
 
   /**
@@ -1052,6 +934,13 @@ final class McpPromptConfigForm extends EntityForm {
 
     $form_state->setRedirectUrl($entity->toUrl('collection'));
     return $result;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function completionProviderManager(): PromptArgumentCompletionProviderManager {
+    return $this->completionProviderManager;
   }
 
   /**
