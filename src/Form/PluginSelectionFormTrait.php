@@ -392,9 +392,10 @@ trait PluginSelectionFormTrait {
     $triggering_element = $form_state->getTriggeringElement();
 
     // Check if this is an AJAX request from the plugin selector.
+    // For checkboxes, the parents include the checkbox value, so we check
+    // if the field_name is in the parents path (not just the last element).
     if ($triggering_element && isset($triggering_element['#parents'])) {
-      $last_parent = end($triggering_element['#parents']);
-      if ($last_parent === $field_name) {
+      if (in_array($field_name, $triggering_element['#parents'], TRUE)) {
         $plugin_values = $form_state->getValue([
           'arguments',
           $argument_index,
