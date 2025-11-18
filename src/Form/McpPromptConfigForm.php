@@ -1013,11 +1013,16 @@ final class McpPromptConfigForm extends EntityForm {
     $current_index = $element['#array_parents'][1] ?? NULL;
 
     foreach ($arguments as $index => $argument) {
+      // Skip if not an array (can happen during validation).
+      if (!is_array($argument)) {
+        continue;
+      }
       // Skip the current argument being edited.
       if ($index === $current_index) {
         continue;
       }
-      if (($argument['machine_name'] ?? '') === $machine_name) {
+      // Cast to string to handle both string and TranslatableMarkup.
+      if ((string) ($argument['machine_name'] ?? '') === $machine_name) {
         return TRUE;
       }
     }
