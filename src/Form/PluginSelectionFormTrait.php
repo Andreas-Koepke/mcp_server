@@ -109,8 +109,21 @@ trait PluginSelectionFormTrait {
     );
 
     // Determine which plugins are currently selected.
-    $selected_plugins = $this->getSelectedPluginsFromFormState($form_state, $field_name, $argument_index)
-      ?: $this->getSelectedPluginsFromSettings($existing_configuration);
+    // During AJAX/form submission, use form state values (even if empty).
+    // Only fall back to existing settings on initial form load.
+    $triggering_element = $form_state->getTriggeringElement();
+    $is_ajax_or_submitted = $triggering_element || $form_state->isSubmitted();
+
+    if ($is_ajax_or_submitted) {
+      $selected_plugins = $this->getSelectedPluginsFromFormState($form_state, $field_name, $argument_index);
+    }
+    else {
+      $selected_plugins = $this->getSelectedPluginsFromFormState($form_state, $field_name, $argument_index);
+      // Only use existing config if no form values found.
+      if (empty($selected_plugins)) {
+        $selected_plugins = $this->getSelectedPluginsFromSettings($existing_configuration);
+      }
+    }
 
     $wrapper_id = "argument-{$argument_index}-completion-config-wrapper";
 
