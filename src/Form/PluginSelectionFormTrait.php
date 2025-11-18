@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Form;
 
+use Drupal\Component\Plugin\ConfigurableInterface;
 use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\SubformState;
@@ -47,7 +48,7 @@ trait PluginSelectionFormTrait {
     $trigger = $form_state->getTriggeringElement();
     // Checkboxes create child elements, so we need to go up 2 levels.
     // For example: ['arguments', 0, 'completion_providers', 'static_list']
-    // becomes: ['arguments', 0, 'config_wrapper']
+    // becomes: ['arguments', 0, 'config_wrapper'].
     $parents = [
       ...array_slice($trigger['#array_parents'], 0, -2),
       'config_wrapper',
@@ -372,14 +373,19 @@ trait PluginSelectionFormTrait {
         continue;
       }
 
-      // Create SubformState using the specific plugin's form element (not the wrapper).
+      // Create SubformState using the specific plugin's form element
+      // (not the wrapper).
       $subform_state = SubformState::createForSubform($element, $form, $form_state);
       $plugin->submitConfigurationForm($element, $subform_state);
 
       // Store the plugin ID and its configuration.
+      $configuration = [];
+      if ($plugin instanceof ConfigurableInterface) {
+        $configuration = $plugin->getConfiguration();
+      }
       $configurations[] = [
         'plugin_id' => $plugin_id,
-        'configuration' => $plugin->getConfiguration(),
+        'configuration' => $configuration,
       ];
     }
 

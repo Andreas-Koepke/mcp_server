@@ -6,6 +6,7 @@ namespace Drupal\mcp_server\Form;
 
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
@@ -24,14 +25,21 @@ final class McpPromptConfigForm extends EntityForm {
   protected PromptArgumentCompletionProviderManager $completionProviderManager;
 
   /**
+   * The file system service.
+   */
+  protected FileSystemInterface $fileSystem;
+
+  /**
    * Constructs an McpPromptConfigForm.
    */
   public function __construct(
     EntityTypeManagerInterface $entityTypeManager,
     PromptArgumentCompletionProviderManager $completionProviderManager,
+    FileSystemInterface $fileSystem,
   ) {
     $this->entityTypeManager = $entityTypeManager;
     $this->completionProviderManager = $completionProviderManager;
+    $this->fileSystem = $fileSystem;
   }
 
   /**
@@ -41,6 +49,7 @@ final class McpPromptConfigForm extends EntityForm {
     return new static(
       $container->get('entity_type.manager'),
       $container->get('plugin.manager.prompt_argument_completion_provider'),
+      $container->get('file_system'),
     );
   }
 
@@ -834,7 +843,7 @@ final class McpPromptConfigForm extends EntityForm {
 
     $entity = $this->entity;
     assert($entity instanceof McpPromptConfig);
-    $entity->set('arguments', array_values($arguments));
+    $entity->set('arguments', $arguments);
     $entity->set('messages', array_values($messages));
   }
 
@@ -893,11 +902,16 @@ final class McpPromptConfigForm extends EntityForm {
       $file = $file_storage->load($item['file_upload'][0]);
       if ($file) {
         $file_uri = $file->getFileUri();
-        $file_contents = file_get_contents($file_uri);
-        if ($file_contents !== FALSE) {
-          $data = base64_encode($file_contents);
-          if (!$mimeType) {
-            $mimeType = $file->getMimeType();
+        // Validate file exists and is readable using Drupal's file system.
+        $real_path = $this->fileSystem->realpath($file_uri);
+        if ($real_path && is_readable($real_path)) {
+          // Read file contents using stream wrapper URI.
+          $file_contents = file_get_contents($file_uri);
+          if ($file_contents !== FALSE) {
+            $data = base64_encode($file_contents);
+            if (!$mimeType) {
+              $mimeType = $file->getMimeType();
+            }
           }
         }
         // Delete the temporary file.

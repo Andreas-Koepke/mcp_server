@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Entity;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 
 /**
  * Defines the MCP Prompt Configuration entity.
@@ -257,7 +258,7 @@ final class McpPromptConfig extends ConfigEntityBase {
    * @return \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
    *   The plugin manager.
    */
-  private function getCompletionProviderManager() {
+  private function getCompletionProviderManager(): PromptArgumentCompletionProviderManager {
     return \Drupal::service('plugin.manager.prompt_argument_completion_provider');
   }
 
