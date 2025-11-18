@@ -149,7 +149,7 @@ trait PluginSelectionFormTrait {
         $element['config_wrapper'],
         $element,
         $form_state,
-        $definitions[$plugin_id]['label'] ?? $plugin_id
+        (string) ($definitions[$plugin_id]['label'] ?? $plugin_id)
       );
     }
   }
