@@ -48,6 +48,15 @@ trait PluginSelectionFormTrait {
     $parents = array_slice($trigger['#array_parents'], 0, -1);
     $parents[] = 'config_wrapper';
     $element = NestedArray::getValue($form, $parents);
+
+    // Return empty container if element not found (defensive coding).
+    if (!is_array($element)) {
+      return [
+        '#type' => 'container',
+        '#attributes' => ['id' => $trigger['#ajax']['wrapper'] ?? 'plugin-config-wrapper'],
+      ];
+    }
+
     return $element;
   }
 
