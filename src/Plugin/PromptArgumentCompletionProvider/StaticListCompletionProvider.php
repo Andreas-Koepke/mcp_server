@@ -62,7 +62,7 @@ final class StaticListCompletionProvider extends PromptArgumentCompletionProvide
    * {@inheritdoc}
    */
   public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {
-    $values = $form_state->getValue('values');
+    $values = $form_state->getValue('values') ?? '';
     $lines = array_filter(array_map('trim', explode("\n", $values)));
     $this->configuration['values'] = array_values($lines);
   }
