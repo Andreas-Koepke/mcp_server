@@ -4,7 +4,8 @@ title: 'Curated tennis learning resources'
 description: 'Provides access to external tennis training resources'
 status: true
 arguments:
-  - name: topic
+  - label: 'Topic'
+    machine_name: topic
     description: 'Specific tennis topic (strategy, technique, fitness, mental game)'
     required: true
 messages:

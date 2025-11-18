@@ -4,7 +4,8 @@ title: 'Analyze serve technique from demonstration'
 description: 'Analyzes tennis serve technique using a reference image'
 status: true
 arguments:
-  - name: player_name
+  - label: 'Player Name'
+    machine_name: player_name
     description: 'Name of the player being analyzed'
     required: false
 messages:

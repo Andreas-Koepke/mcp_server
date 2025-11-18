@@ -4,13 +4,16 @@ title: 'Match strategy and tactical planning'
 description: 'Helps develop match strategy against different opponent types'
 status: true
 arguments:
-  - name: opponent_type
+  - label: 'Opponent Type'
+    machine_name: opponent_type
     description: 'Type of opponent (baseline grinder, serve-and-volley, aggressive baseliner, all-court player)'
     required: true
-  - name: court_surface
+  - label: 'Court Surface'
+    machine_name: court_surface
     description: 'Court surface (hard, clay, grass)'
     required: true
-  - name: player_strengths
+  - label: 'Player Strengths'
+    machine_name: player_strengths
     description: 'Your main strengths as a player'
     required: false
 messages:

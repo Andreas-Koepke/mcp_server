@@ -450,12 +450,14 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'description' => 'Analyze a tennis match based on player and context',
       'arguments' => [
         [
-          'name' => 'skill_level',
+          'label' => 'Skill Level',
+          'machine_name' => 'skill_level',
           'description' => 'Player skill level (beginner, intermediate, advanced)',
           'required' => TRUE,
         ],
         [
-          'name' => 'surface',
+          'label' => 'Surface',
+          'machine_name' => 'surface',
           'description' => 'Court surface type (clay, grass, hard)',
           'required' => FALSE,
         ],

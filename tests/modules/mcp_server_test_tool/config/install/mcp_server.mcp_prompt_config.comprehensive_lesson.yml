@@ -4,10 +4,12 @@ title: 'Complete tennis lesson with multimedia content'
 description: 'Full tennis lesson combining text instructions, visual demonstrations, audio cues, and external resources'
 status: true
 arguments:
-  - name: lesson_focus
+  - label: 'Lesson Focus'
+    machine_name: lesson_focus
     description: 'Primary focus of the lesson (groundstrokes, net play, serving, returns)'
     required: true
-  - name: duration
+  - label: 'Duration'
+    machine_name: duration
     description: 'Lesson duration in minutes'
     required: false
 messages:
