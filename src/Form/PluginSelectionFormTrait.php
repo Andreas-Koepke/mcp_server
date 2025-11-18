@@ -396,11 +396,9 @@ trait PluginSelectionFormTrait {
     // if the field_name is in the parents path (not just the last element).
     if ($triggering_element && isset($triggering_element['#parents'])) {
       if (in_array($field_name, $triggering_element['#parents'], TRUE)) {
-        $plugin_values = $form_state->getValue([
-          'arguments',
-          $argument_index,
-          $field_name,
-        ]);
+        // Get the value directly from user input during AJAX rebuild.
+        $user_input = $form_state->getUserInput();
+        $plugin_values = $user_input['arguments'][$argument_index][$field_name] ?? [];
         return is_array($plugin_values) ? array_filter($plugin_values) : [];
       }
     }
