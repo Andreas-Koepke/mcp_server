@@ -105,7 +105,9 @@ final class McpPromptConfigForm extends EntityForm {
       '#tree' => TRUE,
     ];
 
-    $arguments = $form_state->get('arguments') ?? $entity->getArguments();
+    // Get arguments from entity to preserve completion provider configuration.
+    // Form state only has user input (checkbox changes), not the full config.
+    $arguments = $entity->getArguments();
     $form_state->set('arguments', $arguments);
 
     foreach ($arguments as $index => $argument) {
