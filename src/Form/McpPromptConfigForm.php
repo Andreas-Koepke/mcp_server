@@ -788,8 +788,9 @@ final class McpPromptConfigForm extends EntityForm {
       fn($arg) => is_array($arg) && !isset($arg['remove'])
     );
 
-    // Clean up arguments and process completion providers.
-    $arguments = array_map(function ($arg) {
+    // Process completion providers first, then clean up arguments.
+    $processed_arguments = [];
+    foreach ($arguments as $index => $arg) {
       unset($arg['remove']);
       $processed_arg = [
         'name' => $arg['name'],
@@ -797,16 +798,15 @@ final class McpPromptConfigForm extends EntityForm {
         'required' => (bool) ($arg['required'] ?? FALSE),
       ];
 
-      return $processed_arg;
-    }, $arguments);
-
-    // Process completion providers using trait for each argument.
-    foreach ($arguments as $index => $argument) {
+      // Process completion providers using trait.
       $providers = $this->updatePluginConfiguration($form, $form_state, 'completion_providers', $index, TRUE);
       if (!empty($providers)) {
-        $arguments[$index]['completion_providers'] = $providers;
+        $processed_arg['completion_providers'] = $providers;
       }
+
+      $processed_arguments[] = $processed_arg;
     }
+    $arguments = $processed_arguments;
 
     // Process messages.
     $messages = array_filter(
