@@ -353,8 +353,16 @@ trait PluginSelectionFormTrait {
         continue;
       }
 
-      // Create plugin instance.
-      $plugin = $plugin_manager->createInstance($plugin_id, []);
+      // Get plugin values from form state for this specific plugin's form.
+      $plugin_values = $form_state->getValue([
+        'arguments',
+        $argument_index,
+        'config_wrapper',
+        $plugin_id,
+      ]) ?? [];
+
+      // Create plugin instance with the submitted values.
+      $plugin = $plugin_manager->createInstance($plugin_id, $plugin_values);
 
       if (!$plugin instanceof PluginFormInterface) {
         $configurations[] = [
@@ -364,11 +372,8 @@ trait PluginSelectionFormTrait {
         continue;
       }
 
-      // Process the plugin's configuration form.
-      $parent_element = NestedArray::getValue($form, ['arguments', $argument_index]);
-      $config_wrapper = NestedArray::getValue($form, ['arguments', $argument_index, 'config_wrapper']);
-      $subform_state = SubformState::createForSubform($config_wrapper, $parent_element, $form_state);
-
+      // Create SubformState using the specific plugin's form element (not the wrapper).
+      $subform_state = SubformState::createForSubform($element, $form, $form_state);
       $plugin->submitConfigurationForm($element, $subform_state);
 
       // Store the plugin ID and its configuration.
