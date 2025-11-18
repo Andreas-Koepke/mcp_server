@@ -114,10 +114,12 @@ final class McpPromptConfigForm extends EntityForm {
       '#tree' => TRUE,
     ];
 
-    // Get arguments from entity to preserve completion provider configuration.
-    // Form state only has user input (checkbox changes), not the full config.
-    $arguments = $entity->getArguments();
-    $form_state->set('arguments', $arguments);
+    // Get arguments from form state (if set during AJAX) or entity.
+    // Form state is used to preserve state during AJAX operations.
+    $arguments = $form_state->get('arguments') ?? $entity->getArguments();
+    if (!$form_state->has('arguments')) {
+      $form_state->set('arguments', $arguments);
+    }
 
     foreach ($arguments as $index => $argument) {
       $form['arguments'][$index] = $this->buildArgumentElement($argument, $index, $form_state);
@@ -182,11 +184,25 @@ final class McpPromptConfigForm extends EntityForm {
       '#title' => $this->t('Argument @num', ['@num' => $index + 1]),
     ];
 
-    $element['name'] = [
+    $element['label'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('Name'),
-      '#default_value' => $argument['name'] ?? '',
+      '#title' => $this->t('Label'),
+      '#default_value' => $argument['label'] ?? '',
       '#required' => TRUE,
+      '#weight' => -10,
+    ];
+
+    $element['machine_name'] = [
+      '#type' => 'machine_name',
+      '#title' => $this->t('Machine name'),
+      '#default_value' => $argument['machine_name'] ?? '',
+      '#machine_name' => [
+        'source' => ['arguments', $index, 'label'],
+        'exists' => [$this, 'argumentMachineNameExists'],
+        'standalone' => TRUE,
+      ],
+      '#required' => TRUE,
+      '#weight' => -9,
     ];
 
     $element['description'] = [
@@ -194,12 +210,14 @@ final class McpPromptConfigForm extends EntityForm {
       '#title' => $this->t('Description'),
       '#default_value' => $argument['description'] ?? '',
       '#required' => TRUE,
+      '#weight' => -8,
     ];
 
     $element['required'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Required'),
       '#default_value' => $argument['required'] ?? FALSE,
+      '#weight' => -7,
     ];
 
     // Inject plugin selector for completion providers.
@@ -586,7 +604,8 @@ final class McpPromptConfigForm extends EntityForm {
   public function addArgumentSubmit(array &$form, FormStateInterface $form_state): void {
     $arguments = $form_state->get('arguments') ?? [];
     $arguments[] = [
-      'name' => '',
+      'label' => '',
+      'machine_name' => '',
       'description' => '',
       'required' => FALSE,
     ];
@@ -687,8 +706,11 @@ final class McpPromptConfigForm extends EntityForm {
     $arguments = $form_state->getValue('arguments') ?? [];
     foreach ($arguments as $index => $argument) {
       if (is_array($argument) && !isset($argument['remove'])) {
-        if (empty($argument['name'])) {
-          $form_state->setErrorByName("arguments][$index][name", $this->t('Argument name is required.'));
+        if (empty($argument['label'])) {
+          $form_state->setErrorByName("arguments][$index][label", $this->t('Argument label is required.'));
+        }
+        if (empty($argument['machine_name'])) {
+          $form_state->setErrorByName("arguments][$index][machine_name", $this->t('Argument machine name is required.'));
         }
         if (empty($argument['description'])) {
           $form_state->setErrorByName("arguments][$index][description", $this->t('Argument description is required.'));
@@ -802,7 +824,8 @@ final class McpPromptConfigForm extends EntityForm {
     foreach ($arguments as $index => $arg) {
       unset($arg['remove']);
       $processed_arg = [
-        'name' => $arg['name'],
+        'label' => $arg['label'],
+        'machine_name' => $arg['machine_name'],
         'description' => $arg['description'],
         'required' => (bool) ($arg['required'] ?? FALSE),
       ];
@@ -970,6 +993,35 @@ final class McpPromptConfigForm extends EntityForm {
       ->accessCheck(FALSE)
       ->execute();
     return (bool) $entity;
+  }
+
+  /**
+   * Checks if an argument machine name already exists in the current prompt.
+   *
+   * @param string $machine_name
+   *   The machine name to check.
+   * @param array $element
+   *   The form element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   *
+   * @return bool
+   *   TRUE if the machine name exists, FALSE otherwise.
+   */
+  public function argumentMachineNameExists(string $machine_name, array $element, FormStateInterface $form_state): bool {
+    $arguments = $form_state->getValue('arguments') ?? [];
+    $current_index = $element['#array_parents'][1] ?? NULL;
+
+    foreach ($arguments as $index => $argument) {
+      // Skip the current argument being edited.
+      if ($index === $current_index) {
+        continue;
+      }
+      if (($argument['machine_name'] ?? '') === $machine_name) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
 }

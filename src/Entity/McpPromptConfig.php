@@ -75,15 +75,17 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Array of argument definitions.
    *
-   * Each argument has: name (string), description (string),
-   * required (bool), completion_providers (array, optional).
+   * Each argument has: label (string), machine_name (string),
+   * description (string), required (bool), completion_providers (array,
+   * optional).
    *
    * Completion providers structure:
    * - plugin_id (string): The completion provider plugin ID
    * - configuration (array, optional): Plugin-specific configuration
    *
    * @var array<int, array{
-   *   name: string,
+   *   label: string,
+   *   machine_name: string,
    *   description: string,
    *   required: bool,
    *   completion_providers?: array<int, array{
@@ -128,7 +130,7 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Gets the argument definitions.
    *
-   * @return array<int, array{name: string, description: string, required: bool}>
+   * @return array<int, array{label: string, machine_name: string, description: string, required: bool}>
    *   Array of argument definitions.
    */
   public function getArguments(): array {
@@ -149,14 +151,14 @@ final class McpPromptConfig extends ConfigEntityBase {
    * Gets completion providers for a specific argument.
    *
    * @param string $argument_name
-   *   The argument name.
+   *   The argument machine name.
    *
    * @return array
    *   Array of completion provider configurations.
    */
   public function getArgumentCompletionProviders(string $argument_name): array {
     foreach ($this->arguments as $argument) {
-      if ($argument['name'] === $argument_name) {
+      if ($argument['machine_name'] === $argument_name) {
         return $argument['completion_providers'] ?? [];
       }
     }
@@ -190,9 +192,9 @@ final class McpPromptConfig extends ConfigEntityBase {
   private function validateArguments(): void {
     foreach ($this->arguments as $index => $argument) {
       // PHPDoc guarantees array type, check for required structure.
-      if (empty($argument['name'])) {
+      if (empty($argument['machine_name'])) {
         throw new \InvalidArgumentException(sprintf(
-          'Argument at index %d must have a valid name.',
+          'Argument at index %d must have a valid machine_name.',
           $index
         ));
       }
@@ -218,7 +220,7 @@ final class McpPromptConfig extends ConfigEntityBase {
   private function validateCompletionProviders(array $argument, int $index): void {
     if (!is_array($argument['completion_providers'])) {
       throw new \InvalidArgumentException(
-        sprintf('Argument "%s" completion_providers must be an array.', $argument['name'])
+        sprintf('Argument "%s" completion_providers must be an array.', $argument['machine_name'])
       );
     }
 
@@ -230,7 +232,7 @@ final class McpPromptConfig extends ConfigEntityBase {
       if (empty($provider['plugin_id']) || !is_string($provider['plugin_id'])) {
         throw new \InvalidArgumentException(
           sprintf('Argument "%s" completion provider at index %d must have a valid plugin_id.',
-            $argument['name'], $provider_index)
+            $argument['machine_name'], $provider_index)
         );
       }
 
@@ -238,7 +240,7 @@ final class McpPromptConfig extends ConfigEntityBase {
       if (!in_array($provider['plugin_id'], $available_plugins, TRUE)) {
         throw new \InvalidArgumentException(
           sprintf('Argument "%s" references unknown completion provider plugin "%s".',
-            $argument['name'], $provider['plugin_id'])
+            $argument['machine_name'], $provider['plugin_id'])
         );
       }
 
@@ -246,7 +248,7 @@ final class McpPromptConfig extends ConfigEntityBase {
       if (isset($provider['configuration']) && !is_array($provider['configuration'])) {
         throw new \InvalidArgumentException(
           sprintf('Argument "%s" completion provider configuration must be an array.',
-            $argument['name'])
+            $argument['machine_name'])
         );
       }
     }

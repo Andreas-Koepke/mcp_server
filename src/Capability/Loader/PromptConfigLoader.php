@@ -49,7 +49,8 @@ final class PromptConfigLoader implements LoaderInterface {
         $arguments = [];
         foreach ($prompt_data['arguments'] ?? [] as $arg) {
           $arguments[] = new PromptArgument(
-            name: $arg['name'],
+            name: $arg['machine_name'],
+            title: $arg['label'],
             description: $arg['description'] ?? NULL,
             required: $arg['required'] ?? FALSE,
           );
@@ -133,7 +134,7 @@ final class PromptConfigLoader implements LoaderInterface {
               'Failed to instantiate completion provider "@plugin_id" for argument "@arg": @message',
               [
                 '@plugin_id' => $provider_config['plugin_id'],
-                '@arg' => $arg['name'],
+                '@arg' => $arg['machine_name'],
                 '@message' => $e->getMessage(),
               ]
             );
@@ -143,7 +144,7 @@ final class PromptConfigLoader implements LoaderInterface {
         // If we successfully created any providers, use the first one.
         // (Future: support multiple providers per argument).
         if (!empty($providers_for_arg)) {
-          $completion_providers[$arg['name']] = $providers_for_arg[0];
+          $completion_providers[$arg['machine_name']] = $providers_for_arg[0];
         }
       }
     }
