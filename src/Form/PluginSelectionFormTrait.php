@@ -131,8 +131,9 @@ trait PluginSelectionFormTrait {
     // Add the configuration wrapper for plugin configuration forms.
     $element['config_wrapper'] = [
       '#type' => 'container',
-      '#prefix' => "<div id=\"{$wrapper_id}\">",
-      '#suffix' => '</div>',
+      '#attributes' => [
+        'id' => $wrapper_id,
+      ],
     ];
 
     // Build configuration forms for each selected plugin.
