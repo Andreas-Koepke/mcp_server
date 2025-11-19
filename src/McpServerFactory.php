@@ -105,13 +105,13 @@ final class McpServerFactory {
     );
     $builder->addLoaders($promptLoader);
 
-    // Register resources from enabled resource configurations.
+    // Register resource templates from enabled resource configurations.
     try {
       $enabled_resources = $this->resourceBridge->getEnabledResources();
       foreach ($enabled_resources as $resource_data) {
-        $builder->addResource(
+        $builder->addResourceTemplate(
           handler: fn(string $uri) => $this->resourceBridge->getResourceContent($uri),
-          uri: $resource_data['uri'],
+          uriTemplate: $resource_data['uri'],
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
@@ -120,7 +120,7 @@ final class McpServerFactory {
     }
     catch (\Exception $e) {
       $this->logger->error(
-        'Failed to register MCP resources: @message',
+        'Failed to register MCP resource templates: @message',
         ['@message' => $e->getMessage()]
       );
     }
