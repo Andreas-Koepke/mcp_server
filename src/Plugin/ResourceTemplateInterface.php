@@ -93,4 +93,28 @@ interface ResourceTemplateInterface extends PluginInspectionInterface {
    */
   public function checkAccess(string $uri, AccountInterface $account): AccessResultInterface;
 
+  /**
+   * Gets the current plugin configuration.
+   *
+   * @return array
+   *   The plugin configuration array.
+   */
+  public function getConfiguration(): array;
+
+  /**
+   * Sets the plugin configuration.
+   *
+   * @param array $configuration
+   *   The plugin configuration array.
+   */
+  public function setConfiguration(array $configuration): void;
+
+  /**
+   * Checks if this plugin is enabled.
+   *
+   * @return bool
+   *   TRUE if enabled, FALSE otherwise.
+   */
+  public function isEnabled(): bool;
+
 }

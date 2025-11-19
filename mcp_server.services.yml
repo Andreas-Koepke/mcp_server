@@ -71,8 +71,8 @@ services:
   mcp_server.resource_bridge:
     class: Drupal\mcp_server\McpResourceBridgeService
     arguments:
-      - '@plugin.manager.mcp_resource_template'
-      - '@entity_type.manager'
+      - '@plugin.manager.mcp_server.resource_template'
+      - '@config.factory'
       - '@logger.channel.mcp_server'
       - '@current_user'
       - '@cache.default'
@@ -135,7 +135,7 @@ services:
 
   # Resource Template plugin manager.
   # Manages resource template plugins that expose Drupal data as MCP resources.
-  plugin.manager.mcp_resource_template:
+  plugin.manager.mcp_server.resource_template:
     class: Drupal\mcp_server\Plugin\ResourceTemplateManager
     parent: default_plugin_manager
     arguments:

@@ -8,6 +8,7 @@ use Drupal\Component\Plugin\PluginBase;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -47,6 +48,7 @@ abstract class ResourceTemplateBase extends PluginBase implements ResourceTempla
     protected readonly AccountProxyInterface $currentUser,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
+    $this->configuration = $configuration + $this->defaultConfiguration();
   }
 
   /**
@@ -102,6 +104,90 @@ abstract class ResourceTemplateBase extends PluginBase implements ResourceTempla
   public function checkAccess(string $uri, AccountInterface $account): AccessResultInterface {
     // Default implementation denies access - subclasses must override.
     return AccessResult::forbidden('Resource access not implemented');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getConfiguration(): array {
+    return $this->configuration;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function setConfiguration(array $configuration): void {
+    $this->configuration = $configuration + $this->defaultConfiguration();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function isEnabled(): bool {
+    return $this->configuration['enabled'] ?? FALSE;
+  }
+
+  /**
+   * Provides default configuration for this plugin.
+   *
+   * Subclasses can override this method to provide plugin-specific default
+   * configuration values.
+   *
+   * @return array
+   *   The default configuration array.
+   */
+  protected function defaultConfiguration(): array {
+    return [
+      'enabled' => FALSE,
+    ];
+  }
+
+  /**
+   * Builds configuration form elements for this plugin.
+   *
+   * Subclasses can override this method to provide plugin-specific
+   * configuration options in the unified settings form.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state object.
+   *
+   * @return array
+   *   The modified form array with plugin configuration elements.
+   */
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+    return $form;
+  }
+
+  /**
+   * Validates the configuration form.
+   *
+   * Subclasses can override this method to provide plugin-specific validation
+   * logic for configuration form elements.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state object.
+   */
+  public function validateConfigurationForm(array &$form, FormStateInterface $form_state): void {
+    // No validation by default.
+  }
+
+  /**
+   * Handles submission of the configuration form.
+   *
+   * Subclasses can override this method to process submitted configuration
+   * values before they are saved.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state object.
+   */
+  public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void {
+    // No additional processing by default.
   }
 
   /**

@@ -246,48 +246,23 @@ mcp_server.completion_provider.entity_query:
       label: 'Bundle'
       nullable: true
 
-mcp_server.resource.*:
-  type: config_entity
-  label: 'MCP Resource Configuration'
+mcp_server.resource_plugins:
+  type: config_object
+  label: 'MCP Resource Plugin Settings'
   mapping:
-    id:
-      type: string
-      label: 'Machine name'
-      constraints:
-        NotBlank: []
-        Length:
-          max: 255
-        Regex:
-          pattern: '/^[a-z0-9_]+$/'
-          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
-    label:
-      type: label
-      label: 'Label'
-      constraints:
-        NotBlank:
-          message: 'The label field is required.'
-        Length:
-          max: 255
-          maxMessage: 'The label cannot be longer than 255 characters.'
-    resource_template_id:
-      type: string
-      label: 'Resource Template Plugin ID'
-      constraints:
-        NotBlank:
-          message: 'The resource template plugin ID field is required.'
-        Length:
-          max: 255
-    description:
-      type: text
-      label: 'Description'
-      nullable: true
-    module_dependencies:
+    plugins:
       type: sequence
-      label: 'Module Dependencies'
-      description: 'Module dependencies required by this resource template'
+      label: 'Plugin configurations'
       sequence:
-        type: string
-        label: 'Module machine name'
-    status:
-      type: boolean
-      label: 'Enabled'
+        type: mapping
+        label: 'Plugin configuration'
+        mapping:
+          id:
+            type: string
+            label: 'Plugin ID'
+          enabled:
+            type: boolean
+            label: 'Enabled'
+          configuration:
+            type: mapping
+            label: 'Plugin-specific configuration'

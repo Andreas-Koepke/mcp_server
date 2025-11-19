@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel;
 
-use Drupal\Core\Entity\EntityMalformedException;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -15,8 +14,8 @@ use Drupal\user\Entity\User;
  * Tests the MCP Resource Template system integration.
  *
  * This test validates the complete resource template system including plugin
- * discovery, entity access control, JSON:API serialization, configuration
- * management, and the bridge service integration.
+ * discovery, entity access control, JSON:API serialization, plugin-based
+ * configuration management, and the bridge service integration.
  *
  * @group mcp_server
  */
@@ -128,7 +127,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $this->container = $this->container->get('kernel')->getContainer();
 
     // Get services.
-    $this->resourceTemplateManager = $this->container->get('plugin.manager.mcp_resource_template');
+    $this->resourceTemplateManager = $this->container->get('plugin.manager.mcp_server.resource_template');
     $this->resourceBridge = $this->container->get('mcp_server.resource_bridge');
 
     // Clear plugin cache to ensure fresh discovery.
@@ -258,57 +257,61 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
   }
 
   /**
-   * Tests configuration entity CRUD operations.
+   * Tests plugin configuration CRUD operations.
    */
-  public function testConfigurationEntityCrud(): void {
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_resource_config');
+  public function testPluginConfiguration(): void {
+    $config = $this->container->get('config.factory')->getEditable('mcp_server.resource_plugins');
 
-    // Create config.
-    $config = $storage->create([
-      'id' => 'test_content_entity',
-      'label' => 'Test Content Entity',
-      'resource_template_id' => 'content_entity',
-      'status' => TRUE,
-    ]);
-    $config->save();
+    // Create plugin configuration.
+    $plugins = [
+      [
+        'id' => 'content_entity',
+        'enabled' => TRUE,
+        'configuration' => [],
+      ],
+    ];
+    $config->set('plugins', $plugins)->save();
 
     // Load config.
-    $loaded = $storage->load('test_content_entity');
-    $this->assertNotNull($loaded, 'Configuration entity saved and loaded');
-    $this->assertSame('content_entity', $loaded->getResourceTemplateId());
-    $this->assertTrue($loaded->status());
+    $loaded = $this->container->get('config.factory')->get('mcp_server.resource_plugins');
+    $loaded_plugins = $loaded->get('plugins');
+    $this->assertNotEmpty($loaded_plugins, 'Plugin configuration saved and loaded');
+    $this->assertSame('content_entity', $loaded_plugins[0]['id']);
+    $this->assertTrue($loaded_plugins[0]['enabled']);
 
-    // Update config.
-    $loaded->set('status', FALSE);
-    $loaded->save();
-    $reloaded = $storage->load('test_content_entity');
-    $this->assertFalse($reloaded->status());
+    // Update config to disable plugin.
+    $loaded_plugins[0]['enabled'] = FALSE;
+    $config->set('plugins', $loaded_plugins)->save();
+    $reloaded = $this->container->get('config.factory')->get('mcp_server.resource_plugins');
+    $reloaded_plugins = $reloaded->get('plugins');
+    $this->assertFalse($reloaded_plugins[0]['enabled']);
 
-    // Delete config.
-    $loaded->delete();
-    $deleted = $storage->load('test_content_entity');
-    $this->assertNull($deleted, 'Configuration entity deleted');
+    // Clear config.
+    $config->set('plugins', [])->save();
+    $cleared = $this->container->get('config.factory')->get('mcp_server.resource_plugins');
+    $this->assertEmpty($cleared->get('plugins'), 'Plugin configuration cleared');
   }
 
   /**
-   * Tests bridge service integration with resource configurations.
+   * Tests bridge service integration with plugin configurations.
    */
   public function testBridgeServiceIntegration(): void {
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_resource_config');
+    $config = $this->container->get('config.factory')->getEditable('mcp_server.resource_plugins');
 
     // Initially no resources should be enabled.
     $this->container->get('cache.default')->deleteAll();
     $resources = $this->resourceBridge->getEnabledResources();
     $this->assertEmpty($resources, 'Initially no resources enabled');
 
-    // Create enabled config.
-    $config = $storage->create([
-      'id' => 'enabled_content_entity',
-      'label' => 'Enabled Content Entity',
-      'resource_template_id' => 'content_entity',
-      'status' => TRUE,
-    ]);
-    $config->save();
+    // Enable content_entity plugin.
+    $plugins = [
+      [
+        'id' => 'content_entity',
+        'enabled' => TRUE,
+        'configuration' => [],
+      ],
+    ];
+    $config->set('plugins', $plugins)->save();
 
     // Clear cache to force refresh.
     $this->container->get('cache.default')->deleteAll();
@@ -337,15 +340,16 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     );
     $this->assertTrue($access->isAllowed(), 'Bridge service checks access');
 
-    // Disable config.
-    $config->set('status', FALSE);
-    $config->save();
+    // Disable plugin.
+    $plugins[0]['enabled'] = FALSE;
+    $config->set('plugins', $plugins)->save();
     $this->container->get('cache.default')->deleteAll();
 
     $resources = $this->resourceBridge->getEnabledResources();
     $this->assertEmpty($resources, 'Disabled resources not returned');
 
-    $config->delete();
+    // Clear config.
+    $config->set('plugins', [])->save();
   }
 
   /**
@@ -355,15 +359,16 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
    * content retrieval and access control enforcement.
    */
   public function testEndToEndWorkflow(): void {
-    // 1. Create resource configuration.
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_resource_config');
-    $config = $storage->create([
-      'id' => 'e2e_test',
-      'label' => 'E2E Test Resource',
-      'resource_template_id' => 'content_entity',
-      'status' => TRUE,
-    ]);
-    $config->save();
+    // 1. Create plugin configuration.
+    $config = $this->container->get('config.factory')->getEditable('mcp_server.resource_plugins');
+    $plugins = [
+      [
+        'id' => 'content_entity',
+        'enabled' => TRUE,
+        'configuration' => [],
+      ],
+    ];
+    $config->set('plugins', $plugins)->save();
 
     // 2. Create test content.
     $node = Node::create([
@@ -394,7 +399,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $this->assertTrue($access->isAllowed(), 'E2E: Access control enforced');
 
     // Cleanup.
-    $config->delete();
+    $config->set('plugins', [])->save();
   }
 
   /**
@@ -419,35 +424,43 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
   }
 
   /**
-   * Tests configuration entity validation.
+   * Tests plugin configuration validation.
    */
   public function testConfigurationValidation(): void {
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_resource_config');
+    $config = $this->container->get('config.factory')->getEditable('mcp_server.resource_plugins');
 
-    // Test missing ID - Drupal throws EntityMalformedException before our
-    // validation.
-    $config = $storage->create([
-      'label' => 'Test',
-      'resource_template_id' => 'content_entity',
-    ]);
-    $this->expectException(EntityMalformedException::class);
-    $config->save();
+    // Test plugin configuration structure.
+    $plugins = [
+      [
+        'id' => 'content_entity',
+        'enabled' => TRUE,
+        'configuration' => [],
+      ],
+    ];
+    $config->set('plugins', $plugins)->save();
+
+    $loaded = $this->container->get('config.factory')->get('mcp_server.resource_plugins');
+    $loaded_plugins = $loaded->get('plugins');
+    $this->assertIsArray($loaded_plugins[0]['configuration'], 'Configuration is array');
+    $this->assertIsBool($loaded_plugins[0]['enabled'], 'Enabled is boolean');
+    $this->assertIsString($loaded_plugins[0]['id'], 'ID is string');
   }
 
   /**
    * Tests invalid plugin reference handling.
    */
   public function testInvalidPluginReference(): void {
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_resource_config');
+    $config = $this->container->get('config.factory')->getEditable('mcp_server.resource_plugins');
 
     // Create config with non-existent plugin.
-    $config = $storage->create([
-      'id' => 'invalid_plugin',
-      'label' => 'Invalid Plugin',
-      'resource_template_id' => 'nonexistent_plugin',
-      'status' => TRUE,
-    ]);
-    $config->save();
+    $plugins = [
+      [
+        'id' => 'nonexistent_plugin',
+        'enabled' => TRUE,
+        'configuration' => [],
+      ],
+    ];
+    $config->set('plugins', $plugins)->save();
 
     // Clear cache.
     $this->container->get('cache.default')->deleteAll();
@@ -456,7 +469,8 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $resources = $this->resourceBridge->getEnabledResources();
     $this->assertEmpty($resources, 'Invalid plugin reference does not return resources');
 
-    $config->delete();
+    // Cleanup.
+    $config->set('plugins', [])->save();
   }
 
 }

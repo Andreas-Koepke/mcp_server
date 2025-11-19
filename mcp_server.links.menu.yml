@@ -13,8 +13,8 @@ mcp_server.prompt_configs:
   weight: 11
 
 mcp_server.resource_configs:
-  title: 'MCP Resource Configurations'
-  description: 'Manage resource templates exposed via the MCP server'
+  title: 'MCP Resource Settings'
+  description: 'Configure resource template plugins for the MCP server'
   parent: system.admin_config_services
-  route_name: entity.mcp_resource_config.collection
+  route_name: mcp_server.resource_plugin_settings
   weight: 12

@@ -9,9 +9,3 @@ mcp_server.prompt_config_add:
   title: 'Add MCP prompt configuration'
   appears_on:
     - entity.mcp_prompt_config.collection
-
-mcp_server.resource_config_add:
-  route_name: entity.mcp_resource_config.add_form
-  title: 'Add MCP resource configuration'
-  appears_on:
-    - entity.mcp_resource_config.collection

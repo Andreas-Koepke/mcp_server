@@ -8,11 +8,10 @@ use Drupal\mcp_server\Plugin\ResourceTemplateInterface;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
-use Drupal\mcp_server\Entity\McpResourceConfig;
 use Drupal\mcp_server\Plugin\ResourceTemplateManager;
 
 /**
@@ -30,8 +29,8 @@ final class McpResourceBridgeService {
    *
    * @param \Drupal\mcp_server\Plugin\ResourceTemplateManager $resourceTemplateManager
    *   The resource template plugin manager.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager.
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
+   *   The config factory service.
    * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
    *   The logger channel.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
@@ -41,7 +40,7 @@ final class McpResourceBridgeService {
    */
   public function __construct(
     private readonly ResourceTemplateManager $resourceTemplateManager,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly ConfigFactoryInterface $configFactory,
     private readonly LoggerChannelInterface $logger,
     private readonly AccountProxyInterface $currentUser,
     private readonly CacheBackendInterface $cache,
@@ -50,10 +49,10 @@ final class McpResourceBridgeService {
   /**
    * Gets all enabled MCP resources.
    *
-   * Returns resources from all enabled resource configurations. This method
-   * queries for enabled McpResourceConfig entities and instantiates their
-   * associated resource template plugins to discover available resources.
-   * Results are cached to avoid repeated plugin instantiation.
+   * Returns resources from all enabled resource plugin configurations. This
+   * method reads plugin configurations from the mcp_server.resource_plugins
+   * config object and instantiates enabled plugins to discover available
+   * resources. Results are cached to avoid repeated plugin instantiation.
    *
    * @return array<int, array>
    *   Array of resource metadata. Each resource contains:
@@ -71,24 +70,23 @@ final class McpResourceBridgeService {
     }
 
     try {
-      $storage = $this->entityTypeManager->getStorage('mcp_resource_config');
-      $query = $storage->getQuery()
-        ->condition('status', TRUE)
-        ->accessCheck(FALSE);
-
-      $config_ids = $query->execute();
-      $configs = $storage->loadMultiple($config_ids);
+      $config = $this->configFactory->get('mcp_server.resource_plugins');
+      $plugins = $config->get('plugins') ?? [];
       $enabled_resources = [];
 
-      foreach ($configs as $config) {
-        if (!$config instanceof McpResourceConfig) {
+      foreach ($plugins as $plugin_config) {
+        if (empty($plugin_config['enabled'])) {
           continue;
         }
 
-        $plugin_id = $config->getResourceTemplateId();
+        $plugin_id = $plugin_config['id'];
 
         try {
-          $plugin = $this->resourceTemplateManager->createInstance($plugin_id);
+          $plugin = $this->resourceTemplateManager->createInstance(
+            $plugin_id,
+            $plugin_config['configuration'] ?? []
+          );
+
           $resources = $plugin->getResources();
 
           foreach ($resources as $resource) {
@@ -207,7 +205,7 @@ final class McpResourceBridgeService {
   /**
    * Finds the plugin instance that handles a given URI.
    *
-   * This method iterates through enabled resource configurations and checks
+   * This method iterates through enabled plugin configurations and checks
    * each plugin to determine if it can handle the URI. The matching is based
    * on URI patterns defined by the resource template plugins.
    *
@@ -219,25 +217,24 @@ final class McpResourceBridgeService {
    */
   private function findPluginForUri(string $uri): ?ResourceTemplateInterface {
     try {
-      $storage = $this->entityTypeManager->getStorage('mcp_resource_config');
-      $query = $storage->getQuery()
-        ->condition('status', TRUE)
-        ->accessCheck(FALSE);
+      $config = $this->configFactory->get('mcp_server.resource_plugins');
+      $plugins = $config->get('plugins') ?? [];
 
-      $config_ids = $query->execute();
-      $configs = $storage->loadMultiple($config_ids);
-
-      foreach ($configs as $config) {
-        if (!$config instanceof McpResourceConfig) {
+      foreach ($plugins as $plugin_config) {
+        if (empty($plugin_config['enabled'])) {
           continue;
         }
 
-        $plugin_id = $config->getResourceTemplateId();
+        $plugin_id = $plugin_config['id'];
 
         try {
-          $plugin = $this->resourceTemplateManager->createInstance($plugin_id);
-          // Check if this plugin's URI template matches the provided URI.
-          // We do this by checking if the URI starts with the scheme pattern.
+          $plugin = $this->resourceTemplateManager->createInstance(
+            $plugin_id,
+            $plugin_config['configuration'] ?? []
+          );
+
+          // Check if plugin's URI template matches the provided URI by
+          // checking if the URI starts with the scheme pattern.
           $uri_template = $plugin->getUriTemplate();
           $scheme = $this->extractScheme($uri_template);
 
