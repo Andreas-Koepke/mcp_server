@@ -125,7 +125,19 @@ final class McpServerFactory {
       );
     }
 
-    return $builder->build();
+    try {
+      return $builder->build();
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'MCP Server build failed: @message | @trace',
+        [
+          '@message' => $e->getMessage(),
+          '@trace' => $e->getTraceAsString(),
+        ]
+      );
+      throw $e;
+    }
   }
 
   /**

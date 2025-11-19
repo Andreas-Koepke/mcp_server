@@ -119,9 +119,10 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       // Generate resource metadata.
       $id_key = $entity_type->getKey('id');
       $label = $entity_type->getLabel();
+
       $resources[] = [
         'uri' => "drupal://entity/{$entity_type_id}/{{$id_key}}",
-        'name' => $label . ' - {' . $id_key . '}',
+        'name' => $entity_type_id,
         'description' => 'Access ' . $label . ' entities via JSON:API',
         'mimeType' => 'application/vnd.api+json',
       ];
