@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\mcp_server\Plugin\ResourceTemplate;
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Annotation\ResourceTemplate;
+use Drupal\mcp_server\Plugin\ResourceTemplateBase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Serializer\SerializerInterface;
+
+/**
+ * Provides access to content entities with canonical URLs via MCP resources.
+ *
+ * This plugin discovers all content entity types that have canonical link
+ * templates and exposes them through the MCP resource system using the
+ * drupal://entity/{entity_type}/{entity_id} URI scheme. Entity data is
+ * serialized using JSON:API format and respects Drupal's entity access
+ * control system.
+ */
+#[ResourceTemplate(
+  id: 'content_entity',
+  label: new TranslatableMarkup('Content Entity Resources'),
+  description: new TranslatableMarkup('Provides access to content entities with canonical URLs'),
+  dependencies: ['jsonapi'],
+)]
+final class ContentEntityResourceTemplate extends ResourceTemplateBase implements ContainerFactoryPluginInterface {
+
+  /**
+   * Constructs a ContentEntityResourceTemplate object.
+   *
+   * @param array $configuration
+   *   A configuration array containing information about the plugin instance.
+   * @param string $plugin_id
+   *   The plugin ID for the plugin instance.
+   * @param mixed $plugin_definition
+   *   The plugin implementation definition.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager service.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user service.
+   * @param \Symfony\Component\Serializer\SerializerInterface $serializer
+   *   The JSON:API serializer service.
+   */
+  public function __construct(
+    array $configuration,
+    string $plugin_id,
+    mixed $plugin_definition,
+    EntityTypeManagerInterface $entityTypeManager,
+    AccountProxyInterface $currentUser,
+    private readonly SerializerInterface $serializer,
+  ) {
+    parent::__construct($configuration, $plugin_id, $plugin_definition, $entityTypeManager, $currentUser);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(
+    ContainerInterface $container,
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+  ): static {
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $container->get('entity_type.manager'),
+      $container->get('current_user'),
+      $container->get('jsonapi.serializer'),
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getUriTemplate(): string {
+    return 'drupal://entity/{entity_type}/{entity_id}';
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getResources(): array {
+    $resources = [];
+
+    // Get all entity type definitions.
+    $entity_types = $this->entityTypeManager->getDefinitions();
+
+    foreach ($entity_types as $entity_type_id => $entity_type) {
+      // Must be content entity with canonical link template.
+      if (!$entity_type->isSubclassOf(ContentEntityInterface::class)) {
+        continue;
+      }
+
+      if (!$entity_type->hasLinkTemplate('canonical')) {
+        continue;
+      }
+
+      // Generate resource metadata.
+      $id_key = $entity_type->getKey('id');
+      $resources[] = [
+        'uri' => "drupal://entity/{$entity_type_id}/{{$id_key}}",
+        'name' => $entity_type->getLabel() . ' - {' . $id_key . '}',
+        'description' => $entity_type->getDescription() ?? '',
+        'mimeType' => 'application/vnd.api+json',
+      ];
+    }
+
+    return $resources;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getResourceContent(string $uri): ?array {
+    $parsed = $this->parseUri($uri);
+    if ($parsed === NULL) {
+      return NULL;
+    }
+
+    $entity_type = $parsed['entity_type'];
+    $entity_id = $parsed['entity_id'];
+
+    // Validate entity type exists and has canonical link template.
+    try {
+      $definition = $this->entityTypeManager->getDefinition($entity_type);
+    }
+    catch (\Exception $e) {
+      return NULL;
+    }
+
+    if (!$definition->hasLinkTemplate('canonical')) {
+      return NULL;
+    }
+
+    // Load entity.
+    try {
+      $storage = $this->entityTypeManager->getStorage($entity_type);
+      $entity = $storage->load($entity_id);
+    }
+    catch (\Exception $e) {
+      return NULL;
+    }
+
+    if ($entity === NULL) {
+      return NULL;
+    }
+
+    // Check access before serializing.
+    if (!$entity->access('view', $this->currentUser)) {
+      return NULL;
+    }
+
+    // Serialize via JSON:API.
+    try {
+      $normalized = $this->serializer->normalize($entity, 'api_json');
+      return is_array($normalized) ? $normalized : NULL;
+    }
+    catch (\Exception $e) {
+      return NULL;
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function checkAccess(string $uri, AccountInterface $account): AccessResultInterface {
+    $parsed = $this->parseUri($uri);
+    if ($parsed === NULL) {
+      return AccessResult::forbidden('Invalid URI format');
+    }
+
+    $entity_type = $parsed['entity_type'];
+    $entity_id = $parsed['entity_id'];
+
+    // Validate entity type exists and has canonical link template.
+    try {
+      $definition = $this->entityTypeManager->getDefinition($entity_type);
+    }
+    catch (\Exception $e) {
+      return AccessResult::forbidden('Unknown entity type');
+    }
+
+    if (!$definition->hasLinkTemplate('canonical')) {
+      return AccessResult::forbidden('Entity type does not support canonical URLs');
+    }
+
+    // Load entity.
+    try {
+      $storage = $this->entityTypeManager->getStorage($entity_type);
+      $entity = $storage->load($entity_id);
+    }
+    catch (\Exception $e) {
+      return AccessResult::forbidden('Failed to load entity');
+    }
+
+    if ($entity === NULL) {
+      return AccessResult::forbidden('Entity not found');
+    }
+
+    // Delegate to entity access system, preserving cache metadata.
+    return $entity->access('view', $account, TRUE);
+  }
+
+}
