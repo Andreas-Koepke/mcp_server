@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Plugin\PromptArgumentCompletionProvider;
 
 use Drupal\Core\Entity\ContentEntityTypeInterface;
+use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\Core\Session\AccountInterface;
-use Drupal\Core\Session\AccountSwitcherInterface;
-use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderBase;
@@ -24,7 +22,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * - Filtering by entity type (node, user, taxonomy_term, media, etc.)
  * - Optional bundle filtering (e.g., article vs page for nodes)
  * - Search by entity label (partial match) or entity ID (exact match)
- * - Access control via anonymous user context
+ * - Access control based on current user permissions
  * - Automatic path alias resolution
  * - Results limited to 10 items for performance.
  *
@@ -54,10 +52,6 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
    *   The entity type manager.
    * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $bundleInfo
    *   The bundle info service.
-   * @param \Drupal\Core\Session\AccountSwitcherInterface $accountSwitcher
-   *   The account switcher service.
-   * @param \Drupal\Core\Session\AccountInterface $anonymousUser
-   *   The anonymous user account.
    */
   public function __construct(
     array $configuration,
@@ -65,8 +59,6 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
     $plugin_definition,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly EntityTypeBundleInfoInterface $bundleInfo,
-    private readonly AccountSwitcherInterface $accountSwitcher,
-    private readonly AccountInterface $anonymousUser,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
   }
@@ -81,8 +73,6 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
       $plugin_definition,
       $container->get('entity_type.manager'),
       $container->get('entity_type.bundle.info'),
-      $container->get('account_switcher'),
-      new AnonymousUserSession(),
     );
   }
 
@@ -222,11 +212,7 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
       return [];
     }
 
-    // Switch to anonymous user context before building query.
-    // Entity queries capture the current user when accessCheck() is called.
-    $this->accountSwitcher->switchTo($this->anonymousUser);
-
-    // Build base query.
+    // Build base query with access checking based on current user.
     $query = $this->entityTypeManager
       ->getStorage($entity_type)
       ->getQuery()
@@ -274,22 +260,14 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
       ->getStorage($entity_type)
       ->loadMultiple($entity_ids);
 
-    $urls = [];
-    foreach ($entities as $entity) {
-      // Double-check access with anonymous user (belt and suspenders approach).
-      if (!$entity->access('view', $this->anonymousUser)) {
-        continue;
-      }
-
-      if ($entity->hasLinkTemplate('canonical')) {
-        $urls[] = $entity->toUrl('canonical', ['absolute' => TRUE])->toString();
-      }
-    }
-
-    // Switch back from anonymous user context.
-    $this->accountSwitcher->switchBack();
-
-    return $urls;
+    $entities_with_urls = array_filter(
+      $entities,
+      static fn(EntityInterface $entity) => $entity->hasLinkTemplate('canonical') && $entity->access('view'),
+    );
+    return array_map(
+      static fn (EntityInterface $entity) => $entity->toUrl('canonical', ['absolute' => TRUE])->toString(),
+      $entities_with_urls,
+    );
   }
 
 }
