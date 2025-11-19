@@ -120,3 +120,11 @@ services:
     parent: default_plugin_manager
     arguments:
       - '@service_container'
+
+  # Resource Template plugin manager.
+  # Manages resource template plugins that expose Drupal data as MCP resources.
+  plugin.manager.mcp_resource_template:
+    class: Drupal\mcp_server\Plugin\ResourceTemplateManager
+    parent: default_plugin_manager
+    arguments:
+      - '@service_container'
