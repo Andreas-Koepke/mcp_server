@@ -12,6 +12,12 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\jsonapi\JsonApiResource\JsonApiDocumentTopLevel;
+use Drupal\jsonapi\JsonApiResource\LinkCollection;
+use Drupal\jsonapi\JsonApiResource\NullIncludedData;
+use Drupal\jsonapi\JsonApiResource\ResourceObject;
+use Drupal\jsonapi\JsonApiResource\ResourceObjectData;
+use Drupal\jsonapi\ResourceType\ResourceTypeRepositoryInterface;
 use Drupal\mcp_server\Attribute\ResourceTemplate;
 use Drupal\mcp_server\Plugin\ResourceTemplateBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -49,6 +55,8 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
    *   The current user service.
    * @param \Symfony\Component\Serializer\SerializerInterface $serializer
    *   The JSON:API serializer service.
+   * @param \Drupal\jsonapi\ResourceType\ResourceTypeRepositoryInterface $resourceTypeRepository
+   *   The JSON:API resource type repository.
    */
   public function __construct(
     array $configuration,
@@ -57,6 +65,7 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
     EntityTypeManagerInterface $entityTypeManager,
     AccountProxyInterface $currentUser,
     private readonly SerializerInterface $serializer,
+    private readonly ResourceTypeRepositoryInterface $resourceTypeRepository,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $entityTypeManager, $currentUser);
   }
@@ -77,6 +86,7 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       $container->get('entity_type.manager'),
       $container->get('current_user'),
       $container->get('jsonapi.serializer'),
+      $container->get('jsonapi.resource_type.repository'),
     );
   }
 
@@ -164,7 +174,31 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
 
     // Serialize via JSON:API.
     try {
-      $normalized = $this->serializer->normalize($entity, 'api_json');
+      // Get the JSON:API resource type for this entity.
+      $resource_type = $this->resourceTypeRepository->get(
+        $entity->getEntityTypeId(),
+        $entity->bundle()
+      );
+
+      // Create a ResourceObject from the entity.
+      $resource_object = ResourceObject::createFromEntity($resource_type, $entity);
+
+      // Wrap in a JSON:API document structure.
+      $document = new JsonApiDocumentTopLevel(
+        new ResourceObjectData([$resource_object], 1),
+        new NullIncludedData(),
+        new LinkCollection([])
+      );
+
+      // Normalize the document.
+      $normalized = $this->serializer->normalize($document, 'api_json');
+
+      // JSON:API normalizer may return a CacheableNormalization object.
+      // Call getNormalization() if available, otherwise use as-is.
+      if (is_object($normalized) && method_exists($normalized, 'getNormalization')) {
+        $normalized = $normalized->getNormalization();
+      }
+
       return is_array($normalized) ? $normalized : NULL;
     }
     catch (\Exception $e) {
