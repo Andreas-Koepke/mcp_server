@@ -120,9 +120,12 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       $id_key = $entity_type->getKey('id');
       $label = $entity_type->getLabel();
 
+      // Prefix resource name with plugin ID to namespace it.
+      $resource_name = $this->pluginId . '__' . $entity_type_id;
+
       $resources[] = [
         'uri' => "drupal://entity/{$entity_type_id}/{{$id_key}}",
-        'name' => $entity_type_id,
+        'name' => $resource_name,
         'description' => 'Access ' . $label . ' entities via JSON:API',
         'mimeType' => 'application/vnd.api+json',
       ];
