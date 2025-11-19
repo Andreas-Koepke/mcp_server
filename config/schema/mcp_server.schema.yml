@@ -264,5 +264,23 @@ mcp_server.resource_plugins:
             type: boolean
             label: 'Enabled'
           configuration:
-            type: mapping
+            type: mcp_server.resource_template.[%parent.id]
             label: 'Plugin-specific configuration'
+
+# Base schema for resource template plugins
+mcp_server.resource_template.*:
+  type: mapping
+  label: 'Resource Template Plugin Configuration'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enabled'
+
+# Content Entity Resource Template specific configuration
+mcp_server.resource_template.content_entity:
+  type: mapping
+  label: 'Content Entity Resource Template Configuration'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enabled'
