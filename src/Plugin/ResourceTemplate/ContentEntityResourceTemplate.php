@@ -12,7 +12,7 @@ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Annotation\ResourceTemplate;
+use Drupal\mcp_server\Attribute\ResourceTemplate;
 use Drupal\mcp_server\Plugin\ResourceTemplateBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -98,7 +98,7 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
 
     foreach ($entity_types as $entity_type_id => $entity_type) {
       // Must be content entity with canonical link template.
-      if (!$entity_type->isSubclassOf(ContentEntityInterface::class)) {
+      if (!$entity_type->entityClassImplements(ContentEntityInterface::class)) {
         continue;
       }
 
@@ -108,10 +108,11 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
 
       // Generate resource metadata.
       $id_key = $entity_type->getKey('id');
+      $label = $entity_type->getLabel();
       $resources[] = [
         'uri' => "drupal://entity/{$entity_type_id}/{{$id_key}}",
-        'name' => $entity_type->getLabel() . ' - {' . $id_key . '}',
-        'description' => $entity_type->getDescription() ?? '',
+        'name' => $label . ' - {' . $id_key . '}',
+        'description' => 'Access ' . $label . ' entities via JSON:API',
         'mimeType' => 'application/vnd.api+json',
       ];
     }
