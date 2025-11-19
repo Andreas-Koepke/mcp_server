@@ -118,3 +118,5 @@ services:
   plugin.manager.prompt_argument_completion_provider:
     class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
     parent: default_plugin_manager
+    arguments:
+      - '@service_container'

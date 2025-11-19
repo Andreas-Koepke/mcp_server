@@ -232,3 +232,16 @@ mcp_server.completion_provider.static_list:
       sequence:
         type: string
         label: 'Value'
+
+mcp_server.completion_provider.entity_query:
+  type: mapping
+  label: 'Entity Query Completion Provider Configuration'
+  mapping:
+    entity_type:
+      type: string
+      label: 'Entity Type'
+      nullable: true
+    bundle:
+      type: string
+      label: 'Bundle'
+      nullable: true

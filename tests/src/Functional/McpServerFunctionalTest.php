@@ -42,6 +42,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     'user',
     'system',
     'config',
+    'node',
+    'path',
+    'path_alias',
+    'field',
+    'text',
+    'filter',
   ];
 
   /**
@@ -62,6 +68,13 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    * @var \Drupal\user\UserInterface
    */
   protected UserInterface $testUser;
+
+  /**
+   * Test node IDs for entity query provider tests.
+   *
+   * @var array
+   */
+  protected array $testNodeIds = [];
 
   /**
    * {@inheritdoc}
@@ -99,6 +112,9 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     // Create tool configs for testing different authentication modes.
     $this->createToolConfigs();
+
+    // Create test content for entity query provider tests.
+    $this->createTestContent();
   }
 
   /**
@@ -626,6 +642,296 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Clear the MCP discovery cache so subsequent tests don't see this prompt.
     $this->container->get('cache.default')
       ->delete('mcp_server:enabled_prompts');
+  }
+
+  /**
+   * Tests entity query completion provider functionality.
+   *
+   * This consolidated test runs all entity query provider scenarios.
+   */
+  public function testEntityQueryCompletionProvider(): void {
+    $this->doTestEntityQueryProviderBasicFunctionality();
+    $this->doTestEntityQueryProviderBundleFiltering();
+    $this->doTestEntityQueryProviderSearchByLabel();
+    $this->doTestEntityQueryProviderSearchById();
+    $this->doTestEntityQueryProviderAccessControl();
+    $this->doTestEntityQueryProviderResultLimit();
+    $this->doTestEntityQueryProviderPathAliasResolution();
+  }
+
+  /**
+   * Test entity type filtering and URL generation.
+   */
+  private function doTestEntityQueryProviderBasicFunctionality(): void {
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => '',
+    ]);
+
+    $results = $provider->getCompletions('', [
+      'entity_type' => 'node',
+      'bundle' => '',
+    ]);
+
+    $this->assertNotEmpty($results, 'Should return node URLs');
+
+    // All results should be absolute URLs.
+    foreach ($results as $url) {
+      $this->assertStringContainsString('http', $url, 'URL should be absolute');
+    }
+  }
+
+  /**
+   * Test bundle filtering.
+   */
+  private function doTestEntityQueryProviderBundleFiltering(): void {
+    // Create a page content type and node for comparison.
+    $this->drupalCreateContentType(['type' => 'page', 'name' => 'Page']);
+    $page_node = $this->drupalCreateNode([
+      'type' => 'page',
+      'title' => 'Test Page',
+      'status' => 1,
+    ]);
+
+    // Query for only article nodes.
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $results = $provider->getCompletions('Test', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Results should only contain article nodes, not the page.
+    $this->assertNotEmpty($results, 'Should return article URLs');
+
+    // Verify page node URL is not in results.
+    $page_url = $page_node->toUrl('canonical', ['absolute' => TRUE])->toString();
+    $this->assertNotContains($page_url, $results, 'Page node should not be in article-filtered results');
+  }
+
+  /**
+   * Test search by label with partial match.
+   */
+  private function doTestEntityQueryProviderSearchByLabel(): void {
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Search for "Test Article" should return both test nodes.
+    $results = $provider->getCompletions('Test Article', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $this->assertNotEmpty($results, 'Should find articles matching "Test Article"');
+    $this->assertGreaterThanOrEqual(2, count($results), 'Should find at least 2 matching articles');
+
+    // Search for "One" should return only the first node.
+    $results = $provider->getCompletions('One', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $this->assertCount(1, $results, 'Should find exactly 1 article matching "One"');
+  }
+
+  /**
+   * Test search by ID.
+   */
+  private function doTestEntityQueryProviderSearchById(): void {
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Get the first test node ID.
+    $node_id = $this->testNodeIds[0];
+
+    // Search by node ID.
+    $results = $provider->getCompletions((string) $node_id, [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $this->assertCount(1, $results, 'Should find exactly 1 node by ID');
+  }
+
+  /**
+   * Test access control with anonymous user.
+   */
+  private function doTestEntityQueryProviderAccessControl(): void {
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Get all articles - should not include unpublished ones.
+    $all_results = $provider->getCompletions('', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Load the unpublished node to get its URL.
+    $unpublished_nodes = \Drupal::entityTypeManager()
+      ->getStorage('node')
+      ->loadByProperties([
+        'type' => 'article',
+        'title' => 'Unpublished Article',
+        'status' => 0,
+      ]);
+
+    if (!empty($unpublished_nodes)) {
+      $unpublished_node = reset($unpublished_nodes);
+      $unpublished_url = $unpublished_node->toUrl('canonical', ['absolute' => TRUE])->toString();
+
+      // Verify unpublished node URL is not in results.
+      $this->assertNotContains($unpublished_url, $all_results, 'Unpublished article should not be accessible to anonymous user');
+    }
+
+    // Additionally verify by searching - published articles should be returned.
+    $published_results = $provider->getCompletions('Test Article', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $this->assertNotEmpty($published_results, 'Published articles should be accessible');
+  }
+
+  /**
+   * Test 10-result limit.
+   */
+  private function doTestEntityQueryProviderResultLimit(): void {
+    // Count existing published articles to know how many more to create.
+    $existing_count = \Drupal::entityQuery('node')
+      ->condition('type', 'article')
+      ->condition('status', 1)
+      ->accessCheck(FALSE)
+      ->count()
+      ->execute();
+
+    // Create enough additional published articles to have more than 10 total.
+    $to_create = max(15 - (int) $existing_count, 0);
+    for ($i = 1; $i <= $to_create; $i++) {
+      $this->drupalCreateNode([
+        'type' => 'article',
+        'title' => 'Limit Test Article ' . $i,
+        'status' => 1,
+      ]);
+    }
+
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Query with empty search should return max 10 results.
+    $results = $provider->getCompletions('', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // The query limits to 10 at the database level, but access check may filter
+    // some out. Verify we got results but allow for access filtering.
+    $this->assertGreaterThanOrEqual(9, count($results), 'Results should be close to limit of 10');
+    $this->assertLessThanOrEqual(10, count($results), 'Results should not exceed limit of 10');
+  }
+
+  /**
+   * Test path alias resolution.
+   */
+  private function doTestEntityQueryProviderPathAliasResolution(): void {
+    $provider = $this->createEntityQueryProvider([
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    // Search for the first test article.
+    $results = $provider->getCompletions('Test Article One', [
+      'entity_type' => 'node',
+      'bundle' => 'article',
+    ]);
+
+    $this->assertNotEmpty($results, 'Should find article');
+
+    $url = $results[0];
+
+    // URL should contain the alias path.
+    $this->assertStringContainsString('/blog/test-article-one', $url, 'URL should use path alias');
+
+    // URL should NOT contain the node path.
+    $this->assertStringNotContainsString('/node/', $url, 'URL should not use node path when alias exists');
+
+    // URL should be absolute.
+    $this->assertStringContainsString('http', $url, 'URL should be absolute');
+  }
+
+  /**
+   * Creates test content for entity query provider tests.
+   */
+  private function createTestContent(): void {
+    // Create article content type.
+    $this->drupalCreateContentType(['type' => 'article', 'name' => 'Article']);
+
+    // Create first test node with path alias.
+    $node1 = $this->drupalCreateNode([
+      'type' => 'article',
+      'title' => 'Test Article One',
+      'status' => 1,
+    ]);
+    $this->testNodeIds[] = $node1->id();
+    $this->createPathAlias('/node/' . $node1->id(), '/blog/test-article-one');
+
+    // Create second test node with path alias.
+    $node2 = $this->drupalCreateNode([
+      'type' => 'article',
+      'title' => 'Test Article Two',
+      'status' => 1,
+    ]);
+    $this->testNodeIds[] = $node2->id();
+    $this->createPathAlias('/node/' . $node2->id(), '/blog/test-article-two');
+
+    // Create unpublished node (should not appear in anonymous results).
+    $this->drupalCreateNode([
+      'type' => 'article',
+      'title' => 'Unpublished Article',
+      'status' => 0,
+    ]);
+  }
+
+  /**
+   * Creates a path alias.
+   *
+   * @param string $source
+   *   The source path (e.g., /node/123).
+   * @param string $alias
+   *   The alias path (e.g., /blog/my-article).
+   */
+  private function createPathAlias(string $source, string $alias): void {
+    $path_alias_storage = \Drupal::entityTypeManager()
+      ->getStorage('path_alias');
+    $path_alias_storage->create([
+      'path' => $source,
+      'alias' => $alias,
+      'langcode' => 'en',
+    ])->save();
+  }
+
+  /**
+   * Creates an instance of EntityQueryCompletionProvider.
+   *
+   * @param array $config
+   *   Configuration for the provider.
+   *
+   * @return \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderInterface
+   *   The provider instance.
+   */
+  private function createEntityQueryProvider(array $config) {
+    $plugin_manager = \Drupal::service('plugin.manager.prompt_argument_completion_provider');
+    return $plugin_manager->createInstance('entity_query', $config);
   }
 
   /**
