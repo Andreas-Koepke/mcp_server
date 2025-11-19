@@ -26,6 +26,7 @@ services:
       - '@event_dispatcher'
       - '@mcp_server.session.store'
       - '@plugin.manager.prompt_argument_completion_provider'
+      - '@mcp_server.resource_bridge'
 
   # MCP Server.
   # The main server instance created by the factory.
@@ -62,6 +63,17 @@ services:
       - '@entity_type.manager'
       - '@logger.channel.mcp_server'
       - '@mcp_server.oauth_scope_validator'
+      - '@current_user'
+      - '@cache.default'
+
+  # MCP Resource Bridge service.
+  # Integrates resource template plugins with MCP resource configurations.
+  mcp_server.resource_bridge:
+    class: Drupal\mcp_server\McpResourceBridgeService
+    arguments:
+      - '@plugin.manager.mcp_resource_template'
+      - '@entity_type.manager'
+      - '@logger.channel.mcp_server'
       - '@current_user'
       - '@cache.default'
 

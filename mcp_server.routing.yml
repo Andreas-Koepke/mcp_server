@@ -87,3 +87,35 @@ entity.mcp_prompt_config.delete_form:
     _title: 'Delete MCP Prompt Configuration'
   requirements:
     _permission: 'administer mcp prompt configurations'
+
+entity.mcp_resource_config.collection:
+  path: '/admin/config/services/mcp-server/resources'
+  defaults:
+    _entity_list: 'mcp_resource_config'
+    _title: 'MCP Resource Configurations'
+  requirements:
+    _permission: 'administer mcp server'
+
+entity.mcp_resource_config.add_form:
+  path: '/admin/config/services/mcp-server/resources/add'
+  defaults:
+    _entity_form: 'mcp_resource_config.add'
+    _title: 'Add MCP Resource Configuration'
+  requirements:
+    _entity_create_access: 'mcp_resource_config'
+
+entity.mcp_resource_config.edit_form:
+  path: '/admin/config/services/mcp-server/resources/{mcp_resource_config}/edit'
+  defaults:
+    _entity_form: 'mcp_resource_config.edit'
+    _title: 'Edit MCP Resource Configuration'
+  requirements:
+    _entity_access: 'mcp_resource_config.update'
+
+entity.mcp_resource_config.delete_form:
+  path: '/admin/config/services/mcp-server/resources/{mcp_resource_config}/delete'
+  defaults:
+    _entity_form: 'mcp_resource_config.delete'
+    _title: 'Delete MCP Resource Configuration'
+  requirements:
+    _entity_access: 'mcp_resource_config.delete'

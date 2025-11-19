@@ -37,6 +37,8 @@ final class McpServerFactory {
    *   The session store.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
+   * @param \Drupal\mcp_server\McpResourceBridgeService $resourceBridge
+   *   The MCP resource bridge service.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -45,6 +47,7 @@ final class McpServerFactory {
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly FileSessionStore $sessionStore,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
+    private readonly McpResourceBridgeService $resourceBridge,
   ) {}
 
   /**
@@ -101,6 +104,26 @@ final class McpServerFactory {
       $this->completionProviderManager
     );
     $builder->addLoaders($promptLoader);
+
+    // Register resources from enabled resource configurations.
+    try {
+      $enabled_resources = $this->resourceBridge->getEnabledResources();
+      foreach ($enabled_resources as $resource_data) {
+        $builder->addResource(
+          handler: fn(string $uri) => $this->resourceBridge->getResourceContent($uri),
+          uri: $resource_data['uri'],
+          name: $resource_data['name'],
+          description: $resource_data['description'] ?? '',
+          mimeType: $resource_data['mimeType'] ?? 'application/json',
+        );
+      }
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to register MCP resources: @message',
+        ['@message' => $e->getMessage()]
+      );
+    }
 
     return $builder->build();
   }
