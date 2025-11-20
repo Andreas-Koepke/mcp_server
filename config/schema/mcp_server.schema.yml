@@ -284,3 +284,14 @@ mcp_server.resource_template.content_entity:
     enabled:
       type: boolean
       label: 'Enabled'
+    require_canonical_url:
+      type: boolean
+      label: 'Require Canonical URL'
+      description: 'Whether to require entities to have canonical link templates'
+    denied_entity_types:
+      type: sequence
+      label: 'Denied Entity Types'
+      description: 'Entity types to exclude from MCP resource exposure'
+      sequence:
+        type: string
+        label: 'Entity Type ID'

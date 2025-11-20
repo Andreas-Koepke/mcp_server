@@ -10,6 +10,7 @@ use Drupal\Core\Config\TypedConfigManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Form\SubformState;
 use Drupal\mcp_server\Plugin\ResourceTemplateManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -155,9 +156,16 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
         ],
       ];
 
+      // Create a subform state for the plugin configuration.
+      $subform_state = SubformState::createForSubform(
+        $form['plugins'][$plugin_id]['configuration'],
+        $form,
+        $form_state
+      );
+
       $plugin_form = $plugin->buildConfigurationForm(
         $form['plugins'][$plugin_id]['configuration'],
-        $form_state
+        $subform_state
       );
       $form['plugins'][$plugin_id]['configuration'] = $plugin_form;
     }
@@ -187,7 +195,15 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
           $plugin_id,
           $values['configuration'] ?? []
         );
-        $plugin->validateConfigurationForm($form, $form_state);
+
+        // Create a subform state for the plugin configuration.
+        $subform_state = SubformState::createForSubform(
+          $form['plugins'][$plugin_id]['configuration'],
+          $form,
+          $form_state
+        );
+
+        $plugin->validateConfigurationForm($form['plugins'][$plugin_id]['configuration'], $subform_state);
       }
       catch (\Exception $e) {
         $form_state->setErrorByName(
@@ -219,7 +235,15 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
           $plugin_id,
           $values['configuration'] ?? []
         );
-        $plugin->submitConfigurationForm($form, $form_state);
+
+        // Create a subform state for the plugin configuration.
+        $subform_state = SubformState::createForSubform(
+          $form['plugins'][$plugin_id]['configuration'],
+          $form,
+          $form_state
+        );
+
+        $plugin->submitConfigurationForm($form['plugins'][$plugin_id]['configuration'], $subform_state);
 
         // Get the processed configuration from the plugin.
         $configuration = $plugin->getConfiguration();

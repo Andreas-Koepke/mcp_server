@@ -8,6 +8,7 @@ use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -93,6 +94,61 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
   /**
    * {@inheritdoc}
    */
+  protected function defaultConfiguration(): array {
+    return parent::defaultConfiguration() + [
+      'require_canonical_url' => TRUE,
+      'denied_entity_types' => [],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
+    $form = parent::buildConfigurationForm($form, $form_state);
+
+    $form['require_canonical_url'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Require entities to have canonical URL'),
+      '#default_value' => $this->configuration['require_canonical_url'] ?? TRUE,
+      '#description' => $this->t('When checked, only entities with canonical link templates will be exposed as resources.'),
+    ];
+
+    // Build entity type options.
+    $entity_type_options = [];
+    foreach ($this->entityTypeManager->getDefinitions() as $entity_type_id => $entity_type) {
+      if ($entity_type->entityClassImplements(ContentEntityInterface::class)) {
+        $entity_type_options[$entity_type_id] = $entity_type->getLabel();
+      }
+    }
+
+    $form['denied_entity_types'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Denied entity types'),
+      '#options' => $entity_type_options,
+      '#default_value' => $this->configuration['denied_entity_types'] ?? [],
+      '#description' => $this->t('Select entity types to exclude from MCP resource exposure.'),
+    ];
+
+    return $form;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void {
+    parent::submitConfigurationForm($form, $form_state);
+
+    $this->configuration['require_canonical_url'] = (bool) $form_state->getValue('require_canonical_url');
+
+    // Filter out unchecked items (FALSE values) and reindex.
+    $denied = array_filter($form_state->getValue('denied_entity_types', []));
+    $this->configuration['denied_entity_types'] = array_values($denied);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getUriTemplate(): string {
     return 'drupal://entity/{entity_type}/{entity_id}';
   }
@@ -112,13 +168,26 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
         continue;
       }
 
-      if (!$entity_type->hasLinkTemplate('canonical')) {
+      // Check canonical URL requirement if configured.
+      if ($this->configuration['require_canonical_url'] ?? TRUE) {
+        if (!$entity_type->hasLinkTemplate('canonical')) {
+          continue;
+        }
+      }
+
+      // Check deny list.
+      if (in_array($entity_type_id, $this->configuration['denied_entity_types'] ?? [], TRUE)) {
         continue;
       }
 
       // Generate resource metadata.
       $id_key = $entity_type->getKey('id');
       $label = $entity_type->getLabel();
+
+      // Skip entity types without valid ID keys.
+      if (empty($id_key)) {
+        continue;
+      }
 
       // Prefix resource name with plugin ID to namespace it.
       $resource_name = $this->pluginId . '__' . $entity_type_id;
@@ -154,8 +223,16 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       return NULL;
     }
 
-    if (!$definition->hasLinkTemplate('canonical')) {
+    // Check deny list.
+    if (in_array($entity_type, $this->configuration['denied_entity_types'] ?? [], TRUE)) {
       return NULL;
+    }
+
+    // Check canonical URL requirement if configured.
+    if ($this->configuration['require_canonical_url'] ?? TRUE) {
+      if (!$definition->hasLinkTemplate('canonical')) {
+        return NULL;
+      }
     }
 
     // Load entity.
@@ -230,8 +307,16 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       return AccessResult::forbidden('Unknown entity type');
     }
 
-    if (!$definition->hasLinkTemplate('canonical')) {
-      return AccessResult::forbidden('Entity type does not support canonical URLs');
+    // Check deny list.
+    if (in_array($entity_type, $this->configuration['denied_entity_types'] ?? [], TRUE)) {
+      return AccessResult::forbidden('Entity type is denied');
+    }
+
+    // Check canonical URL requirement if configured.
+    if ($this->configuration['require_canonical_url'] ?? TRUE) {
+      if (!$definition->hasLinkTemplate('canonical')) {
+        return AccessResult::forbidden('Entity type does not support canonical URLs');
+      }
     }
 
     // Load entity.
