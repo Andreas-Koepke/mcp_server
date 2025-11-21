@@ -212,7 +212,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Plugin\PromptArgumentCompletionProvider;
 
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider;
+use Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderBase;
 
 /**
