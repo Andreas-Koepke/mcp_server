@@ -6,7 +6,7 @@ namespace Drupal\mcp_server\Plugin\PromptArgumentCompletionProvider;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider;
+use Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderBase;
 
 /**
