@@ -9,6 +9,10 @@
       "email": "mateu@mateuaguilo.com"
     }
   ],
+  "support": {
+    "issues": "https://drupal.org/project/issues/mcp_server",
+    "source": "https://drupal.org/project/mcp_server"
+  },
   "repositories": [
     {
       "type": "composer",
@@ -17,7 +21,9 @@
   ],
   "require": {
     "php": "^8.3",
-    "drupal/tool": "1.0.x-dev",
+    "drupal/tool": "^1@alpha",
+    "drupal/simple_oauth": "^6",
+    "e0ipso/simple_oauth_21": "^1",
     "mcp/sdk": "dev-main"
   },
   "require-dev": {
