@@ -194,11 +194,17 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
    */
   public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {
     $entity_type = $form_state->getValue('entity_type');
-    $this->configuration['entity_type'] = $entity_type;
 
     // Get the bundle value from the entity-type-specific field.
     $bundle_field_name = 'bundle_' . $entity_type;
-    $this->configuration['bundle'] = $form_state->getValue($bundle_field_name) ?? '';
+    $bundle = $form_state->getValue($bundle_field_name) ?? '';
+
+    // Reset configuration to only store the values we need.
+    // This prevents dynamic bundle_* form fields from being saved.
+    $this->configuration = [
+      'entity_type' => $entity_type,
+      'bundle' => $bundle,
+    ];
   }
 
   /**

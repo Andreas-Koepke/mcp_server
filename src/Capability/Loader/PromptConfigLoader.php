@@ -141,10 +141,10 @@ final class PromptConfigLoader implements LoaderInterface {
           }
         }
 
-        // If we successfully created any providers, use the first one.
-        // (Future: support multiple providers per argument).
         if (!empty($providers_for_arg)) {
-          $completion_providers[$arg['machine_name']] = $providers_for_arg[0];
+          $completion_providers[$arg['machine_name']] = count($providers_for_arg) === 1
+            ? $providers_for_arg[0]
+            : new ChainedCompletionProvider($providers_for_arg);
         }
       }
     }

@@ -39,14 +39,14 @@ final class PromptArgumentCompletionProviderManager extends DefaultPluginManager
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderInterface',
-      'Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider'
+      'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
     );
 
     // Use attribute-based discovery for PHP 8 attributes.
     $this->discovery = new AttributeClassDiscovery(
       $this->subdir,
       $namespaces,
-      'Drupal\mcp_server\Annotation\PromptArgumentCompletionProvider'
+      'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
     );
 
     $this->alterInfo('mcp_server_prompt_argument_completion_provider');

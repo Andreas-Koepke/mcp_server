@@ -124,11 +124,14 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
 
     // Rebuild container to ensure plugin discovery works.
     $this->container->get('kernel')->rebuildContainer();
-    $this->container = $this->container->get('kernel')->getContainer();
 
-    // Get services.
-    $this->resourceTemplateManager = $this->container->get('plugin.manager.mcp_server.resource_template');
-    $this->resourceBridge = $this->container->get('mcp_server.resource_bridge');
+    // Get services from the rebuilt container.
+    // Note: After rebuildContainer(), we need to get a fresh container
+    // reference.
+    /** @var \Symfony\Component\DependencyInjection\ContainerInterface $container */
+    $container = $this->container->get('kernel')->getContainer();
+    $this->resourceTemplateManager = $container->get('plugin.manager.mcp_server.resource_template');
+    $this->resourceBridge = $container->get('mcp_server.resource_bridge');
 
     // Clear plugin cache to ensure fresh discovery.
     $this->resourceTemplateManager->clearCachedDefinitions();
