@@ -1,0 +1,17 @@
+mcp_server.resources:
+  route_name: mcp_server.resource_plugin_settings
+  base_route: mcp_server.resource_plugin_settings
+  title: 'Resources'
+  weight: 0
+
+mcp_server.tools:
+  route_name: entity.mcp_tool_config.collection
+  base_route: mcp_server.resource_plugin_settings
+  title: 'Tools'
+  weight: 10
+
+mcp_server.prompts:
+  route_name: entity.mcp_prompt_config.collection
+  base_route: mcp_server.resource_plugin_settings
+  title: 'Prompts'
+  weight: 20

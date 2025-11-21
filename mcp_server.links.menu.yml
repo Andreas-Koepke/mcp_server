@@ -1,20 +1,6 @@
-mcp_server.tool_configs:
-  title: 'MCP Tool Configurations'
-  description: 'Manage Tool API tools exposed as MCP tools'
-  parent: system.admin_config_services
-  route_name: entity.mcp_tool_config.collection
-  weight: 10
-
-mcp_server.prompt_configs:
-  title: 'MCP Prompt Configurations'
-  description: 'Manage prompts exposed via the MCP server'
-  parent: system.admin_config_services
-  route_name: entity.mcp_prompt_config.collection
-  weight: 11
-
-mcp_server.resource_configs:
-  title: 'MCP Resource Settings'
-  description: 'Configure resource template plugins for the MCP server'
+mcp_server.admin:
+  title: 'MCP Server'
+  description: 'Configure MCP Server tools, prompts, and resource templates'
   parent: system.admin_config_services
   route_name: mcp_server.resource_plugin_settings
-  weight: 12
+  weight: 10
