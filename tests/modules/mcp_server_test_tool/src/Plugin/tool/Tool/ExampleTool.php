@@ -11,6 +11,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\tool\Attribute\Tool;
 use Drupal\tool\ExecutableResult;
 use Drupal\tool\Tool\ToolBase;
+use Drupal\tool\Tool\ToolOperation;
 use Drupal\tool\TypedData\InputDefinition;
 
 /**
@@ -20,6 +21,7 @@ use Drupal\tool\TypedData\InputDefinition;
   id: 'mcp_server_test:example',
   label: new TranslatableMarkup('Example Test Tool'),
   description: new TranslatableMarkup('A simple test tool that echoes a message with a prefix'),
+  operation: ToolOperation::Read,
   input_definitions: [
     'message' => new InputDefinition(
       data_type: 'string',
