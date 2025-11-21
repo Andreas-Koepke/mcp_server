@@ -22,6 +22,7 @@ use Drupal\jsonapi\ResourceType\ResourceTypeRepositoryInterface;
 use Drupal\mcp_server\Attribute\ResourceTemplate;
 use Drupal\mcp_server\Plugin\ResourceTemplateBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
 
 /**
@@ -272,7 +273,9 @@ final class ContentEntityResourceTemplate extends ResourceTemplateBase implement
       );
 
       // Normalize the document.
-      $normalized = $this->serializer->normalize($document, 'api_json');
+      $normalized = $this->serializer instanceof NormalizerInterface
+        ? $this->serializer->normalize($document, 'api_json')
+        : [];
 
       // JSON:API normalizer may return a CacheableNormalization object.
       // Call getNormalization() if available, otherwise use as-is.
