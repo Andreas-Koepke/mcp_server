@@ -1,17 +1,66 @@
 services:
-  # Session store for MCP server.
-  mcp_server.session.store:
-    class: Mcp\Server\Session\FileSessionStore
-    factory: ['Drupal\mcp_server\McpServerFactory', 'createSessionStore']
+  # Database-backed session store for MCP server.
+  # Provides persistent session storage using Drupal's database layer.
+  # Supports distributed deployments and handles large session data.
+  mcp_server.database_session_store:
+    class: Drupal\mcp_server\Session\DatabaseSessionStore
     arguments:
+      - '@database'
       - '@config.factory'
-      - '%app.root%/sites/default/files/private/mcp_sessions'
+      - '@logger.channel.mcp_server'
+
+  # Database session manager for MCP server.
+  # Manages session lifecycle including creation, validation, and expiry.
+  # Stores session metadata with filesystem roots and activity tracking.
+  mcp_server.db_session_manager:
+    class: Drupal\mcp_server\Session\DbSessionManager
+    arguments:
+      - '@database'
+      - '@config.factory'
+      - '@logger.channel.mcp_server'
 
   # Configuration service.
   mcp_server.config:
     class: Drupal\Core\Config\ImmutableConfig
     factory: ['@config.factory', 'get']
     arguments: ['mcp_server.settings']
+
+  # Pending Request Repository.
+  # Manages pending MCP requests awaiting client responses for sampling and
+  # elicitation flows.
+  mcp_server.pending_request_repository:
+    class: Drupal\mcp_server\PendingRequest\PendingRequestRepository
+    arguments:
+      - '@database'
+      - '@mcp_server.config'
+      - '@logger.channel.mcp_server'
+
+  # Sampling Coordinator.
+  # Coordinates LLM sampling requests via MCP protocol. Validates session
+  # capabilities, manages pending request lifecycle, and returns streaming
+  # results for SSE transport.
+  mcp_server.sampling_coordinator:
+    class: Drupal\mcp_server\Sampling\SamplingCoordinator
+    arguments:
+      - '@mcp_server.pending_request_repository'
+      - '@config.factory'
+
+  # Elicitation Coordinator.
+  # Coordinates user input requests (elicitation) with MCP clients. Manages
+  # the full lifecycle of elicitation requests including pending request
+  # creation and response polling.
+  mcp_server.elicitation_coordinator:
+    class: Drupal\mcp_server\Elicitation\ElicitationCoordinator
+    arguments:
+      - '@mcp_server.pending_request_repository'
+      - '@config.factory'
+
+  # Streaming Response Emitter.
+  # Helper service for emitting Server-Sent Events (SSE). Manages SSE
+  # formatting, keep-alive timing, and connection monitoring during streaming
+  # response delivery.
+  mcp_server.streaming_response_emitter:
+    class: Drupal\mcp_server\Streaming\StreamingResponseEmitter
 
   # MCP Server Factory.
   # This factory creates fully configured MCP Server instances with custom
@@ -24,7 +73,7 @@ services:
       - '@mcp_server.bridge'
       - '@logger.channel.mcp_server'
       - '@event_dispatcher'
-      - '@mcp_server.session.store'
+      - '@mcp_server.database_session_store'
       - '@plugin.manager.prompt_argument_completion_provider'
       - '@mcp_server.resource_bridge'
 
@@ -64,7 +113,6 @@ services:
       - '@logger.channel.mcp_server'
       - '@mcp_server.oauth_scope_validator'
       - '@current_user'
-      - '@cache.default'
 
   # MCP Resource Bridge service.
   # Integrates resource template plugins with MCP resource configurations.

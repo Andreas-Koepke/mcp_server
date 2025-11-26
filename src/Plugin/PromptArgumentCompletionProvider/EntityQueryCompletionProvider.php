@@ -270,10 +270,10 @@ final class EntityQueryCompletionProvider extends PromptArgumentCompletionProvid
       $entities,
       static fn(EntityInterface $entity) => $entity->hasLinkTemplate('canonical') && $entity->access('view'),
     );
-    return array_map(
+    return array_values(array_map(
       static fn (EntityInterface $entity) => $entity->toUrl('canonical', ['absolute' => TRUE])->toString(),
       $entities_with_urls,
-    );
+    ));
   }
 
 }

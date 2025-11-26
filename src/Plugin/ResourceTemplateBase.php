@@ -95,7 +95,7 @@ abstract class ResourceTemplateBase extends PluginBase implements ResourceTempla
    * {@inheritdoc}
    */
   public function getDependencies(): array {
-    return $this->pluginDefinition['dependencies'] ?? [];
+    return $this->pluginDefinition['module_dependencies'] ?? [];
   }
 
   /**

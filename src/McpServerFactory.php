@@ -9,7 +9,7 @@ use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Mcp\Server;
-use Mcp\Server\Session\FileSessionStore;
+use Mcp\Server\Session\SessionStoreInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +33,7 @@ final class McpServerFactory {
    *   The logger.
    * @param \Psr\EventDispatcher\EventDispatcherInterface $eventDispatcher
    *   The event dispatcher.
-   * @param \Mcp\Server\Session\FileSessionStore $sessionStore
+   * @param \Mcp\Server\Session\SessionStoreInterface $sessionStore
    *   The session store.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
@@ -45,7 +45,7 @@ final class McpServerFactory {
     private readonly McpBridgeService $mcpBridge,
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
-    private readonly FileSessionStore $sessionStore,
+    private readonly SessionStoreInterface $sessionStore,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
     private readonly McpResourceBridgeService $resourceBridge,
   ) {}
@@ -138,35 +138,6 @@ final class McpServerFactory {
       );
       throw $e;
     }
-  }
-
-  /**
-   * Creates a FileSessionStore with configurable TTL.
-   *
-   * This static factory method is used by the service container to create the
-   * session store service with a configurable session TTL from settings.
-   *
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
-   *   The config factory.
-   * @param string $directory
-   *   The directory to store session files.
-   *
-   * @return \Mcp\Server\Session\FileSessionStore
-   *   The configured session store.
-   */
-  public static function createSessionStore(
-    ConfigFactoryInterface $configFactory,
-    string $directory,
-  ): FileSessionStore {
-    $config = $configFactory->get('mcp_server.settings');
-    $ttl = (int) ($config->get('session_ttl') ?: 3600);
-
-    // Validate session TTL.
-    if ($ttl < 1) {
-      $ttl = 3600;
-    }
-
-    return new FileSessionStore($directory, $ttl);
   }
 
 }

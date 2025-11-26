@@ -25,14 +25,14 @@ final class ResourceTemplate extends AttributeBase {
    *   The human-readable label.
    * @param \Drupal\Core\StringTranslation\TranslatableMarkup $description
    *   The description.
-   * @param array $dependencies
+   * @param array $module_dependencies
    *   Array of module machine names this resource depends on.
    */
   public function __construct(
     public readonly string $id,
     public readonly TranslatableMarkup $label,
     public readonly TranslatableMarkup $description,
-    public readonly array $dependencies = [],
+    public readonly array $module_dependencies = [],
   ) {}
 
 }

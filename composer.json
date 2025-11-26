@@ -24,7 +24,7 @@
     "drupal/tool": "^1@alpha",
     "drupal/simple_oauth": "^6",
     "e0ipso/simple_oauth_21": "^1",
-    "mcp/sdk": "dev-main"
+    "mcp/sdk": "dev-main#7a58ab3f5ae03a085c37c7eb8b7678f197832b25"
   },
   "require-dev": {
     "drupal/coder": "^8",

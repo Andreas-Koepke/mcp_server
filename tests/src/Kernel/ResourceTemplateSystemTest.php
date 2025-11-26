@@ -148,8 +148,8 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $plugin_def = $definitions['content_entity'];
     $this->assertSame('content_entity', $plugin_def['id']);
     $this->assertArrayHasKey('label', $plugin_def);
-    $this->assertArrayHasKey('dependencies', $plugin_def);
-    $this->assertContains('jsonapi', $plugin_def['dependencies']);
+    $this->assertArrayHasKey('module_dependencies', $plugin_def);
+    $this->assertContains('jsonapi', $plugin_def['module_dependencies']);
 
     // Instantiate plugin.
     $plugin = $this->resourceTemplateManager->createInstance('content_entity');

@@ -1,0 +1,24 @@
+id: multi_provider_prompt
+label: Multi Provider Prompt
+title: 'Prompt with multiple completion providers'
+description: 'Verifies chained completions for MCP arguments.'
+status: true
+arguments:
+  - label: 'Opponent Type'
+    machine_name: opponent_type
+    description: 'Type of opponent to strategize against.'
+    required: true
+    completion_providers:
+      - plugin_id: static_list
+        configuration:
+          values:
+            - 'baseline grinder'
+      - plugin_id: entity_query
+        configuration:
+          entity_type: node
+          bundle: article
+messages:
+  - role: user
+    content:
+      - type: text
+        text: 'Plan for {{ opponent_type }}'

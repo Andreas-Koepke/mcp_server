@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * @file
+ * Provides MCP Server integration for Drupal.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_cron().
+ *
+ * Cleans up expired pending requests and removes old completed/expired
+ * records to prevent table bloat.
+ */
+function mcp_server_cron(): void {
+  $repository = \Drupal::service('mcp_server.pending_request_repository');
+  $count = $repository->expireOverdue();
+
+  if ($count > 0) {
+    \Drupal::logger('mcp_server')->info(
+      'Expired @count overdue pending requests',
+      ['@count' => $count]
+    );
+  }
+}

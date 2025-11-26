@@ -38,7 +38,7 @@ use Symfony\Component\Serializer\SerializerInterface;
   id: 'content_entity',
   label: new TranslatableMarkup('Content Entity Resources'),
   description: new TranslatableMarkup('Provides access to content entities with canonical URLs'),
-  dependencies: ['jsonapi'],
+  module_dependencies: ['jsonapi'],
 )]
 final class ContentEntityResourceTemplate extends ResourceTemplateBase implements ContainerFactoryPluginInterface {
 

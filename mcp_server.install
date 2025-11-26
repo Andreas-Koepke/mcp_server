@@ -1,0 +1,163 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the MCP Server module.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function mcp_server_schema(): array {
+  $schema['mcp_pending_request'] = [
+    'description' => 'Stores pending MCP requests awaiting client responses',
+    'fields' => [
+      'id' => [
+        'type' => 'serial',
+        'not null' => TRUE,
+        'description' => 'Primary Key: Unique request ID',
+      ],
+      'correlation_id' => [
+        'type' => 'varchar',
+        'length' => 64,
+        'not null' => TRUE,
+        'description' => 'UUID correlating request and response',
+      ],
+      'session_id' => [
+        'type' => 'varchar',
+        'length' => 64,
+        'not null' => TRUE,
+        'description' => 'Session ID for request isolation',
+      ],
+      'request_type' => [
+        'type' => 'varchar',
+        'length' => 16,
+        'not null' => TRUE,
+        'description' => 'Type: sampling or elicitation',
+      ],
+      'request_payload' => [
+        'type' => 'blob',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'JSON-encoded request parameters',
+      ],
+      'response_payload' => [
+        'type' => 'blob',
+        'size' => 'big',
+        'not null' => FALSE,
+        'description' => 'JSON-encoded response data',
+      ],
+      'status' => [
+        'type' => 'varchar',
+        'length' => 16,
+        'not null' => TRUE,
+        'default' => 'pending',
+        'description' => 'Status: pending, completed, expired',
+      ],
+      'expires_at' => [
+        'type' => 'int',
+        'unsigned' => TRUE,
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when request expires',
+      ],
+    ],
+    'primary key' => ['id'],
+    'unique keys' => [
+      'correlation_id' => ['correlation_id'],
+    ],
+    'indexes' => [
+      'session_status' => ['session_id', 'status'],
+      'expires_at' => ['expires_at'],
+    ],
+  ];
+
+  $schema['mcp_session_metadata'] = [
+    'description' => 'Stores MCP session metadata for persistent sessions',
+    'fields' => [
+      'session_id' => [
+        'type' => 'varchar',
+        'length' => 36,
+        'not null' => TRUE,
+        'description' => 'Primary Key: UUID v4 session identifier',
+      ],
+      'roots' => [
+        'type' => 'text',
+        'not null' => TRUE,
+        'description' => 'JSON-encoded filesystem roots array',
+      ],
+      'created_at' => [
+        'type' => 'int',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when session was created',
+      ],
+      'expires_at' => [
+        'type' => 'int',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when session expires',
+      ],
+      'last_activity' => [
+        'type' => 'int',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of last activity',
+      ],
+    ],
+    'primary key' => ['session_id'],
+    'unique keys' => [
+      'session_id' => ['session_id'],
+    ],
+    'indexes' => [
+      'expires_at' => ['expires_at'],
+    ],
+  ];
+
+  $schema['mcp_session_queue'] = [
+    'description' => 'Stores serialized MCP protocol state for sessions',
+    'fields' => [
+      'session_id' => [
+        'type' => 'varchar',
+        'length' => 36,
+        'not null' => TRUE,
+        'description' => 'Primary Key: UUID v4 session identifier',
+      ],
+      'data' => [
+        'type' => 'blob',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Serialized MCP protocol state',
+      ],
+      'last_activity' => [
+        'type' => 'int',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp of last activity',
+      ],
+      'expires_at' => [
+        'type' => 'int',
+        'size' => 'big',
+        'not null' => TRUE,
+        'description' => 'Unix timestamp when session expires',
+      ],
+    ],
+    'primary key' => ['session_id'],
+    'indexes' => [
+      'expires_at' => ['expires_at'],
+    ],
+  ];
+
+  return $schema;
+}
+
+/**
+ * Create mcp_pending_request table for async request/response coordination.
+ */
+function mcp_server_update_10001(): void {
+  $schema = \Drupal::database()->schema();
+
+  if (!$schema->tableExists('mcp_pending_request')) {
+    $table_schema = mcp_server_schema()['mcp_pending_request'];
+    $schema->createTable('mcp_pending_request', $table_schema);
+  }
+}

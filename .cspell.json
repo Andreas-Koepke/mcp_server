@@ -50,7 +50,14 @@
     "groundstrokes",
     "baseliner",
     "handers",
-    "updatedb"
+    "updatedb",
+    "UNIXTIME",
+    "conventionalcommits",
+    "Aguiló",
+    "mglaman",
+    "dealerdirect",
+    "phpcodesniffer",
+    "varchar"
   ],
   "ignorePaths": [
     "node_modules/**",
@@ -59,12 +66,8 @@
     "*.min.*",
     "ci-artifacts/**",
     "playwright-report/**",
-    "test-results/**"
+    "test-results/**",
+    "tests/modules/mcp_server_test_tool/config/install/**"
   ],
-  "overrides": [
-    {
-      "filename": "**/tests/modules/mcp_server_test_tool/config/install/*.yml",
-      "ignoreRegExpList": ["/data:\\s*['\"]?[A-Za-z0-9+/=]{20,}['\"]?/g"]
-    }
-  ]
+  "overrides": []
 }

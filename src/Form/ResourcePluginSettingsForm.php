@@ -123,7 +123,7 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
       ];
 
       // Check for module dependencies.
-      $dependencies = $definition['dependencies'] ?? [];
+      $dependencies = $definition['module_dependencies'] ?? [];
       if (!empty($dependencies)) {
         $missing_deps = [];
         foreach ($dependencies as $module) {

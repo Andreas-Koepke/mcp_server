@@ -18,6 +18,23 @@ mcp_server.settings:
       type: integer
       label: 'Session TTL'
       description: 'Session time-to-live in seconds'
+    pending:
+      type: mapping
+      label: 'Pending request settings'
+      description: 'Configuration for async request/response coordination'
+      mapping:
+        poll_interval_ms:
+          type: integer
+          label: 'Poll interval in milliseconds'
+          description: 'How often to check for responses when awaiting completion'
+        sampling_timeout:
+          type: integer
+          label: 'Sampling request timeout in seconds'
+          description: 'Maximum time to wait for sampling responses'
+        elicitation_timeout:
+          type: integer
+          label: 'Elicitation request timeout in seconds'
+          description: 'Maximum time to wait for elicitation responses'
 
 mcp_server.mcp_tool_config.*:
   type: config_entity

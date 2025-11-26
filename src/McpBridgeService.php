@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
-use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -35,8 +34,6 @@ final class McpBridgeService {
    *   The OAuth scope validator service.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user service.
-   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
-   *   The cache backend service.
    */
   public function __construct(
     private readonly ToolApiDiscovery $toolApiDiscovery,
@@ -44,7 +41,6 @@ final class McpBridgeService {
     private readonly LoggerChannelInterface $logger,
     private readonly OAuthScopeValidator $scopeValidator,
     private readonly AccountProxyInterface $currentUser,
-    private readonly CacheBackendInterface $cache,
   ) {}
 
   /**
@@ -436,7 +432,8 @@ final class McpBridgeService {
    * Gets all enabled MCP prompts.
    *
    * Returns prompts that have configuration entities marked as enabled.
-   * Access is restricted to users with 'access mcp server prompts' permission.
+   * Prompts are discoverable by all users; permission checks are enforced
+   * at execution time via getMcpPrompt().
    *
    * @return array<string, array>
    *   Array of enabled MCP prompts keyed by prompt name. Each prompt contains:
@@ -447,16 +444,6 @@ final class McpBridgeService {
    *   - messages: array - Array of message objects with role and content
    */
   public function getEnabledPrompts(): array {
-    if (!$this->currentUser->hasPermission('access mcp server prompts')) {
-      return [];
-    }
-
-    $cache_id = 'mcp_server:enabled_prompts';
-    $cached = $this->cache->get($cache_id);
-
-    if ($cached !== FALSE) {
-      return $cached->data;
-    }
 
     try {
       $storage = $this->entityTypeManager->getStorage('mcp_prompt_config');
@@ -482,8 +469,6 @@ final class McpBridgeService {
           'messages' => $config->getMessages(),
         ];
       }
-
-      $this->cache->set($cache_id, $enabled_prompts, CacheBackendInterface::CACHE_PERMANENT, ['mcp_server:discovery']);
 
       return $enabled_prompts;
     }
@@ -511,13 +496,6 @@ final class McpBridgeService {
       return NULL;
     }
 
-    $cache_id = 'mcp_server:prompt:' . $name;
-    $cached = $this->cache->get($cache_id);
-
-    if ($cached !== FALSE) {
-      return $cached->data;
-    }
-
     try {
       $storage = $this->entityTypeManager->getStorage('mcp_prompt_config');
       $query = $storage->getQuery()
@@ -533,17 +511,13 @@ final class McpBridgeService {
         }
 
         if ($config->label() === $name) {
-          $prompt_data = [
+          return [
             'name' => $name,
             'title' => $config->getTitle(),
             'description' => $config->getDescription(),
             'arguments' => $config->getArguments(),
             'messages' => $config->getMessages(),
           ];
-
-          $this->cache->set($cache_id, $prompt_data, CacheBackendInterface::CACHE_PERMANENT, ['mcp_server:discovery']);
-
-          return $prompt_data;
         }
       }
 

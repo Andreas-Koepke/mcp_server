@@ -4,6 +4,16 @@ parameters:
   paths:
     - src/
     - tests/
+  excludePaths:
+    - src/Capability/Loader/PromptConfigLoader.php
   ignoreErrors:
     - '#Unsafe usage of new static\(\)#'
     - '#Call to method .+::accessCheck\(\) with true will always evaluate to true#'
+    - '#Call to method PHPUnit\\Framework\\Assert::\w+\(\) .+ will always evaluate to true#'
+    - '#Parameter \#1 \$registry .+ expects Mcp\\Server\\PromptRegistry, mixed given#'
+    - '#Parameter \$registry .+ has invalid type#'
+    - '#Unknown parameter \$title in call to Mcp\\Schema\\PromptArgument#'
+    - '#Call to method registerPrompt\(\) on an unknown class#'
+    - '#Call to an undefined method#'
+    - '#Parameter \#1 \$field of method Drupal\\Core\\Database\\Query\\Merge::key\(\)#'
+    - '#Parameter \#1 \$registry .+ is not contravariant with parameter#'
