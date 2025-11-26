@@ -2,7 +2,7 @@
 id: 2
 group: "infrastructure-removal"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2025-11-27
 skills:
   - php
