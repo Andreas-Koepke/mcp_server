@@ -46,7 +46,8 @@
       "Bash(xargs basename:*)",
       "Bash(ddev php:*)",
       "WebFetch(domain:datatracker.ietf.org)",
-      "Bash(vendor/bin/drush:*)"
+      "Bash(vendor/bin/drush:*)",
+      "Skill(drupal-backend)"
     ],
     "deny": []
   },
