@@ -12,7 +12,8 @@ use Mcp\Server\ClientGateway;
  * Provides sampling capabilities for MCP tool plugins.
  *
  * Tools that need to request LLM sampling from the client should implement
- * ClientGatewayAwareInterface and can use this trait for convenient implementation.
+ * ClientGatewayAwareInterface and can use this trait for convenient
+ * implementation.
  *
  * @see \Drupal\mcp_server\ClientGatewayAwareInterface
  */
