@@ -2,7 +2,7 @@
 id: 4
 group: "validation"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2025-11-27
 skills:
   - php
@@ -21,13 +21,13 @@ Verify that the codebase is clean and the ClientGateway integration works correc
 
 ## Acceptance Criteria
 
-- [ ] All remaining PHPUnit tests pass
-- [ ] PHPStan analysis passes without errors
-- [ ] PHPCS passes Drupal/DrupalPractice standards
-- [ ] Cache rebuilds successfully
-- [ ] No orphaned references to deleted classes/services
-- [ ] Tools without sampling trait still execute correctly
-- [ ] Sampling trait is correctly wired (gateway injection path verified)
+- [x] All remaining PHPUnit tests pass
+- [x] PHPStan analysis passes without errors
+- [x] PHPCS passes Drupal/DrupalPractice standards
+- [x] Cache rebuilds successfully
+- [x] No orphaned references to deleted classes/services
+- [x] Tools without sampling trait still execute correctly
+- [x] Sampling trait is correctly wired (gateway injection path verified)
 
 Use your internal Todo tool to track these and keep on track.
 
