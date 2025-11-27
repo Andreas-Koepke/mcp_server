@@ -332,8 +332,8 @@ final class ToolApiDiscovery {
         );
       }
 
-      // Inject gateway if tool implements SamplingAwareInterface.
-      if ($gateway !== NULL && $tool instanceof SamplingAwareInterface) {
+      // Inject gateway if tool implements ClientGatewayAwareInterface.
+      if ($gateway !== NULL && $tool instanceof ClientGatewayAwareInterface) {
         $tool->setClientGateway($gateway);
       }
 
