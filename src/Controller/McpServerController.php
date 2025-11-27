@@ -93,6 +93,14 @@ final class McpServerController extends ControllerBase {
       // converts them to JSON-RPC INTERNAL_ERROR (-32603). We detect our
       // custom error types by checking for special markers in the message.
       $body = $psr_response->getBody();
+
+      // Skip error inspection for streaming SSE responses (CallbackStream).
+      // These are not seekable and don't contain JSON error payloads.
+      // SSE responses must use streamed mode for proper incremental delivery.
+      if (!$body->isSeekable()) {
+        return $this->httpFoundationFactory->createResponse($psr_response, TRUE);
+      }
+
       $response_body = (string) $body;
       $json_response = json_decode($response_body, TRUE);
 
