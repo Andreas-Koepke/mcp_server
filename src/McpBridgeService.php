@@ -12,6 +12,7 @@ use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 use Drupal\mcp_server\Exception\InsufficientScopeException;
 use Drupal\mcp_server\Service\OAuthScopeValidator;
+use Mcp\Server\ClientGateway;
 
 /**
  * Bridge service integrating Tool API with MCP configurations.
@@ -209,6 +210,8 @@ final class McpBridgeService {
    *   The MCP tool name.
    * @param array $parameters
    *   Tool parameters keyed by input name.
+   * @param \Mcp\Server\ClientGateway|null $gateway
+   *   Optional client gateway for tools that support sampling.
    *
    * @return mixed
    *   Tool execution result.
@@ -220,7 +223,11 @@ final class McpBridgeService {
    * @throws \Drupal\mcp_server\Exception\InsufficientScopeException
    *   If required scopes are missing in required authentication mode.
    */
-  public function executeMcpTool(string $mcpName, array $parameters): mixed {
+  public function executeMcpTool(
+    string $mcpName,
+    array $parameters,
+    ?ClientGateway $gateway = NULL,
+  ): mixed {
     // Load tool configuration to check authentication requirements.
     $tool_config = $this->loadToolConfigByMcpName($mcpName);
 
@@ -236,7 +243,7 @@ final class McpBridgeService {
 
     // Fast path: if authentication is disabled, skip all checks.
     if ($tool_config->getAuthenticationMode() === 'disabled') {
-      return $this->executeToolById($tool_config->getToolId(), $parameters);
+      return $this->executeToolById($tool_config->getToolId(), $parameters, $gateway);
     }
 
     // Handle required authentication mode.
@@ -249,11 +256,11 @@ final class McpBridgeService {
       // Validate OAuth scopes (throws exception on failure).
       $this->validateToolScopes($tool_config, $mcpName);
 
-      return $this->executeToolById($tool_config->getToolId(), $parameters);
+      return $this->executeToolById($tool_config->getToolId(), $parameters, $gateway);
     }
 
     // Fallback for unexpected authentication mode.
-    return $this->executeToolById($tool_config->getToolId(), $parameters);
+    return $this->executeToolById($tool_config->getToolId(), $parameters, $gateway);
   }
 
   /**
@@ -306,6 +313,8 @@ final class McpBridgeService {
    *   The Tool API tool ID.
    * @param array $parameters
    *   Tool parameters keyed by input name.
+   * @param \Mcp\Server\ClientGateway|null $gateway
+   *   Optional client gateway for tools that support sampling.
    *
    * @return mixed
    *   Tool execution result.
@@ -313,9 +322,13 @@ final class McpBridgeService {
    * @throws \RuntimeException
    *   If tool execution fails.
    */
-  private function executeToolById(string $toolId, array $parameters): mixed {
+  private function executeToolById(
+    string $toolId,
+    array $parameters,
+    ?ClientGateway $gateway = NULL,
+  ): mixed {
     try {
-      return $this->toolApiDiscovery->executeTool($toolId, $parameters);
+      return $this->toolApiDiscovery->executeTool($toolId, $parameters, $gateway);
     }
     catch (\Exception $e) {
       $this->logger->error(

@@ -2,7 +2,7 @@
 id: 3
 group: "sdk-integration"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2025-11-27
 skills:
   - php
@@ -21,12 +21,12 @@ Modify the tool execution flow to create a `ClientGateway` instance from the ses
 
 ## Acceptance Criteria
 
-- [ ] `CustomCallToolHandler::handle()` creates `ClientGateway` from session
-- [ ] `McpBridgeService::executeMcpTool()` accepts optional `?ClientGateway $gateway` parameter
-- [ ] Gateway is passed to tools that use `McpToolSamplingTrait` via `setClientGateway()`
-- [ ] Tools without the trait continue to work unchanged
-- [ ] All existing tests pass
-- [ ] Code passes PHPStan and PHPCS
+- [x] `CustomCallToolHandler::handle()` creates `ClientGateway` from session
+- [x] `McpBridgeService::executeMcpTool()` accepts optional `?ClientGateway $gateway` parameter
+- [x] Gateway is passed to tools that use `McpToolSamplingTrait` via `setClientGateway()`
+- [x] Tools without the trait continue to work unchanged
+- [x] All existing tests pass
+- [x] Code passes PHPStan and PHPCS
 
 Use your internal Todo tool to track these and keep on track.
 

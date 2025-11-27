@@ -199,9 +199,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 02: Create `McpToolSamplingTrait` for tool sampling support (depends on: 01)
 
-### Phase 3: Gateway Wiring
+### ✅ Phase 3: Gateway Wiring
 **Parallel Tasks:**
-- Task 03: Update `CustomCallToolHandler` and `McpBridgeService` for ClientGateway injection (depends on: 02)
+- ✔️ Task 03: Update `CustomCallToolHandler` and `McpBridgeService` for ClientGateway injection (depends on: 02)
 
 ### Phase 4: Validation
 **Parallel Tasks:**
