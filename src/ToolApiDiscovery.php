@@ -332,8 +332,8 @@ final class ToolApiDiscovery {
         );
       }
 
-      // Inject gateway if tool supports sampling via McpToolSamplingTrait.
-      if ($gateway !== NULL && method_exists($tool, 'setClientGateway')) {
+      // Inject gateway if tool implements SamplingAwareInterface.
+      if ($gateway !== NULL && $tool instanceof SamplingAwareInterface) {
         $tool->setClientGateway($gateway);
       }
 
