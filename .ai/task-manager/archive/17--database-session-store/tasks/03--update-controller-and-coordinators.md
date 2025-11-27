@@ -1,9 +1,11 @@
 ---
 id: 3
-group: "database-session-management"
-dependencies: [1, 2]
-status: "pending"
-created: "2025-11-25"
+group: database-session-management
+dependencies:
+  - 1
+  - 2
+status: completed
+created: '2025-11-25'
 skills:
   - drupal-backend
   - php

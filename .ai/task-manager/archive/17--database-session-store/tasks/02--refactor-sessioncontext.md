@@ -1,9 +1,10 @@
 ---
 id: 2
-group: "database-session-management"
-dependencies: [1]
-status: "pending"
-created: "2025-11-25"
+group: database-session-management
+dependencies:
+  - 1
+status: completed
+created: '2025-11-25'
 skills:
   - php
 ---

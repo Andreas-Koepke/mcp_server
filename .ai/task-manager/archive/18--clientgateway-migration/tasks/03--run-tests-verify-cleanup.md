@@ -2,7 +2,7 @@
 id: 3
 group: "validation"
 dependencies: [2]
-status: "completed"
+status: "pending"
 created: 2025-11-27
 skills:
   - php
