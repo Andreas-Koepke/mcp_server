@@ -1,9 +1,9 @@
 ---
 id: 1
-group: "database-session-management"
+group: database-session-management
 dependencies: []
-status: "completed"
-created: "2025-11-25"
+status: completed
+created: '2025-11-25'
 skills:
   - drupal-backend
   - database

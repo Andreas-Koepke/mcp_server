@@ -8,6 +8,7 @@ use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 use Drupal\mcp_server\Exception\InsufficientScopeException;
 use Drupal\mcp_server\McpBridgeService;
 use Mcp\Schema\Content\TextContent;
+use Mcp\Server\ClientGateway;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
@@ -57,10 +58,13 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
     $tool_name = $request->name;
     $arguments = $request->arguments ?? [];
 
+    // Create ClientGateway from session for tools that support sampling.
+    $gateway = new ClientGateway($session);
+
     try {
       // Call bridge service directly with arguments as associative array.
       // No parameter name matching or code generation needed!
-      $result = $this->bridge->executeMcpTool($tool_name, $arguments);
+      $result = $this->bridge->executeMcpTool($tool_name, $arguments, $gateway);
 
       // Wrap result in CallToolResult if needed.
       if (!$result instanceof CallToolResult) {

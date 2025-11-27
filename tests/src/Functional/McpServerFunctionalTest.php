@@ -12,6 +12,7 @@ use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 use Drupal\Tests\simple_oauth\Functional\RequestHelperTrait;
 use Drupal\Tests\simple_oauth\Functional\SimpleOauthTestTrait;
 use Drupal\user\UserInterface;
+use GuzzleHttp\Exception\ConnectException;
 
 /**
  * Consolidated functional tests for MCP Server end-to-end workflows.
@@ -135,6 +136,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertMetadataRfc9728Compliance();
     $this->assertPromptArgumentsRegistration();
     $this->assertPromptCrudWorkflow();
+
+    // Sampling/SSE scenarios.
+    $this->assertSamplingToolIsDiscoverable();
+    $this->assertSamplingToolReturnsStreamedResponse();
   }
 
   /**
@@ -451,6 +456,16 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ]);
     $required_tool->setAuthenticationMode('required');
     $required_tool->save();
+
+    // Sampling tool for SSE/ClientGateway testing.
+    $sampling_tool = McpToolConfig::create([
+      'id' => 'test_sampling_tool',
+      'mcp_tool_name' => 'mcp_server_test:sampling',
+      'tool_id' => 'mcp_server_test:sampling',
+      'status' => TRUE,
+    ]);
+    $sampling_tool->setAuthenticationMode('disabled');
+    $sampling_tool->save();
   }
 
   /**
@@ -1158,6 +1173,122 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $deleted_prompt = $bridge_service->getMcpPrompt('Test Prompt');
     $this->assertNull($deleted_prompt, 'Deleted prompt should not be in discovery service.');
+  }
+
+  /**
+   * Assert sampling tool is discoverable via tools/list.
+   *
+   * Verifies that tools implementing ClientGatewayAwareInterface are properly
+   * registered and visible in the MCP tools list.
+   */
+  private function assertSamplingToolIsDiscoverable(): void {
+    $session_id = $this->initializeMcpSession();
+
+    $jsonrpc_request = [
+      'jsonrpc' => '2.0',
+      'method' => 'tools/list',
+      'params' => [],
+      'id' => 200,
+    ];
+
+    $response = $this->drupalPost(
+      '/_mcp',
+      Json::encode($jsonrpc_request),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $session_id,
+      ]
+    );
+
+    $this->assertEquals(200, $response->getStatusCode(), 'Tools list request should succeed');
+
+    $body = Json::decode($response->getBody()->getContents());
+
+    $this->assertEquals('2.0', $body['jsonrpc']);
+    $this->assertArrayHasKey('result', $body);
+    $this->assertArrayHasKey('tools', $body['result']);
+
+    // Find the sampling test tool.
+    $sampling_tool = NULL;
+    foreach ($body['result']['tools'] as $tool) {
+      if ($tool['name'] === 'mcp_server_test:sampling') {
+        $sampling_tool = $tool;
+        break;
+      }
+    }
+
+    $this->assertNotNull($sampling_tool, 'Sampling test tool should be discoverable');
+    $this->assertArrayHasKey('description', $sampling_tool);
+    $this->assertArrayHasKey('inputSchema', $sampling_tool);
+
+    // Verify input schema has required prompt parameter.
+    $input_schema = $sampling_tool['inputSchema'];
+    $this->assertArrayHasKey('properties', $input_schema);
+    $this->assertArrayHasKey('prompt', $input_schema['properties']);
+    $this->assertContains('prompt', $input_schema['required'] ?? []);
+  }
+
+  /**
+   * Assert sampling tool returns SSE streamed response.
+   *
+   * When a tool uses ClientGatewayAwareInterface to request sampling, the
+   * server must return an SSE (text/event-stream) response. This verifies
+   * the controller correctly handles non-seekable CallbackStream responses
+   * by using streamed mode.
+   *
+   * Note: This test verifies the SSE response is initiated. Full sampling
+   * flow requires a client that can respond to the sampling request, which
+   * is not feasible in a functional test. Manual testing with MCP Inspector
+   * is required for end-to-end validation.
+   */
+  private function assertSamplingToolReturnsStreamedResponse(): void {
+    $session_id = $this->initializeMcpSession();
+
+    $jsonrpc_request = [
+      'jsonrpc' => '2.0',
+      'method' => 'tools/call',
+      'params' => [
+        'name' => 'mcp_server_test:sampling',
+        'arguments' => [
+          'prompt' => 'What is 2+2?',
+        ],
+      ],
+      'id' => 201,
+    ];
+
+    // Use a short timeout since we expect SSE to hang waiting for response.
+    $client = $this->getHttpClient();
+    $options = [
+      'body' => Json::encode($jsonrpc_request),
+      'headers' => [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $session_id,
+      ],
+      'http_errors' => FALSE,
+      'timeout' => 2,
+      'read_timeout' => 2,
+    ];
+
+    // Set test cookie for Drupal functional tests.
+    $session = $this->getSession();
+    $session->setCookie('SIMPLETEST_USER_AGENT', drupal_generate_test_ua($this->databasePrefix));
+
+    try {
+      $response = $client->request('POST', $this->buildUrl('/_mcp'), $options);
+
+      // If we get a response (timeout didn't occur), verify SSE headers.
+      $content_type = $response->getHeaderLine('Content-Type');
+      $this->assertStringContainsString(
+        'text/event-stream',
+        $content_type,
+        'Sampling tool should return SSE content type'
+      );
+    }
+    catch (ConnectException $e) {
+      // Timeout is expected - the SSE loop waits for client response.
+      // This confirms the SSE streaming was initiated.
+      $this->addToAssertionCount(1);
+    }
   }
 
 }

@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Drupal\mcp_server;
 
 use Drupal\Core\Logger\LoggerChannelInterface;
-use Drupal\tool\Tool\ToolManager;
 use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolInterface;
+use Drupal\tool\Tool\ToolManager;
 use Drupal\tool\TypedData\InputDefinitionInterface;
+use Mcp\Server\ClientGateway;
 
 /**
  * Service for discovering and integrating Tool API tools.
@@ -307,6 +308,8 @@ final class ToolApiDiscovery {
    *   The tool plugin ID.
    * @param array $parameters
    *   Tool parameters keyed by input name.
+   * @param \Mcp\Server\ClientGateway|null $gateway
+   *   Optional client gateway for tools that support sampling.
    *
    * @return mixed
    *   Tool execution result.
@@ -314,7 +317,11 @@ final class ToolApiDiscovery {
    * @throws \RuntimeException
    *   If tool execution fails.
    */
-  public function executeTool(string $toolId, array $parameters): mixed {
+  public function executeTool(
+    string $toolId,
+    array $parameters,
+    ?ClientGateway $gateway = NULL,
+  ): mixed {
     try {
       // Create an instance of the tool plugin.
       $tool = $this->toolManager->createInstance($toolId);
@@ -323,6 +330,11 @@ final class ToolApiDiscovery {
         throw new \RuntimeException(
           "Tool plugin $toolId does not implement ToolInterface"
         );
+      }
+
+      // Inject gateway if tool implements ClientGatewayAwareInterface.
+      if ($gateway !== NULL && $tool instanceof ClientGatewayAwareInterface) {
+        $tool->setClientGateway($gateway);
       }
 
       // Set each parameter using setInputValue().
