@@ -181,8 +181,9 @@ Tools requiring sampling will use the new trait pattern. The `CustomCallToolHand
 
 ```mermaid
 graph TD
-    01[Task 01: Remove Obsolete Infrastructure] --> 02[Task 02: Update Controller]
-    02 --> 03[Task 03: Run Tests & Verify]
+    01[Task 01: Remove Obsolete Infrastructure] --> 02[Task 02: Create Sampling Trait]
+    02 --> 03[Task 03: Update Handler/Bridge for Gateway]
+    03 --> 04[Task 04: Run Tests & Verify Integration]
 ```
 
 ## Execution Blueprint
@@ -194,46 +195,20 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Remove obsolete sampling/elicitation/streaming/pending request files and services
 
-### Phase 2: Controller Cleanup
+### ✅ Phase 2: SDK Integration
 **Parallel Tasks:**
-- Task 02: Update controller to remove custom streaming logic (depends on: 01)
+- ✔️ Task 02: Create `McpToolSamplingTrait` for tool sampling support (depends on: 01)
 
-### Phase 3: Validation
+### Phase 3: Gateway Wiring
 **Parallel Tasks:**
-- Task 03: Run tests and verify cleanup (depends on: 02)
+- Task 03: Update `CustomCallToolHandler` and `McpBridgeService` for ClientGateway injection (depends on: 02)
+
+### Phase 4: Validation
+**Parallel Tasks:**
+- Task 04: Run tests and verify ClientGateway integration (depends on: 03)
 
 ### Blueprint Execution Summary
-- Total Phases: 3
-- Total Tasks: 3
+- Total Phases: 4
+- Total Tasks: 4
 - Maximum Parallelism: 1 task (sequential dependencies)
-- Critical Path Length: 3 phases
-
----
-
-## Execution Summary
-
-**Status**: ⏸️ Partially Complete (Tasks 2-3 pending)
-**Completed Date**: —
-
-### Results
-
-Successfully removed all custom sampling, elicitation, streaming, and pending request infrastructure:
-
-- **18 files deleted**: 13 PHP classes + 5 test files
-- **5 empty directories removed**: `src/Sampling/`, `src/Elicitation/`, `src/Streaming/`, `src/PendingRequest/`, `tests/src/Unit/Elicitation/`
-- **Services cleaned**: Removed 5 obsolete service definitions from `mcp_server.services.yml`
-- **Database schema removed**: `mcp_pending_request` table schema removed from `mcp_server.install`
-- **Controller simplified**: `McpServerController` stripped of custom streaming handling
-- **~2,500 lines of code eliminated**
-
-### Noteworthy Events
-
-- Task 1 agent proactively updated the controller during infrastructure removal, which meant Task 2 was effectively completed as part of Task 1
-- All linting checks passed (PHPCS, PHPStan, Prettier, cspell)
-- Added "usleep" to `.cspell.json` dictionary to pass spell checking
-
-### Recommendations
-
-1. The SDK's `ClientGateway` can now be wired into `CustomCallToolHandler` when tool sampling support is needed
-2. Consider creating the `McpToolSamplingTrait` described in the plan if tools need sampling capability
-3. The `DatabaseSessionStore` is already wired and ready for SDK session management
+- Critical Path Length: 4 phases
