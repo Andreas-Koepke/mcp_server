@@ -162,9 +162,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   private function assertAnonymousRequestToRequiredToolReturns401(): void {
     // Verify tool config was created correctly.
+    // The entity ID 'test_required_tool' is used as the MCP tool name.
     $config = \Drupal::entityTypeManager()
       ->getStorage('mcp_tool_config')
-      ->load('test_required_auth');
+      ->load('test_required_tool');
     $this->assertNotNull($config, 'Tool config should exist');
     assert($config instanceof McpToolConfig);
     $this->assertEquals('required', $config->getAuthenticationMode(), 'Tool should have required auth mode');
@@ -445,27 +446,32 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   /**
    * Create tool configurations for different authentication modes.
+   *
+   * Note: The entity ID is used as the MCP tool name for lookups, not the
+   * mcp_tool_name property which is a human-readable label.
+   *
+   * The mcp_server_test module already provides:
+   * - 'example_test' (disabled auth) - see config/install
+   * - 'sampling_test' (disabled auth) - see config/install
+   *
+   * This method only creates the additional required auth tool.
    */
   private function createToolConfigs(): void {
     // Tool with required authentication.
+    // Entity ID 'test_required_tool' becomes the MCP name.
+    // This uses the same underlying tool as 'example_test' but with
+    // required authentication mode.
     $required_tool = McpToolConfig::create([
-      'id' => 'test_required_auth',
-      'mcp_tool_name' => 'test_required_tool',
+      'id' => 'test_required_tool',
+      'mcp_tool_name' => 'Required Auth Test Tool',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
     ]);
     $required_tool->setAuthenticationMode('required');
     $required_tool->save();
 
-    // Sampling tool for SSE/ClientGateway testing.
-    $sampling_tool = McpToolConfig::create([
-      'id' => 'test_sampling',
-      'mcp_tool_name' => 'mcp_server_test:sampling',
-      'tool_id' => 'mcp_server_test:sampling',
-      'status' => TRUE,
-    ]);
-    $sampling_tool->setAuthenticationMode('disabled');
-    $sampling_tool->save();
+    // Note: 'sampling_test' is already configured by mcp_server_test module's
+    // config/install. No need to create it here.
   }
 
   /**
@@ -526,8 +532,11 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    * Regression test to ensure prompts without arguments continue to work
    * after adding argument support.
    *
-   * Uses the existing fixture "Audio Tennis Coaching Session" from:
+   * Uses the existing fixture from:
    * tests/modules/mcp_server_test/config/install/mcp_server.mcp_prompt_config.audio_coaching.yml
+   *
+   * Note: The entity ID ('audio_coaching') is used as the MCP prompt name,
+   * not the label ('Audio Tennis Coaching Session').
    */
   private function assertPromptWithoutArgumentsStillWorks(): void {
     // Initialize MCP session.
@@ -553,10 +562,11 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertEquals(200, $response->getStatusCode());
     $body = Json::decode($response->getBody()->getContents());
 
-    // Find the audio coaching prompt (has no arguments).
+    // Find the audio coaching prompt by its entity ID (MCP name).
+    // The entity ID is 'audio_coaching' (from the config file).
     $found_prompt = NULL;
     foreach ($body['result']['prompts'] as $prompt_data) {
-      if ($prompt_data['name'] === 'Audio Tennis Coaching Session') {
+      if ($prompt_data['name'] === 'audio_coaching') {
         $found_prompt = $prompt_data;
         break;
       }
@@ -1068,13 +1078,14 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Enabled');
 
     // Verify discovery service returns the prompt.
+    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
     $bridge_service = $this->container->get('mcp_server.bridge');
     $enabled_prompts = $bridge_service->getEnabledPrompts();
 
-    $this->assertArrayHasKey('Test Prompt', $enabled_prompts);
-    $prompt_data = $enabled_prompts['Test Prompt'];
+    $this->assertArrayHasKey('test_prompt', $enabled_prompts);
+    $prompt_data = $enabled_prompts['test_prompt'];
 
-    $this->assertEquals('Test Prompt', $prompt_data['name']);
+    $this->assertEquals('test_prompt', $prompt_data['name']);
     $this->assertEquals('Test Prompt Title', $prompt_data['title']);
     $this->assertEquals('This is a test prompt for functional testing.', $prompt_data['description']);
 
@@ -1106,8 +1117,9 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
     // Clear cache and verify via discovery service.
+    // Note: getMcpPrompt expects entity ID, not label.
     $this->container->get('cache.default')->deleteAll();
-    $updated_prompt = $bridge_service->getMcpPrompt('Test Prompt');
+    $updated_prompt = $bridge_service->getMcpPrompt('test_prompt');
 
     $this->assertEquals('Updated Test Prompt Title', $updated_prompt['title']);
     $this->assertCount(2, $updated_prompt['arguments']);
@@ -1120,11 +1132,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
     // Verify discovery service respects disabled status.
+    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
     $this->container->get('cache.default')->deleteAll();
     $enabled_prompts_after_disable = $bridge_service->getEnabledPrompts();
-    $this->assertArrayNotHasKey('Test Prompt', $enabled_prompts_after_disable);
+    $this->assertArrayNotHasKey('test_prompt', $enabled_prompts_after_disable);
 
-    $disabled_prompt = $bridge_service->getMcpPrompt('Test Prompt');
+    $disabled_prompt = $bridge_service->getMcpPrompt('test_prompt');
     $this->assertNull($disabled_prompt, 'Disabled prompt should not be returned by discovery service.');
 
     // Re-enable the prompt.
@@ -1132,9 +1145,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->submitForm(['status' => TRUE], 'Save');
 
     // Verify it's back in discovery.
+    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
     $this->container->get('cache.default')->deleteAll();
     $enabled_prompts_after_enable = $bridge_service->getEnabledPrompts();
-    $this->assertArrayHasKey('Test Prompt', $enabled_prompts_after_enable);
+    $this->assertArrayHasKey('test_prompt', $enabled_prompts_after_enable);
 
     // Permissions: Logout and verify access denied.
     $this->drupalLogout();
@@ -1167,11 +1181,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
 
     // Verify gone from discovery.
+    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
     $this->container->get('cache.default')->deleteAll();
     $prompts_after_delete = $bridge_service->getEnabledPrompts();
-    $this->assertArrayNotHasKey('Test Prompt', $prompts_after_delete);
+    $this->assertArrayNotHasKey('test_prompt', $prompts_after_delete);
 
-    $deleted_prompt = $bridge_service->getMcpPrompt('Test Prompt');
+    $deleted_prompt = $bridge_service->getMcpPrompt('test_prompt');
     $this->assertNull($deleted_prompt, 'Deleted prompt should not be in discovery service.');
   }
 

@@ -70,9 +70,10 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $scope_ids = $this->createOauthScopes(['admin']);
 
     // Create tool with disabled authentication.
+    // The entity ID is used as the MCP tool name for lookups.
     $config = McpToolConfig::create([
       'id' => 'disabled_auth',
-      'mcp_tool_name' => 'disabled_test',
+      'mcp_tool_name' => 'Disabled Test',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
@@ -83,7 +84,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     // Execute as anonymous user - should not throw authentication exception.
     // We don't care about tool execution success, only that auth doesn't block.
     try {
-      $this->mcpBridge->executeMcpTool('disabled_test', [
+      $this->mcpBridge->executeMcpTool('disabled_auth', [
         'message' => 'test message',
       ]);
       // If we get here without exception, test passes.
@@ -98,9 +99,10 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
    * Tests required authentication mode blocks anonymous users.
    */
   public function testRequiredAuthenticationModeBlocksAnonymous(): void {
+    // The entity ID is used as the MCP tool name for lookups.
     $config = McpToolConfig::create([
       'id' => 'required_auth',
-      'mcp_tool_name' => 'required_test',
+      'mcp_tool_name' => 'Required Test',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
       'authentication_mode' => 'required',
@@ -108,7 +110,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config->save();
 
     $this->expectException(AuthenticationRequiredException::class);
-    $this->mcpBridge->executeMcpTool('required_test', ['message' => 'test']);
+    $this->mcpBridge->executeMcpTool('required_auth', ['message' => 'test']);
   }
 
   /**
@@ -123,9 +125,10 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $user->save();
     $this->container->get('current_user')->setAccount($user);
 
+    // The entity ID is used as the MCP tool name for lookups.
     $config = McpToolConfig::create([
       'id' => 'empty_scopes',
-      'mcp_tool_name' => 'empty_scopes_test',
+      'mcp_tool_name' => 'Empty Scopes Test',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
       'authentication_mode' => 'required',
@@ -136,7 +139,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     // Should not throw exception (no scope restrictions for
     // authenticated user).
     try {
-      $this->mcpBridge->executeMcpTool('empty_scopes_test', [
+      $this->mcpBridge->executeMcpTool('empty_scopes', [
         'message' => 'test message',
       ]);
       // If we get here, auth passed.
@@ -165,9 +168,10 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $user->save();
     $this->container->get('current_user')->setAccount($user);
 
+    // The entity ID is used as the MCP tool name for lookups.
     $config = McpToolConfig::create([
       'id' => 'with_scopes',
-      'mcp_tool_name' => 'scopes_test',
+      'mcp_tool_name' => 'Scopes Test',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
       'authentication_mode' => 'required',
@@ -176,7 +180,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config->save();
 
     $this->expectException(InsufficientScopeException::class);
-    $this->mcpBridge->executeMcpTool('scopes_test', ['message' => 'test']);
+    $this->mcpBridge->executeMcpTool('with_scopes', ['message' => 'test']);
   }
 
   /**
