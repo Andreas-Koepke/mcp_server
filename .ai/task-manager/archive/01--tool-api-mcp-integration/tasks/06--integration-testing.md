@@ -30,7 +30,7 @@ Create integration tests that verify end-to-end Tool API to MCP tool flow and up
 Use your internal Todo tool to track these and keep on track.
 
 ## Technical Requirements
-- Test module location: tests/modules/mcp_server_test_tool
+- Test module location: tests/modules/mcp_server_test
 - Test classes in tests/src/
 - Test types:
   - Kernel tests for services and entities (faster)
@@ -49,7 +49,7 @@ Use your internal Todo tool to track these and keep on track.
 - Task 5: Admin UI must be built to test forms
 
 ## Output Artifacts
-- tests/modules/mcp_server_test_tool/ - Test module with sample Tool API tool
+- tests/modules/mcp_server_test/ - Test module with sample Tool API tool
 - tests/src/Kernel/ - Kernel tests
 - tests/src/Functional/ - Functional tests
 - Updated README.md with comprehensive documentation
@@ -81,9 +81,9 @@ Use your internal Todo tool to track these and keep on track.
 
 ### Step 1: Create Test Module
 
-Create `tests/modules/mcp_server_test_tool/`:
+Create `tests/modules/mcp_server_test/`:
 
-**mcp_server_test_tool.info.yml**:
+**mcp_server_test.info.yml**:
 ```yaml
 name: 'MCP Server Test Tool'
 type: module
@@ -95,11 +95,11 @@ dependencies:
 hidden: true
 ```
 
-**mcp_server_test_tool.services.yml**:
+**mcp_server_test.services.yml**:
 ```yaml
 services:
-  mcp_server_test_tool.example_tool:
-    class: Drupal\mcp_server_test_tool\ExampleTool
+  mcp_server_test.example_tool:
+    class: Drupal\mcp_server_test\ExampleTool
     tags:
       - { name: tool }
 ```

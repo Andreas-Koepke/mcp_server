@@ -95,7 +95,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   protected static $modules = [
     'mcp_server',
-    'mcp_server_test_tool',
+    'mcp_server_test',
     'tool',
     'simple_oauth',
     'simple_oauth_server_metadata',
