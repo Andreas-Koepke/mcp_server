@@ -1,0 +1,11 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - mcp_server_test
+id: example_test
+mcp_tool_name: 'Example Test Tool'
+tool_id: 'mcp_server_test:example'
+description: 'A simple test tool that echoes a message with a prefix'
+authentication_mode: disabled
+scopes: {}

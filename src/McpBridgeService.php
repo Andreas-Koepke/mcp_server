@@ -89,7 +89,9 @@ final class McpBridgeService {
         }
 
         // Apply configuration overrides.
-        $mcp_name = $config->label();
+        // Use the entity ID as the MCP tool name since it's a machine name
+        // that conforms to MCP requirements (alphanumeric + underscore).
+        $mcp_name = $config->id();
         $tool_metadata = [
           'id' => $mcp_name,
           'label' => $config->label(),
@@ -136,60 +138,47 @@ final class McpBridgeService {
     try {
       $storage = $this->entityTypeManager->getStorage('mcp_tool_config');
 
-      // Find the config by MCP name.
-      $query = $storage->getQuery()
-        ->condition('status', TRUE)
-        ->accessCheck(FALSE);
+      // The MCP name is the entity ID, so we can load it directly.
+      $config = $storage->load($mcpName);
 
-      $config_ids = $query->execute();
-      $configs = $storage->loadMultiple($config_ids);
-
-      foreach ($configs as $config) {
-        if (!$config instanceof McpToolConfig) {
-          continue;
-        }
-
-        if ($config->label() === $mcpName) {
-          $tool_id = $config->getToolId();
-          $tool_definition = $this->toolApiDiscovery->getToolDefinition(
-            $tool_id
-          );
-
-          if ($tool_definition === NULL) {
-            $this->logger->warning(
-              'Tool @tool_id not found for MCP name @mcp_name',
-              [
-                '@tool_id' => $tool_id,
-                '@mcp_name' => $mcpName,
-              ]
-            );
-            return NULL;
-          }
-
-          // Apply configuration overrides.
-          $tool_metadata = [
-            'id' => $mcpName,
-            'label' => $config->label(),
-            'description' => $config->getDescription() ?? $tool_definition['description'],
-            'tool_id' => $tool_id,
-            'inputSchema' => $tool_definition['inputSchema'],
-            'destructive' => $tool_definition['destructive'],
-          ];
-
-          // Add authorization metadata if authentication is configured.
-          if ($config->requiresAuthentication()) {
-            $tool_metadata['authorization'] = [
-              'method' => 'oauth2',
-              'mode' => $config->getAuthenticationMode(),
-              'requiredScopes' => $config->getScopeNames(),
-            ];
-          }
-
-          return $tool_metadata;
-        }
+      if (!$config instanceof McpToolConfig || !$config->status()) {
+        return NULL;
       }
 
-      return NULL;
+      $tool_id = $config->getToolId();
+      $tool_definition = $this->toolApiDiscovery->getToolDefinition($tool_id);
+
+      if ($tool_definition === NULL) {
+        $this->logger->warning(
+          'Tool @tool_id not found for MCP name @mcp_name',
+          [
+            '@tool_id' => $tool_id,
+            '@mcp_name' => $mcpName,
+          ]
+        );
+        return NULL;
+      }
+
+      // Apply configuration overrides.
+      $tool_metadata = [
+        'id' => $mcpName,
+        'label' => $config->label(),
+        'description' => $config->getDescription() ?? $tool_definition['description'],
+        'tool_id' => $tool_id,
+        'inputSchema' => $tool_definition['inputSchema'],
+        'destructive' => $tool_definition['destructive'],
+      ];
+
+      // Add authorization metadata if authentication is configured.
+      if ($config->requiresAuthentication()) {
+        $tool_metadata['authorization'] = [
+          'method' => 'oauth2',
+          'mode' => $config->getAuthenticationMode(),
+          'requiredScopes' => $config->getScopeNames(),
+        ];
+      }
+
+      return $tool_metadata;
     }
     catch (\Exception $e) {
       $this->logger->error(
@@ -275,24 +264,15 @@ final class McpBridgeService {
   private function loadToolConfigByMcpName(string $mcpName): ?McpToolConfig {
     try {
       $storage = $this->entityTypeManager->getStorage('mcp_tool_config');
-      $query = $storage->getQuery()
-        ->condition('status', TRUE)
-        ->accessCheck(FALSE);
 
-      $config_ids = $query->execute();
-      $configs = $storage->loadMultiple($config_ids);
+      // The MCP name is the entity ID, so we can load it directly.
+      $config = $storage->load($mcpName);
 
-      foreach ($configs as $config) {
-        if (!$config instanceof McpToolConfig) {
-          continue;
-        }
-
-        if ($config->label() === $mcpName) {
-          return $config;
-        }
+      if (!$config instanceof McpToolConfig || !$config->status()) {
+        return NULL;
       }
 
-      return NULL;
+      return $config;
     }
     catch (\Exception $e) {
       $this->logger->error(
@@ -473,7 +453,9 @@ final class McpBridgeService {
           continue;
         }
 
-        $prompt_name = $config->label();
+        // Use the entity ID as the MCP prompt name since it's a machine name
+        // that conforms to MCP requirements (alphanumeric + underscore).
+        $prompt_name = $config->id();
         $enabled_prompts[$prompt_name] = [
           'name' => $prompt_name,
           'title' => $config->getTitle(),
@@ -511,30 +493,21 @@ final class McpBridgeService {
 
     try {
       $storage = $this->entityTypeManager->getStorage('mcp_prompt_config');
-      $query = $storage->getQuery()
-        ->condition('status', TRUE)
-        ->accessCheck(FALSE);
 
-      $config_ids = $query->execute();
-      $configs = $storage->loadMultiple($config_ids);
+      // The MCP name is the entity ID, so we can load it directly.
+      $config = $storage->load($name);
 
-      foreach ($configs as $config) {
-        if (!$config instanceof McpPromptConfig) {
-          continue;
-        }
-
-        if ($config->label() === $name) {
-          return [
-            'name' => $name,
-            'title' => $config->getTitle(),
-            'description' => $config->getDescription(),
-            'arguments' => $config->getArguments(),
-            'messages' => $config->getMessages(),
-          ];
-        }
+      if (!$config instanceof McpPromptConfig || !$config->status()) {
+        return NULL;
       }
 
-      return NULL;
+      return [
+        'name' => $name,
+        'title' => $config->getTitle(),
+        'description' => $config->getDescription(),
+        'arguments' => $config->getArguments(),
+        'messages' => $config->getMessages(),
+      ];
     }
     catch (\Exception $e) {
       $this->logger->error(

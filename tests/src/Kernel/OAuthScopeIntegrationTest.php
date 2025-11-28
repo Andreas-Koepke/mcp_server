@@ -32,7 +32,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
   protected static $modules = [
     'mcp_server',
     'tool',
-    'mcp_server_test_tool',
+    'mcp_server_test',
     'system',
     'user',
     'file',
