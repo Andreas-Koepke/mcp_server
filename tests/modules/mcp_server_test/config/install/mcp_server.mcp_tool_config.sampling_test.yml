@@ -1,0 +1,11 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - mcp_server_test
+id: sampling_test
+mcp_tool_name: 'Sampling Test'
+tool_id: 'mcp_server_test:sampling'
+description: 'A test tool that requests LLM sampling from the client'
+authentication_mode: disabled
+scopes: {}

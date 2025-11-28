@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_test_tool\Plugin\tool\Tool;
+namespace Drupal\mcp_server_test\Plugin\tool\Tool;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;

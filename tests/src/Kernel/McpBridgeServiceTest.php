@@ -21,7 +21,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
   protected static $modules = [
     'mcp_server',
     'tool',
-    'mcp_server_test_tool',
+    'mcp_server_test',
     'simple_oauth',
     'consumers',
     'serialization',
@@ -60,9 +60,10 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $this->assertEmpty($enabled_tools);
 
     // Create an enabled configuration.
+    // Note: The entity ID is used as the MCP tool name (machine-safe).
     $enabled_config = McpToolConfig::create([
-      'id' => 'enabled_tool',
-      'mcp_tool_name' => 'custom_enabled',
+      'id' => 'custom_enabled',
+      'mcp_tool_name' => 'Custom Enabled Tool',
       'tool_id' => 'mcp_server_test:example',
       'description' => 'Custom description',
       'status' => TRUE,
@@ -72,8 +73,8 @@ final class McpBridgeServiceTest extends KernelTestBase {
 
     // Create a disabled configuration.
     $disabled_config = McpToolConfig::create([
-      'id' => 'disabled_tool',
-      'mcp_tool_name' => 'custom_disabled',
+      'id' => 'custom_disabled',
+      'mcp_tool_name' => 'Custom Disabled Tool',
       'tool_id' => 'mcp_server_test:example',
       'status' => FALSE,
     ]);
@@ -88,7 +89,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     // Verify tool structure and overrides.
     $tool = $enabled_tools['custom_enabled'];
     $this->assertEquals('custom_enabled', $tool['id']);
-    $this->assertEquals('custom_enabled', $tool['label']);
+    $this->assertEquals('Custom Enabled Tool', $tool['label']);
     $this->assertEquals('Custom description', $tool['description']);
     $this->assertEquals('mcp_server_test:example', $tool['tool_id']);
     $this->assertArrayHasKey('inputSchema', $tool);
@@ -123,23 +124,24 @@ final class McpBridgeServiceTest extends KernelTestBase {
    */
   public function testConfigurationOverrides(): void {
     // Configuration without description override.
+    // Note: The entity ID is used as the MCP tool name (machine-safe).
     $config1 = McpToolConfig::create([
       'id' => 'no_override',
-      'mcp_tool_name' => 'mcp_server_test:example',
+      'mcp_tool_name' => 'No Override Tool',
       'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ]);
     $config1->save();
 
-    $tool = $this->mcpBridge->getMcpTool('mcp_server_test:example');
+    $tool = $this->mcpBridge->getMcpTool('no_override');
     // Should use original tool description.
     $this->assertEquals('A simple test tool that echoes a message with a prefix', $tool['description']);
 
     // Configuration with description override.
     $config2 = McpToolConfig::create([
       'id' => 'with_override',
-      'mcp_tool_name' => 'overridden',
+      'mcp_tool_name' => 'Overridden Tool',
       'tool_id' => 'mcp_server_test:example',
       'description' => 'Overridden description',
       'status' => TRUE,
@@ -147,7 +149,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     ]);
     $config2->save();
 
-    $tool_overridden = $this->mcpBridge->getMcpTool('overridden');
+    $tool_overridden = $this->mcpBridge->getMcpTool('with_override');
     $this->assertEquals('Overridden description', $tool_overridden['description']);
   }
 

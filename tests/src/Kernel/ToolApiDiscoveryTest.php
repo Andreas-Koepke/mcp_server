@@ -20,7 +20,7 @@ final class ToolApiDiscoveryTest extends KernelTestBase {
   protected static $modules = [
     'mcp_server',
     'tool',
-    'mcp_server_test_tool',
+    'mcp_server_test',
     'simple_oauth',
     'consumers',
     'serialization',

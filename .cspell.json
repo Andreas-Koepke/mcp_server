@@ -68,7 +68,7 @@
     "ci-artifacts/**",
     "playwright-report/**",
     "test-results/**",
-    "tests/modules/mcp_server_test_tool/config/install/**"
+    "tests/modules/mcp_server_test/config/install/**"
   ],
   "overrides": []
 }

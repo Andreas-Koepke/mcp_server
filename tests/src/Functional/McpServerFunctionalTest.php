@@ -33,7 +33,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   protected static $modules = [
     'mcp_server',
-    'mcp_server_test_tool',
+    'mcp_server_test',
     'tool',
     'simple_oauth',
     'simple_oauth_server_metadata',
@@ -458,9 +458,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $required_tool->save();
 
     // Sampling tool for SSE/ClientGateway testing.
+    // Note: The entity ID is used as the MCP tool name (machine-safe).
     $sampling_tool = McpToolConfig::create([
-      'id' => 'test_sampling_tool',
-      'mcp_tool_name' => 'mcp_server_test:sampling',
+      'id' => 'sampling_test',
+      'mcp_tool_name' => 'Sampling Test Tool',
       'tool_id' => 'mcp_server_test:sampling',
       'status' => TRUE,
     ]);
@@ -527,7 +528,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    * after adding argument support.
    *
    * Uses the existing fixture "Audio Tennis Coaching Session" from:
-   * tests/modules/mcp_server_test_tool/config/install/mcp_server.mcp_prompt_config.audio_coaching.yml
+   * tests/modules/mcp_server_test/config/install/mcp_server.mcp_prompt_config.audio_coaching.yml
    */
   private function assertPromptWithoutArgumentsStillWorks(): void {
     // Initialize MCP session.
@@ -1208,10 +1209,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertArrayHasKey('result', $body);
     $this->assertArrayHasKey('tools', $body['result']);
 
-    // Find the sampling test tool.
+    // Find the sampling test tool by its entity ID (MCP name).
     $sampling_tool = NULL;
     foreach ($body['result']['tools'] as $tool) {
-      if ($tool['name'] === 'mcp_server_test:sampling') {
+      if ($tool['name'] === 'sampling_test') {
         $sampling_tool = $tool;
         break;
       }
@@ -1248,7 +1249,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'jsonrpc' => '2.0',
       'method' => 'tools/call',
       'params' => [
-        'name' => 'mcp_server_test:sampling',
+        'name' => 'sampling_test',
         'arguments' => [
           'prompt' => 'What is 2+2?',
         ],
