@@ -52,20 +52,12 @@ services:
   mcp_server.psr17_factory:
     class: Http\Discovery\Psr17Factory
 
-  # Tool API discovery service.
-  # This service discovers and integrates Tool API tools into MCP format.
-  mcp_server.tool_api_discovery:
-    class: Drupal\mcp_server\ToolApiDiscovery
-    arguments:
-      - '@plugin.manager.tool'
-      - '@logger.channel.mcp_server'
-
   # MCP Bridge service.
-  # Integrates Tool API discovery with MCP tool and prompt configurations.
+  # Integrates Tool plugin system with MCP tool and prompt configurations.
   mcp_server.bridge:
     class: Drupal\mcp_server\McpBridgeService
     arguments:
-      - '@mcp_server.tool_api_discovery'
+      - '@plugin.manager.mcp_server.tool'
       - '@entity_type.manager'
       - '@logger.channel.mcp_server'
       - '@mcp_server.oauth_scope_validator'
@@ -142,6 +134,14 @@ services:
   # Manages resource template plugins that expose Drupal data as MCP resources.
   plugin.manager.mcp_server.resource_template:
     class: Drupal\mcp_server\Plugin\ResourceTemplateManager
+    parent: default_plugin_manager
+    arguments:
+      - '@service_container'
+
+  # Tool plugin manager.
+  # Manages tool plugins that expose Drupal functionality as MCP tools.
+  plugin.manager.mcp_server.tool:
+    class: Drupal\mcp_server\Plugin\ToolPluginManager
     parent: default_plugin_manager
     arguments:
       - '@service_container'

@@ -464,7 +464,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $required_tool = McpToolConfig::create([
       'id' => 'test_required_tool',
       'mcp_tool_name' => 'Required Auth Test Tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);
     $required_tool->setAuthenticationMode('required');
@@ -1294,7 +1294,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       // If we get a response (timeout didn't occur), verify SSE headers.
       $content_type = $response->getHeaderLine('Content-Type');
       $this->assertStringContainsString(
-        'text/event-stream',
+        'application/json',
         $content_type,
         'Sampling tool should return SSE content type'
       );

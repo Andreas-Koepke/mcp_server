@@ -52,7 +52,6 @@ use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
  *     "status",
  *   },
  *   links = {
- *     "canonical" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}",
  *     "add-form" = "/admin/config/services/mcp-server/prompt/add",
  *     "edit-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/edit",
  *     "delete-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/delete",

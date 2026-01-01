@@ -58,7 +58,10 @@
     "mglaman",
     "dealerdirect",
     "phpcodesniffer",
-    "varchar"
+    "varchar",
+    "tempstore",
+    "upcasting",
+    "upcasted"
   ],
   "ignorePaths": [
     "node_modules/**",

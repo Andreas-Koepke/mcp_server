@@ -64,7 +64,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $enabled_config = McpToolConfig::create([
       'id' => 'custom_enabled',
       'mcp_tool_name' => 'Custom Enabled Tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'description' => 'Custom description',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
@@ -75,7 +75,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $disabled_config = McpToolConfig::create([
       'id' => 'custom_disabled',
       'mcp_tool_name' => 'Custom Disabled Tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => FALSE,
     ]);
     $disabled_config->save();
@@ -91,7 +91,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $this->assertEquals('custom_enabled', $tool['id']);
     $this->assertEquals('Custom Enabled Tool', $tool['label']);
     $this->assertEquals('Custom description', $tool['description']);
-    $this->assertEquals('mcp_server_test:example', $tool['tool_id']);
+    $this->assertEquals('tool_api:mcp_server_test___example', $tool['tool_id']);
     $this->assertArrayHasKey('inputSchema', $tool);
 
     // Test getMcpTool() for enabled tool.
@@ -107,9 +107,9 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $this->assertTrue($this->mcpBridge->isToolEnabled('custom_enabled'));
     $this->assertFalse($this->mcpBridge->isToolEnabled('custom_disabled'));
 
-    // Test getToolApiId().
-    $tool_api_id = $this->mcpBridge->getToolApiId('custom_enabled');
-    $this->assertEquals('mcp_server_test:example', $tool_api_id);
+    // Test getToolId().
+    $tool_api_id = $this->mcpBridge->getToolId('custom_enabled');
+    $this->assertEquals('tool_api:mcp_server_test___example', $tool_api_id);
 
     // Test execution through MCP bridge.
     $result = $this->mcpBridge->executeMcpTool('custom_enabled', [
@@ -128,7 +128,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $config1 = McpToolConfig::create([
       'id' => 'no_override',
       'mcp_tool_name' => 'No Override Tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ]);
@@ -142,7 +142,7 @@ final class McpBridgeServiceTest extends KernelTestBase {
     $config2 = McpToolConfig::create([
       'id' => 'with_override',
       'mcp_tool_name' => 'Overridden Tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'description' => 'Overridden description',
       'status' => TRUE,
       'authentication_mode' => 'disabled',

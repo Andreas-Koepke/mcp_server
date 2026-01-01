@@ -21,10 +21,10 @@
   ],
   "require": {
     "php": "^8.3",
-    "drupal/tool": "^1@alpha",
+    "drupal/tool": "1.0.0-alpha9",
     "drupal/simple_oauth": "^6",
     "e0ipso/simple_oauth_21": "^1",
-    "mcp/sdk": "dev-main#7a58ab3f5ae03a085c37c7eb8b7678f197832b25"
+    "mcp/sdk": "^0.1.0"
   },
   "require-dev": {
     "drupal/coder": "^8",

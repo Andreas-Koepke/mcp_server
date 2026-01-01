@@ -7,7 +7,7 @@ namespace Drupal\mcp_server\Capability\Loader;
 use Drupal\mcp_server\McpBridgeService;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Mcp\Capability\Registry\Loader\LoaderInterface;
-use Mcp\Capability\Registry\ReferenceRegistryInterface;
+use Mcp\Capability\RegistryInterface;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
 use Psr\Log\LoggerInterface;
@@ -40,7 +40,7 @@ final class PromptConfigLoader implements LoaderInterface {
   /**
    * {@inheritdoc}
    */
-  public function load(ReferenceRegistryInterface $registry): void {
+  public function load(RegistryInterface $registry): void {
     $enabled_prompts = $this->mcpBridge->getEnabledPrompts();
 
     foreach ($enabled_prompts as $prompt_data) {
@@ -50,7 +50,6 @@ final class PromptConfigLoader implements LoaderInterface {
         foreach ($prompt_data['arguments'] ?? [] as $arg) {
           $arguments[] = new PromptArgument(
             name: $arg['machine_name'],
-            title: $arg['label'],
             description: $arg['description'] ?? NULL,
             required: $arg['required'] ?? FALSE,
           );

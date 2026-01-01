@@ -11,22 +11,25 @@ use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Exception\AuthenticationRequiredException;
 use Drupal\mcp_server\Exception\InsufficientScopeException;
+use Drupal\mcp_server\Plugin\ToolPluginInterface;
+use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Service\OAuthScopeValidator;
 use Mcp\Server\ClientGateway;
 
 /**
- * Bridge service integrating Tool API with MCP configurations.
+ * Bridge service integrating Tool plugins with MCP configurations.
  *
  * This service provides a unified interface for managing MCP tools and
- * prompts by combining Tool API discovery with configuration entity overrides.
+ * prompts by combining Tool plugin discovery with configuration entity
+ * overrides.
  */
 final class McpBridgeService {
 
   /**
    * Constructs an McpBridgeService.
    *
-   * @param \Drupal\mcp_server\ToolApiDiscovery $toolApiDiscovery
-   *   The Tool API discovery service.
+   * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
+   *   The Tool plugin manager.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
    * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
@@ -37,7 +40,7 @@ final class McpBridgeService {
    *   The current user service.
    */
   public function __construct(
-    private readonly ToolApiDiscovery $toolApiDiscovery,
+    private readonly ToolPluginManager $toolPluginManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerChannelInterface $logger,
     private readonly OAuthScopeValidator $scopeValidator,
@@ -55,7 +58,7 @@ final class McpBridgeService {
    *   - id: string - The MCP tool name
    *   - label: string - Human-readable label
    *   - description: string - Tool description
-   *   - tool_id: string - Original Tool API plugin ID
+   *   - tool_id: string - Full tool ID (plugin_id:tool_id)
    *   - inputSchema: array - JSON Schema for parameters
    *   - destructive: bool - Whether the tool is destructive
    */
@@ -75,7 +78,7 @@ final class McpBridgeService {
         }
 
         $tool_id = $config->getToolId();
-        $tool_definition = $this->toolApiDiscovery->getToolDefinition($tool_id);
+        $tool_definition = $this->toolPluginManager->getTool($tool_id);
 
         if ($tool_definition === NULL) {
           $this->logger->warning(
@@ -88,29 +91,9 @@ final class McpBridgeService {
           continue;
         }
 
-        // Apply configuration overrides.
-        // Use the entity ID as the MCP tool name since it's a machine name
-        // that conforms to MCP requirements (alphanumeric + underscore).
         $mcp_name = $config->id();
-        $tool_metadata = [
-          'id' => $mcp_name,
-          'label' => $config->label(),
-          'description' => $config->getDescription() ?? $tool_definition['description'],
-          'tool_id' => $tool_id,
-          'inputSchema' => $tool_definition['inputSchema'],
-          'destructive' => $tool_definition['destructive'],
-        ];
 
-        // Add authorization metadata if authentication is configured.
-        if ($config->requiresAuthentication()) {
-          $tool_metadata['authorization'] = [
-            'method' => 'oauth2',
-            'mode' => $config->getAuthenticationMode(),
-            'requiredScopes' => $config->getScopeNames(),
-          ];
-        }
-
-        $enabled_tools[$mcp_name] = $tool_metadata;
+        $enabled_tools[$mcp_name] = $this->buildToolMetadata($config, $tool_definition);
       }
 
       return $enabled_tools;
@@ -146,7 +129,7 @@ final class McpBridgeService {
       }
 
       $tool_id = $config->getToolId();
-      $tool_definition = $this->toolApiDiscovery->getToolDefinition($tool_id);
+      $tool_definition = $this->toolPluginManager->getTool($tool_id);
 
       if ($tool_definition === NULL) {
         $this->logger->warning(
@@ -159,26 +142,7 @@ final class McpBridgeService {
         return NULL;
       }
 
-      // Apply configuration overrides.
-      $tool_metadata = [
-        'id' => $mcpName,
-        'label' => $config->label(),
-        'description' => $config->getDescription() ?? $tool_definition['description'],
-        'tool_id' => $tool_id,
-        'inputSchema' => $tool_definition['inputSchema'],
-        'destructive' => $tool_definition['destructive'],
-      ];
-
-      // Add authorization metadata if authentication is configured.
-      if ($config->requiresAuthentication()) {
-        $tool_metadata['authorization'] = [
-          'method' => 'oauth2',
-          'mode' => $config->getAuthenticationMode(),
-          'requiredScopes' => $config->getScopeNames(),
-        ];
-      }
-
-      return $tool_metadata;
+      return $this->buildToolMetadata($config, $tool_definition);
     }
     catch (\Exception $e) {
       $this->logger->error(
@@ -253,6 +217,41 @@ final class McpBridgeService {
   }
 
   /**
+   * Builds tool metadata from config entity and tool definition.
+   *
+   * @param \Drupal\mcp_server\Entity\McpToolConfig $config
+   *   The tool configuration entity.
+   * @param array $tool_definition
+   *   The tool definition from the plugin.
+   *
+   * @return array
+   *   Tool metadata array with applied configuration overrides.
+   */
+  private function buildToolMetadata(McpToolConfig $config, array $tool_definition): array {
+    $tool_metadata = [
+      'id' => $config->id(),
+      'label' => $config->label(),
+      'description' => $config->getDescription() ?? $tool_definition['description'],
+      'tool_id' => $config->getToolId(),
+      'inputSchema' => $tool_definition['inputSchema'],
+      'destructive' => $tool_definition['destructive'] ?? FALSE,
+      'readOnly' => $tool_definition['readOnly'] ?? FALSE,
+      'idempotent' => $tool_definition['idempotent'] ?? FALSE,
+      'openWorld' => $tool_definition['openWorld'] ?? TRUE,
+    ];
+
+    if ($config->requiresAuthentication()) {
+      $tool_metadata['authorization'] = [
+        'method' => 'oauth2',
+        'mode' => $config->getAuthenticationMode(),
+        'requiredScopes' => $config->getScopeNames(),
+      ];
+    }
+
+    return $tool_metadata;
+  }
+
+  /**
    * Loads a tool configuration by its MCP name.
    *
    * @param string $mcpName
@@ -287,10 +286,10 @@ final class McpBridgeService {
   }
 
   /**
-   * Executes a Tool API tool by its ID.
+   * Executes a tool by its full ID.
    *
-   * @param string $toolId
-   *   The Tool API tool ID.
+   * @param string $fullToolId
+   *   The full tool ID (plugin_id:tool_id).
    * @param array $parameters
    *   Tool parameters keyed by input name.
    * @param \Mcp\Server\ClientGateway|null $gateway
@@ -303,41 +302,37 @@ final class McpBridgeService {
    *   If tool execution fails.
    */
   private function executeToolById(
-    string $toolId,
+    string $fullToolId,
     array $parameters,
     ?ClientGateway $gateway = NULL,
   ): mixed {
     try {
-      return $this->toolApiDiscovery->executeTool($toolId, $parameters, $gateway);
+      $parsed = $this->toolPluginManager->parseToolId($fullToolId);
+      if ($parsed === NULL) {
+        throw new \RuntimeException("Invalid tool ID format: $fullToolId");
+      }
+
+      $plugin = $this->toolPluginManager->createInstance($parsed['plugin_id']);
+      if (!$plugin instanceof ToolPluginInterface) {
+        throw new \RuntimeException("Plugin does not implement ToolPluginInterface: {$parsed['plugin_id']}");
+      }
+
+      return $plugin->executeTool($parsed['tool_id'], $parameters, $gateway);
     }
     catch (\Exception $e) {
       $this->logger->error(
         'Failed to execute tool @tool_id: @message',
         [
-          '@tool_id' => $toolId,
+          '@tool_id' => $fullToolId,
           '@message' => $e->getMessage(),
         ]
       );
       throw new \RuntimeException(
-        "Failed to execute tool '$toolId': {$e->getMessage()}",
+        "Failed to execute tool '$fullToolId': {$e->getMessage()}",
         0,
         $e
       );
     }
-  }
-
-  /**
-   * Gets all available Tool API tools for configuration.
-   *
-   * This returns all tools discovered by the Tool API, regardless of whether
-   * they have MCP configuration entities. Useful for admin UI to show
-   * available tools that can be configured.
-   *
-   * @return array<string, array>
-   *   Array of all available Tool API tools keyed by tool ID.
-   */
-  public function getAvailableToolApiTools(): array {
-    return $this->toolApiDiscovery->getAvailableTools();
   }
 
   /**
@@ -354,15 +349,15 @@ final class McpBridgeService {
   }
 
   /**
-   * Gets the Tool API tool ID for an MCP tool name.
+   * Gets the full tool ID for an MCP tool name.
    *
    * @param string $mcpName
    *   The MCP tool name.
    *
    * @return string|null
-   *   The Tool API tool ID, or NULL if not found.
+   *   The full tool ID (plugin_id:tool_id), or NULL if not found.
    */
-  public function getToolApiId(string $mcpName): ?string {
+  public function getToolId(string $mcpName): ?string {
     $tool = $this->getMcpTool($mcpName);
     return $tool['tool_id'] ?? NULL;
   }

@@ -51,7 +51,6 @@ use Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface;
  *     "scopes",
  *   },
  *   links = {
- *     "canonical" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}",
  *     "add-form" = "/admin/config/services/mcp-server/tool/add",
  *     "edit-form" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}/edit",
  *     "delete-form" = "/admin/config/services/mcp-server/tool/{mcp_tool_config}/delete",

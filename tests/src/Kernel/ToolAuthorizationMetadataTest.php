@@ -68,7 +68,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'required_tool',
       'mcp_tool_name' => 'required_tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -98,7 +98,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     McpToolConfig::create([
       'id' => 'disabled_tool',
       'mcp_tool_name' => 'disabled_tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ])->save();
@@ -122,7 +122,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'no_scopes_tool',
       'mcp_tool_name' => 'no_scopes_tool',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -155,7 +155,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $config1 = McpToolConfig::create([
       'id' => 'tool1',
       'mcp_tool_name' => 'tool1',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -165,7 +165,7 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     McpToolConfig::create([
       'id' => 'tool2',
       'mcp_tool_name' => 'tool2',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ])->save();

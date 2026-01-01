@@ -9,7 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\mcp_server\Entity\McpToolConfig;
-use Drupal\mcp_server\ToolApiDiscovery;
+use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\simple_oauth\Entity\Oauth2ScopeEntityInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -22,7 +22,7 @@ final class McpToolConfigForm extends EntityForm {
    * Constructs an McpToolConfigForm.
    */
   public function __construct(
-    private readonly ToolApiDiscovery $toolApiDiscovery,
+    private readonly ToolPluginManager $toolPluginManager,
     EntityTypeManagerInterface $entityTypeManager,
     LoggerChannelFactoryInterface $loggerFactory,
   ) {
@@ -35,7 +35,7 @@ final class McpToolConfigForm extends EntityForm {
    */
   public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get('mcp_server.tool_api_discovery'),
+      $container->get('plugin.manager.mcp_server.tool'),
       $container->get('entity_type.manager'),
       $container->get('logger.factory'),
     );
@@ -73,10 +73,10 @@ final class McpToolConfigForm extends EntityForm {
     // Tool ID autocomplete.
     $form['tool_id'] = [
       '#type' => 'textfield',
-      '#title' => $this->t('Tool API Tool ID'),
+      '#title' => $this->t('Tool Plugin ID'),
       '#default_value' => $entity->get('tool_id'),
       '#required' => TRUE,
-      '#description' => $this->t('The ID of the Tool API tool to expose (e.g., module_name:tool_name)'),
+      '#description' => $this->t('The ID of the tool to expose (e.g., plugin_id:tool_name)'),
       '#autocomplete_route_name' => 'mcp_server.tool_autocomplete',
     ];
 
@@ -129,7 +129,7 @@ final class McpToolConfigForm extends EntityForm {
 
     // Tool schema preview (if editing existing).
     if (!$entity->isNew() && $entity->get('tool_id')) {
-      $toolDef = $this->toolApiDiscovery->getToolDefinition($entity->get('tool_id'));
+      $toolDef = $this->toolPluginManager->getTool($entity->get('tool_id'));
       if ($toolDef) {
         $form['schema_preview'] = [
           '#type' => 'details',
@@ -153,9 +153,9 @@ final class McpToolConfigForm extends EntityForm {
 
     $toolId = $form_state->getValue('tool_id');
     if ($toolId) {
-      $toolDef = $this->toolApiDiscovery->getToolDefinition($toolId);
+      $toolDef = $this->toolPluginManager->getTool($toolId);
       if (!$toolDef) {
-        $form_state->setErrorByName('tool_id', $this->t('Tool ID "@tool" not found in Tool API.', [
+        $form_state->setErrorByName('tool_id', $this->t('Tool ID "@tool" not found.', [
           '@tool' => $toolId,
         ]));
       }

@@ -74,7 +74,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'disabled_auth',
       'mcp_tool_name' => 'Disabled Test',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'disabled',
     ]);
@@ -103,7 +103,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'required_auth',
       'mcp_tool_name' => 'Required Test',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -129,7 +129,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'empty_scopes',
       'mcp_tool_name' => 'Empty Scopes Test',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -172,7 +172,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'with_scopes',
       'mcp_tool_name' => 'Scopes Test',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
       'authentication_mode' => 'required',
     ]);
@@ -190,7 +190,7 @@ final class OAuthScopeIntegrationTest extends KernelTestBase {
     $config = McpToolConfig::create([
       'id' => 'mode_test',
       'mcp_tool_name' => 'Mode Test',
-      'tool_id' => 'mcp_server_test:example',
+      'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);
 

@@ -5,7 +5,7 @@ dependencies:
     - mcp_server_test
 id: sampling_test
 mcp_tool_name: 'Sampling Test'
-tool_id: 'mcp_server_test:sampling'
+tool_id: 'tool_api:mcp_server_test___sampling'
 description: 'A test tool that requests LLM sampling from the client'
 authentication_mode: disabled
 scopes: {}
