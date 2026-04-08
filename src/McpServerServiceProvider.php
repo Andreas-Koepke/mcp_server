@@ -6,6 +6,7 @@ namespace Drupal\mcp_server;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderBase;
+use Drupal\mcp_server\CompilerPass\McpCorsConfigPass;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -21,6 +22,10 @@ final class McpServerServiceProvider extends ServiceProviderBase {
   /**
    * {@inheritdoc}
    */
+  public function register(ContainerBuilder $container): void {
+    $container->addCompilerPass(new McpCorsConfigPass());
+  }
+
   public function alter(ContainerBuilder $container): void {
     if (!$container->hasDefinition('mcp_server.server.builder')) {
       return;
