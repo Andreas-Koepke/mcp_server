@@ -1,4 +1,4 @@
-# MCP Server Module - Agent Guidelines
+# AGENTS.md
 
 **CRITICAL**: this module is still in active development and has not been released yet. Do not add any backwards compatibility layers, or migrations, in any of your solutions.
 

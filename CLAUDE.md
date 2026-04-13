@@ -1,1 +1,3 @@
-Use [AGENTS.md](AGENTS.md) instead.
+# CLAUDE.md
+
+Use [@AGENTS.md](AGENTS.md) instead.
