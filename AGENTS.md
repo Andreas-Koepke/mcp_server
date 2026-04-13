@@ -26,6 +26,36 @@
 
 **CRITICAL**: NEVER use `eval()` or have the code generate strings with code during runtime in order to integrate with `mcp/sdk` or for any other purpose.
 
+## Architecture Reference
+
+This module bridges `mcp/sdk ^0.1.0` with Drupal's plugin system, config entities, and
+OAuth2 authentication. Detailed documentation lives in `references/` — load only the
+branch you need.
+
+**When** working with how the MCP server is built, how requests are handled (HTTP at
+`/_mcp` or STDIO via Drush), how tool calls bypass SDK dispatch, how sessions are
+persisted, or how the SDK's classes are used, **then** read
+[references/sdk/index.md](references/sdk/index.md).
+
+**When** working with the tool system — tool plugin discovery (`#[Tool]` attribute),
+the `ToolPluginInterface` contract, how `drupal/tool` module tools are bridged into MCP
+via the `ToolApi` plugin, or how `McpToolConfig` entities map MCP tool names to Tool API
+tools, **then** read [references/tools/index.md](references/tools/index.md).
+
+**When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
+message templates (text/image/audio/resource), or completion provider plugins that supply
+autocomplete values, **then** read
+[references/prompts/index.md](references/prompts/index.md).
+
+**When** working with resources — `ResourceTemplateInterface` plugins, URI template
+matching, or resource plugin configuration, **then** read
+[references/resources/index.md](references/resources/index.md).
+
+**When** working with authentication — per-tool OAuth2 modes (`required`/`optional`/
+`disabled`), scope validation, how auth failures become HTTP 401/403, or RFC 9728
+metadata discovery, **then** read
+[references/auth/index.md](references/auth/index.md).
+
 ## Testing Philosophy
 
 ### Core Principle
