@@ -21,17 +21,17 @@
   ],
   "require": {
     "php": "^8.3",
-    "drupal/tool": "1.0.0-alpha9",
-    "drupal/simple_oauth": "^6",
-    "e0ipso/simple_oauth_21": "^1",
     "mcp/sdk": "^0.1.0"
   },
   "require-dev": {
     "drupal/coder": "^8",
-    "phpstan/phpstan": "^2.1",
+    "drupal/simple_oauth": "^6",
+    "drupal/tool": "1.0.0-alpha9",
+    "e0ipso/simple_oauth_21": "^1",
     "mglaman/phpstan-drupal": "^2.0",
-    "phpstan/phpstan-deprecation-rules": "^2.0",
-    "phpstan/extension-installer": "^1.4"
+    "phpstan/extension-installer": "^1.4",
+    "phpstan/phpstan": "^2.1",
+    "phpstan/phpstan-deprecation-rules": "^2.0"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,

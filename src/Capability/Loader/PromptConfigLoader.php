@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability\Loader;
 
-use Drupal\mcp_server\McpBridgeService;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Mcp\Capability\Registry\Loader\LoaderInterface;
 use Mcp\Capability\RegistryInterface;
@@ -15,24 +16,24 @@ use Psr\Log\LoggerInterface;
 /**
  * Custom loader for registering prompts from Drupal configuration.
  *
- * This loader bypasses the SDK's reflection-based argument discovery and
- * creates Prompt objects directly from configuration, properly exposing
- * argument descriptions and metadata.
+ * This loader bypasses the SDK's reflection-based argument discovery
+ * and creates Prompt objects directly from configuration, properly
+ * exposing argument descriptions and metadata.
  */
 final class PromptConfigLoader implements LoaderInterface {
 
   /**
    * Constructs a PromptConfigLoader.
    *
-   * @param \Drupal\mcp_server\McpBridgeService $mcpBridge
-   *   The MCP bridge service.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
    */
   public function __construct(
-    private readonly McpBridgeService $mcpBridge,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly LoggerInterface $logger,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
   ) {}
@@ -41,56 +42,17 @@ final class PromptConfigLoader implements LoaderInterface {
    * {@inheritdoc}
    */
   public function load(RegistryInterface $registry): void {
-    $enabled_prompts = $this->mcpBridge->getEnabledPrompts();
+    $configs = $this->loadEnabledPromptConfigs();
 
-    foreach ($enabled_prompts as $prompt_data) {
+    foreach ($configs as $config) {
       try {
-        // Create PromptArgument objects from configuration.
-        $arguments = [];
-        foreach ($prompt_data['arguments'] ?? [] as $arg) {
-          $arguments[] = new PromptArgument(
-            name: $arg['machine_name'],
-            description: $arg['description'] ?? NULL,
-            required: $arg['required'] ?? FALSE,
-          );
-        }
-
-        // Create Prompt object with all metadata from configuration.
-        $prompt = new Prompt(
-          name: $prompt_data['name'],
-          description: $prompt_data['description'] ?? NULL,
-          arguments: $arguments,
-          icons: NULL,
-          meta: $prompt_data['title'] ? ['title' => $prompt_data['title']] : NULL,
-        );
-
-        // Handler that returns messages from configuration.
-        $handler = fn(array $args = []) => $prompt_data['messages'] ?? [];
-
-        // Build completion providers array.
-        $completion_providers = $this->buildCompletionProviders($prompt_data);
-
-        // Register prompt with the registry.
-        $registry->registerPrompt($prompt, $handler, $completion_providers, TRUE);
-
-        $this->logger->debug(
-          "Registered prompt {$prompt_data['name']} from configuration"
-        );
-        if (!empty($completion_providers)) {
-          $this->logger->debug(
-            'Registered @count completion providers for prompt "@prompt"',
-            [
-              '@count' => count($completion_providers),
-              '@prompt' => $prompt_data['name'],
-            ]
-          );
-        }
+        $this->registerPrompt($registry, $config);
       }
       catch (\Throwable $e) {
         $this->logger->error(
           'Failed to register prompt @name: @message',
           [
-            '@name' => $prompt_data['name'],
+            '@name' => $config->id(),
             '@message' => $e->getMessage(),
           ]
         );
@@ -99,56 +61,144 @@ final class PromptConfigLoader implements LoaderInterface {
   }
 
   /**
+   * Loads all enabled prompt configuration entities.
+   *
+   * @return \Drupal\mcp_server\Entity\McpPromptConfig[]
+   *   Array of enabled prompt config entities.
+   */
+  private function loadEnabledPromptConfigs(): array {
+    try {
+      $storage = $this->entityTypeManager
+        ->getStorage('mcp_prompt_config');
+      $entities = $storage->loadByProperties(['status' => TRUE]);
+
+      return array_filter(
+        $entities,
+        static fn($entity) => $entity instanceof McpPromptConfig,
+      );
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to load prompt configs: @message',
+        ['@message' => $e->getMessage()]
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Registers a single prompt config entity with the registry.
+   */
+  private function registerPrompt(
+    RegistryInterface $registry,
+    McpPromptConfig $config,
+  ): void {
+    $prompt_name = (string) $config->id();
+    $raw_arguments = $config->getArguments();
+
+    $arguments = array_map(
+      static fn(array $arg) => new PromptArgument(
+        name: $arg['machine_name'],
+        description: $arg['description'] ?? NULL,
+        required: $arg['required'] ?? FALSE,
+      ),
+      $raw_arguments,
+    );
+
+    $title = $config->getTitle();
+    $prompt = new Prompt(
+      name: $prompt_name,
+      description: $config->getDescription(),
+      arguments: $arguments,
+      icons: NULL,
+      meta: $title ? ['title' => $title] : NULL,
+    );
+
+    $messages = $config->getMessages();
+    $handler = static fn(array $args = []) => $messages;
+
+    $completion_providers = $this->buildCompletionProviders(
+      $raw_arguments
+    );
+
+    $registry->registerPrompt(
+      $prompt,
+      $handler,
+      $completion_providers,
+      TRUE,
+    );
+
+    $this->logger->debug(
+      "Registered prompt {$prompt_name} from configuration"
+    );
+  }
+
+  /**
    * Builds completion providers for prompt arguments.
    *
-   * @param array $prompt_data
-   *   The prompt configuration data.
+   * @param array $arguments
+   *   The raw argument definitions from config.
    *
    * @return array
-   *   Array mapping argument names to completion provider instances.
+   *   Array mapping argument names to completion provider
+   *   instances.
    */
-  private function buildCompletionProviders(array $prompt_data): array {
+  private function buildCompletionProviders(array $arguments): array {
     $completion_providers = [];
 
-    foreach ($prompt_data['arguments'] ?? [] as $arg) {
-      if (!empty($arg['completion_providers'])) {
-        $providers_for_arg = [];
-
-        foreach ($arg['completion_providers'] as $provider_config) {
-          try {
-            $plugin = $this->completionProviderManager->createInstance(
-              $provider_config['plugin_id'],
-              $provider_config['configuration'] ?? []
-            );
-
-            // Wrap in adapter.
-            $providers_for_arg[] = new PluginProviderAdapter(
-              $plugin,
-              $provider_config['configuration'] ?? []
-            );
-
-          }
-          catch (\Throwable $e) {
-            $this->logger->warning(
-              'Failed to instantiate completion provider "@plugin_id" for argument "@arg": @message',
-              [
-                '@plugin_id' => $provider_config['plugin_id'],
-                '@arg' => $arg['machine_name'],
-                '@message' => $e->getMessage(),
-              ]
-            );
-          }
-        }
-
-        if (!empty($providers_for_arg)) {
-          $completion_providers[$arg['machine_name']] = count($providers_for_arg) === 1
-            ? $providers_for_arg[0]
-            : new ChainedCompletionProvider($providers_for_arg);
-        }
+    foreach ($arguments as $arg) {
+      if (empty($arg['completion_providers'])) {
+        continue;
       }
+
+      $providers_for_arg = array_filter(array_map(
+        fn(array $provider_config) => $this
+          ->createProviderAdapter($provider_config, $arg['machine_name']),
+        $arg['completion_providers'],
+      ));
+
+      if (empty($providers_for_arg)) {
+        continue;
+      }
+
+      $completion_providers[$arg['machine_name']] =
+        count($providers_for_arg) === 1
+          ? reset($providers_for_arg)
+          : new ChainedCompletionProvider($providers_for_arg);
     }
 
     return $completion_providers;
+  }
+
+  /**
+   * Creates a single provider adapter, returning NULL on failure.
+   */
+  private function createProviderAdapter(
+    array $provider_config,
+    string $arg_name,
+  ): ?PluginProviderAdapter {
+    try {
+      $plugin = $this->completionProviderManager->createInstance(
+        $provider_config['plugin_id'],
+        $provider_config['configuration'] ?? [],
+      );
+
+      return new PluginProviderAdapter(
+        $plugin,
+        $provider_config['configuration'] ?? [],
+      );
+    }
+    catch (\Throwable $e) {
+      $this->logger->warning(
+        'Failed to instantiate completion provider "@plugin_id" for argument "@arg": @message',
+        [
+          '@plugin_id' => $provider_config['plugin_id'],
+          '@arg' => $arg_name,
+          '@message' => $e->getMessage(),
+        ]
+      );
+      return NULL;
+    }
   }
 
 }

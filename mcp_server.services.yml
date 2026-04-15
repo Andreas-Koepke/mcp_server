@@ -27,13 +27,14 @@ services:
     class: Drupal\mcp_server\McpServerFactory
     arguments:
       - '@config.factory'
-      - '@mcp_server.bridge'
       - '@logger.channel.mcp_server'
       - '@event_dispatcher'
       - '@mcp_server.database_session_store'
-      - '@plugin.manager.prompt_argument_completion_provider'
-      - '@mcp_server.resource_bridge'
       - '@plugin.manager.mcp_server.tool'
+      - '@plugin.manager.mcp_server.resource_template'
+      - '@plugin.manager.prompt_argument_completion_provider'
+      - '@plugin.manager.mcp_server.notification'
+      - '@entity_type.manager'
       - '@event_dispatcher'
       - '@current_user'
       - '@request_stack'
@@ -55,28 +56,6 @@ services:
   # Used for creating PSR-7 compliant HTTP messages in the HTTP transport.
   mcp_server.psr17_factory:
     class: Http\Discovery\Psr17Factory
-
-  # MCP Bridge service.
-  # Integrates Tool plugin system with MCP tool and prompt configurations.
-  mcp_server.bridge:
-    class: Drupal\mcp_server\McpBridgeService
-    arguments:
-      - '@plugin.manager.mcp_server.tool'
-      - '@entity_type.manager'
-      - '@logger.channel.mcp_server'
-      - '@mcp_server.oauth_scope_validator'
-      - '@current_user'
-
-  # MCP Resource Bridge service.
-  # Integrates resource template plugins with MCP resource configurations.
-  mcp_server.resource_bridge:
-    class: Drupal\mcp_server\McpResourceBridgeService
-    arguments:
-      - '@plugin.manager.mcp_server.resource_template'
-      - '@config.factory'
-      - '@logger.channel.mcp_server'
-      - '@current_user'
-      - '@cache.default'
 
   # Drush command for STDIO transport.
   mcp_server.commands:

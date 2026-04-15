@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace Drupal\mcp_server;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
+use Drupal\mcp_server\Plugin\NotificationProviderManager;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
+use Drupal\mcp_server\Plugin\ResourceTemplateManager;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Mcp\Server;
+use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -20,9 +24,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDi
 /**
  * Factory for building configured MCP Server instances.
  *
- * This factory creates fully configured MCP Server instances with custom
- * request handler that intercepts tool calls. Tools are registered for
- * discovery only; execution is handled by CustomCallToolHandler.
+ * This factory creates fully configured MCP Server instances
+ * with custom request handler that intercepts tool calls.
+ * Tools are registered for discovery only; execution is handled
+ * by CustomCallToolHandler.
  */
 final class McpServerFactory {
 
@@ -31,20 +36,22 @@ final class McpServerFactory {
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory.
-   * @param \Drupal\mcp_server\McpBridgeService $mcpBridge
-   *   The MCP bridge service.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
    * @param \Psr\EventDispatcher\EventDispatcherInterface $eventDispatcher
    *   The event dispatcher (PSR-14, for the SDK builder).
    * @param \Mcp\Server\Session\SessionStoreInterface $sessionStore
    *   The session store.
-   * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
-   *   The completion provider plugin manager.
-   * @param \Drupal\mcp_server\McpResourceBridgeService $resourceBridge
-   *   The MCP resource bridge service.
    * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
    *   The tool plugin manager.
+   * @param \Drupal\mcp_server\Plugin\ResourceTemplateManager $resourceTemplateManager
+   *   The resource template plugin manager.
+   * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
+   *   The completion provider plugin manager.
+   * @param \Drupal\mcp_server\Plugin\NotificationProviderManager $notificationManager
+   *   The notification provider plugin manager.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    * @param \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $symfonyDispatcher
    *   The Symfony event dispatcher.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
@@ -54,13 +61,14 @@ final class McpServerFactory {
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
-    private readonly McpBridgeService $mcpBridge,
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly SessionStoreInterface $sessionStore,
-    private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
-    private readonly McpResourceBridgeService $resourceBridge,
     private readonly ToolPluginManager $toolPluginManager,
+    private readonly ResourceTemplateManager $resourceTemplateManager,
+    private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
+    private readonly NotificationProviderManager $notificationManager,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly SymfonyEventDispatcherInterface $symfonyDispatcher,
     private readonly AccountProxyInterface $currentUser,
     private readonly RequestStack $requestStack,
@@ -73,21 +81,12 @@ final class McpServerFactory {
    *   The configured MCP server.
    */
   public function create(): Server {
-    // Read configuration.
     $config = $this->configFactory->get('mcp_server.settings');
     $server_name = $config->get('server_name') ?: 'Drupal MCP Server';
     $server_version = $config->get('server_version') ?: '1.0.0';
-    $pagination_limit = $config->get('pagination_limit') ?: 50;
-
-    // Validate pagination limit.
-    $pagination_limit = (int) $pagination_limit;
-    if ($pagination_limit < 1 || $pagination_limit > 1000) {
-      $this->logger->warning(
-        'Invalid pagination_limit (@limit). Using default: 50',
-        ['@limit' => $pagination_limit]
-      );
-      $pagination_limit = 50;
-    }
+    $pagination_limit = $this->normalizePaginationLimit(
+      $config->get('pagination_limit')
+    );
 
     $builder = Server::builder()
       ->setServerInfo($server_name, $server_version)
@@ -96,7 +95,6 @@ final class McpServerFactory {
       ->setEventDispatcher($this->eventDispatcher)
       ->setSession($this->sessionStore);
 
-    // Register custom handler to intercept tool calls.
     $custom_handler = new CustomCallToolHandler(
       $this->toolPluginManager,
       $this->symfonyDispatcher,
@@ -106,46 +104,9 @@ final class McpServerFactory {
     );
     $builder->addRequestHandler($custom_handler);
 
-    // Register tools with dummy handlers for metadata discovery only.
-    $enabled_tools = $this->mcpBridge->getEnabledTools();
-    foreach ($enabled_tools as $tool_data) {
-      $builder->addTool(
-        handler: fn() => NULL,
-        name: $tool_data['id'],
-        description: $tool_data['description'],
-        inputSchema: $tool_data['inputSchema'],
-      );
-    }
-
-    // Register prompts using custom loader that bypasses reflection.
-    // This ensures argument descriptions from configuration are properly
-    // exposed.
-    $promptLoader = new PromptConfigLoader(
-      $this->mcpBridge,
-      $this->logger,
-      $this->completionProviderManager
-    );
-    $builder->addLoaders($promptLoader);
-
-    // Register resource templates from enabled resource configurations.
-    try {
-      $enabled_resources = $this->resourceBridge->getEnabledResources();
-      foreach ($enabled_resources as $resource_data) {
-        $builder->addResourceTemplate(
-          handler: fn(string $uri) => $this->resourceBridge->getResourceContent($uri),
-          uriTemplate: $resource_data['uri'],
-          name: $resource_data['name'],
-          description: $resource_data['description'] ?? '',
-          mimeType: $resource_data['mimeType'] ?? 'application/json',
-        );
-      }
-    }
-    catch (\Exception $e) {
-      $this->logger->error(
-        'Failed to register MCP resource templates: @message',
-        ['@message' => $e->getMessage()]
-      );
-    }
+    $this->registerTools($builder);
+    $this->registerPrompts($builder);
+    $this->registerResources($builder);
 
     try {
       return $builder->build();
@@ -160,6 +121,118 @@ final class McpServerFactory {
       );
       throw $e;
     }
+  }
+
+  /**
+   * Registers tools from ToolPluginManager registrations.
+   *
+   * Tools use noop handlers because CustomCallToolHandler
+   * intercepts all CallToolRequest before SDK dispatch.
+   */
+  private function registerTools(Builder $builder): void {
+    foreach ($this->toolPluginManager->getRegistrations() as $registration) {
+      $builder->addTool(
+        handler: static fn() => NULL,
+        name: $registration->mcpName,
+        description: $registration->description,
+        inputSchema: $registration->inputSchema,
+      );
+    }
+  }
+
+  /**
+   * Registers prompts via the custom config loader.
+   */
+  private function registerPrompts(Builder $builder): void {
+    $prompt_loader = new PromptConfigLoader(
+      $this->entityTypeManager,
+      $this->logger,
+      $this->completionProviderManager,
+    );
+    $builder->addLoaders($prompt_loader);
+  }
+
+  /**
+   * Registers enabled resource template plugins.
+   */
+  private function registerResources(Builder $builder): void {
+    try {
+      $config = $this->configFactory
+        ->get('mcp_server.resource_plugins');
+      $plugins = $config->get('plugins') ?? [];
+
+      $enabled_plugins = array_filter(
+        $plugins,
+        static fn(array $cfg) => !empty($cfg['enabled']),
+      );
+
+      foreach ($enabled_plugins as $plugin_config) {
+        $this->registerPluginResources(
+          $builder,
+          $plugin_config['id'],
+          $plugin_config['configuration'] ?? [],
+        );
+      }
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to register MCP resource templates: @message',
+        ['@message' => $e->getMessage()]
+      );
+    }
+  }
+
+  /**
+   * Registers resources from a single resource template plugin.
+   */
+  private function registerPluginResources(
+    Builder $builder,
+    string $plugin_id,
+    array $configuration,
+  ): void {
+    try {
+      $plugin = $this->resourceTemplateManager->createInstance(
+        $plugin_id,
+        $configuration,
+      );
+
+      foreach ($plugin->getResources() as $resource_data) {
+        $builder->addResourceTemplate(
+          handler: fn(string $uri) => $plugin
+            ->getResourceContent($uri),
+          uriTemplate: $resource_data['uri'],
+          name: $resource_data['name'],
+          description: $resource_data['description'] ?? '',
+          mimeType: $resource_data['mimeType'] ?? 'application/json',
+        );
+      }
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to load resource plugin @plugin_id: @message',
+        [
+          '@plugin_id' => $plugin_id,
+          '@message' => $e->getMessage(),
+        ]
+      );
+    }
+  }
+
+  /**
+   * Normalizes the pagination limit to a sane value.
+   */
+  private function normalizePaginationLimit(mixed $value): int {
+    $limit = (int) ($value ?: 50);
+
+    if ($limit < 1 || $limit > 1000) {
+      $this->logger->warning(
+        'Invalid pagination_limit (@limit). Using default: 50',
+        ['@limit' => $limit]
+      );
+      return 50;
+    }
+
+    return $limit;
   }
 
 }
