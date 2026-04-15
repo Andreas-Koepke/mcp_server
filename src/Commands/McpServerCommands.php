@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Commands;
 
-use Drupal\mcp_server\Exception\AuthenticationRequiredException;
-use Drupal\mcp_server\Exception\InsufficientScopeException;
+use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drush\Attributes as CLI;
 use Drush\Commands\DrushCommands;
 use Mcp\Server;
@@ -58,44 +57,21 @@ final class McpServerCommands extends DrushCommands {
 
       $this->logger()->info('MCP server stopped.');
     }
-    catch (AuthenticationRequiredException $e) {
-      // Authentication required for tool execution (STDIO transport).
-      // Error code -32001: Authentication required (PRD 1).
-      $this->logger()->info('Authentication required for tool @tool', [
-        '@tool' => $e->getToolName(),
-      ]);
-
-      // Send JSON-RPC error response to STDIO.
-      $error_response = json_encode([
-        'jsonrpc' => '2.0',
-        'error' => [
-          'code' => -32001,
-          'message' => 'Authentication required',
-          'data' => [
-            'tool' => $e->getToolName(),
-            'authentication_mode' => $e->getAuthenticationMode(),
-          ],
+    catch (McpAuthorizationDeniedException $e) {
+      $error_code = $e->httpStatus === 401 ? -32001 : -32003;
+      $this->logger()->info(
+        'Authorization denied (HTTP @status): @reason',
+        [
+          '@status' => $e->httpStatus,
+          '@reason' => $e->getMessage(),
         ],
-        'id' => NULL,
-      ]);
+      );
 
-      fwrite(STDOUT, $error_response . "\n");
-      throw $e;
-    }
-    catch (InsufficientScopeException $e) {
-      // Insufficient OAuth scopes for tool execution (STDIO transport).
-      // Error code -32003: Insufficient scope (PRD 2).
-      $this->logger()->info('Insufficient scopes for tool @tool', [
-        '@tool' => $e->getErrorData()['tool'] ?? '',
-      ]);
-
-      // Send JSON-RPC error response to STDIO.
       $error_response = json_encode([
         'jsonrpc' => '2.0',
         'error' => [
-          'code' => -32003,
-          'message' => 'Insufficient OAuth scopes',
-          'data' => $e->getErrorData(),
+          'code' => $error_code,
+          'message' => $e->getMessage(),
         ],
         'id' => NULL,
       ]);
