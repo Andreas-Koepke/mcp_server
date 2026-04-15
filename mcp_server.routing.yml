@@ -9,11 +9,7 @@ mcp_server.handle:
     _permission: 'access content'
   methods: [GET, POST]
   options:
-    # Allow both cookie and OAuth2 authentication.
-    # OAuth authentication failures will be handled gracefully by the
-    # authentication system, allowing protocol-level requests like 'initialize'
-    # to proceed as anonymous.
-    _auth: ['cookie', 'oauth2']
+    _auth: ['cookie']
     no_cache: TRUE
 
 entity.mcp_tool_config.collection:
