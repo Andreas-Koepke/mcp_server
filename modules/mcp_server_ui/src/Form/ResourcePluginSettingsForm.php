@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Form;
+namespace Drupal\mcp_server_ui\Form;
 
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -17,9 +17,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Provides a unified form for configuring resource template plugins.
  *
- * This form displays all available resource template plugins with checkboxes
- * to enable them and allows each plugin to provide its own configuration
- * form elements.
+ * This form displays all available resource template plugins with
+ * checkboxes to enable them and allows each plugin to provide its own
+ * configuration form elements.
  */
 final class ResourcePluginSettingsForm extends ConfigFormBase {
 

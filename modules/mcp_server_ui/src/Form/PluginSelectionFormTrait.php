@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Form;
+namespace Drupal\mcp_server_ui\Form;
 
 use Drupal\Component\Plugin\ConfigurableInterface;
 use Drupal\Component\Utility\NestedArray;
@@ -69,9 +69,9 @@ trait PluginSelectionFormTrait {
   /**
    * Injects a plugin selector with AJAX-enabled configuration forms.
    *
-   * This method adds a checkbox-based plugin selector to the provided form
-   * element. When plugins are selected, their configuration forms are
-   * dynamically displayed via AJAX.
+   * This method adds a checkbox-based plugin selector to the provided
+   * form element. When plugins are selected, their configuration forms
+   * are dynamically displayed via AJAX.
    *
    * @param array $element
    *   The form element to inject the plugin selector into.
@@ -88,7 +88,7 @@ trait PluginSelectionFormTrait {
    * @param int $argument_index
    *   The argument index, used for generating unique wrapper IDs.
    * @param bool $multiple_cardinality
-   *   TRUE to allow multiple plugin selection (default), FALSE for single.
+   *   TRUE to allow multiple plugin selection, FALSE for single.
    */
   protected function injectPluginSelector(
     array &$element,
@@ -110,8 +110,8 @@ trait PluginSelectionFormTrait {
     );
 
     // Determine which plugins are currently selected.
-    // During AJAX/form submission, use form state values (even if empty).
-    // Only fall back to existing settings on initial form load.
+    // During AJAX/form submission, use form state values (even if
+    // empty). Only fall back to existing settings on initial form load.
     $triggering_element = $form_state->getTriggeringElement();
     $is_ajax_or_submitted = $triggering_element || $form_state->isSubmitted();
 
@@ -230,8 +230,8 @@ trait PluginSelectionFormTrait {
   /**
    * Validates plugin configuration forms.
    *
-   * This method should be called from the form's validation handler for each
-   * argument that uses plugin selection.
+   * This method should be called from the form's validation handler
+   * for each argument that uses plugin selection.
    *
    * @param array $form
    *   The complete form array.
@@ -294,9 +294,9 @@ trait PluginSelectionFormTrait {
   /**
    * Processes plugin configuration on form submission.
    *
-   * This method should be called from the form's submission handler for each
-   * argument that uses plugin selection. It returns an array of plugin
-   * configurations ready to be saved.
+   * This method should be called from the form's submission handler
+   * for each argument that uses plugin selection. It returns an array
+   * of plugin configurations ready to be saved.
    *
    * @param array $form
    *   The complete form array.
@@ -346,7 +346,8 @@ trait PluginSelectionFormTrait {
       $element = NestedArray::getValue($form, $element_parents);
 
       if (!$element) {
-        // Plugin has no configuration form, store with empty configuration.
+        // Plugin has no configuration form, store with empty
+        // configuration.
         $configurations[] = [
           'plugin_id' => $plugin_id,
           'configuration' => [],
@@ -354,7 +355,8 @@ trait PluginSelectionFormTrait {
         continue;
       }
 
-      // Get plugin values from form state for this specific plugin's form.
+      // Get plugin values from form state for this specific
+      // plugin's form.
       $plugin_values = $form_state->getValue([
         'arguments',
         $argument_index,
@@ -395,8 +397,8 @@ trait PluginSelectionFormTrait {
   /**
    * Gets selected plugin IDs from form state.
    *
-   * This handles both AJAX requests (from triggering element) and regular
-   * form submissions (from form values).
+   * This handles both AJAX requests (from triggering element) and
+   * regular form submissions (from form values).
    *
    * @param \Drupal\Core\Form\FormStateInterface $form_state
    *   The current form state.
@@ -416,8 +418,9 @@ trait PluginSelectionFormTrait {
     $triggering_element = $form_state->getTriggeringElement();
 
     // Check if this is an AJAX request from the plugin selector.
-    // For checkboxes, the parents include the checkbox value, so we check
-    // if the field_name is in the parents path (not just the last element).
+    // For checkboxes, the parents include the checkbox value, so we
+    // check if the field_name is in the parents path (not just the
+    // last element).
     if ($triggering_element && isset($triggering_element['#parents'])) {
       if (in_array($field_name, $triggering_element['#parents'], TRUE)) {
         // Get the value directly from user input during AJAX rebuild.

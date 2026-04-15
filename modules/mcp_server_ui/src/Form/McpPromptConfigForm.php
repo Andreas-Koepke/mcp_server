@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Form;
+namespace Drupal\mcp_server_ui\Form;
 
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -341,8 +341,8 @@ final class McpPromptConfigForm extends EntityForm {
    *   Form element array.
    */
   private function buildContentElement(array $content_item, int $message_index, int $content_index, FormStateInterface $form_state): array {
-    // Check user input first (for AJAX rebuilds), then submitted values, then
-    // default.
+    // Check user input first (for AJAX rebuilds), then submitted values,
+    // then default.
     $user_input = $form_state->getUserInput();
     $content_type = $user_input['messages'][$message_index]['content'][$content_index]['type']
       ?? $form_state->getValue(['messages', $message_index, 'content', $content_index, 'type'])
@@ -873,8 +873,8 @@ final class McpPromptConfigForm extends EntityForm {
   /**
    * Processes a content item to match the expected structure.
    *
-   * Handles file uploads by converting to base64 and cleaning up uploaded
-   * files.
+   * Handles file uploads by converting to base64 and cleaning up
+   * uploaded files.
    *
    * @param array $item
    *   The content item from form values.
@@ -925,7 +925,8 @@ final class McpPromptConfigForm extends EntityForm {
       $file = $file_storage->load($item['file_upload'][0]);
       if ($file) {
         $file_uri = $file->getFileUri();
-        // Validate file exists and is readable using Drupal's file system.
+        // Validate file exists and is readable using Drupal's
+        // file system.
         $real_path = $this->fileSystem->realpath($file_uri);
         if ($real_path && is_readable($real_path)) {
           // Read file contents using stream wrapper URI.
@@ -949,8 +950,8 @@ final class McpPromptConfigForm extends EntityForm {
       'data' => $data,
     ];
 
-    // Only include mimeType if it's not empty to allow entity validation to
-    // catch the error.
+    // Only include mimeType if it's not empty to allow entity
+    // validation to catch the error.
     if (!empty($mimeType)) {
       $result['mimeType'] = $mimeType;
     }
@@ -996,7 +997,7 @@ final class McpPromptConfigForm extends EntityForm {
   }
 
   /**
-   * Checks if an argument machine name already exists in the current prompt.
+   * Checks if an argument machine name already exists.
    *
    * @param string $machine_name
    *   The machine name to check.

@@ -1,6 +1,0 @@
-mcp_server.admin:
-  title: 'MCP Server'
-  description: 'Configure MCP Server tools, prompts, and resource templates'
-  parent: system.admin_config_services
-  route_name: mcp_server.resource_plugin_settings
-  weight: 10
