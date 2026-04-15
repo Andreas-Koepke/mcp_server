@@ -1,0 +1,8 @@
+name: 'MCP Server UI'
+type: module
+description: 'Administrative interface for MCP Server configuration.'
+package: 'MCP'
+core_version_requirement: ^10 || ^11
+dependencies:
+  - mcp_server:mcp_server
+configure: mcp_server_ui.settings

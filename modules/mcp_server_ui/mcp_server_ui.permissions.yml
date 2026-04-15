@@ -1,0 +1,9 @@
+administer mcp prompt configurations:
+  title: 'Administer MCP prompt configurations'
+  description: 'Create, edit, and delete MCP prompt configurations.'
+  restrict access: true
+
+administer mcp server:
+  title: 'Administer MCP server'
+  description: 'Configure MCP server settings and resource plugin settings.'
+  restrict access: true
