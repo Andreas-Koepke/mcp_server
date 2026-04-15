@@ -60,8 +60,22 @@ interface ToolPluginInterface extends PluginInspectionInterface {
   public function getTools(): array;
 
   /**
+   * Returns structured registrations for all tools in this plugin.
+   *
+   * Each registration is a self-contained descriptor that the MCP
+   * server uses to build the tool catalogue. Multi-tool plugins
+   * yield one registration per tool.
+   *
+   * @return iterable<\Drupal\mcp_server\Plugin\ToolRegistration>
+   *   Zero or more tool registrations.
+   */
+  public function getRegistrations(): iterable;
+
+  /**
    * Executes a tool and returns the result.
    *
+   * @param \Drupal\mcp_server\Plugin\ToolRegistration|null $registration
+   *   The registration that triggered this call, when available.
    * @param string $toolId
    *   The tool ID within this plugin.
    * @param array $arguments
@@ -75,7 +89,7 @@ interface ToolPluginInterface extends PluginInspectionInterface {
    *   - message: string - Human-readable message
    *   - data: array - Result data
    */
-  public function executeTool(string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array;
+  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array;
 
   /**
    * Checks plugin-level access.

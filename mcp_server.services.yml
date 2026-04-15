@@ -145,3 +145,12 @@ services:
     parent: default_plugin_manager
     arguments:
       - '@service_container'
+      - '@logger.channel.mcp_server'
+
+  # Notification provider plugin manager.
+  # Manages notification provider plugins that declare MCP notifications.
+  plugin.manager.mcp_server.notification:
+    class: Drupal\mcp_server\Plugin\NotificationProviderManager
+    parent: default_plugin_manager
+    arguments:
+      - '@service_container'

@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -22,20 +23,24 @@ final class ToolPluginManager extends DefaultPluginManager {
    * Constructs a ToolPluginManager object.
    *
    * @param \Traversable $namespaces
-   *   An object that implements \Traversable which contains the root paths
-   *   keyed by the corresponding namespace to look for plugin implementations.
+   *   An object that implements \Traversable which contains the root
+   *   paths keyed by the corresponding namespace to look for plugin
+   *   implementations.
    * @param \Drupal\Core\Cache\CacheBackendInterface $cache_backend
    *   Cache backend instance to use.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
    *   The module handler.
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The service container for dependency injection.
+   * @param \Psr\Log\LoggerInterface $logger
+   *   The logger service.
    */
   public function __construct(
     \Traversable $namespaces,
     CacheBackendInterface $cache_backend,
     ModuleHandlerInterface $module_handler,
     private readonly ContainerInterface $container,
+    private readonly LoggerInterface $logger,
   ) {
     parent::__construct(
       'Plugin/Tool',
@@ -90,11 +95,64 @@ final class ToolPluginManager extends DefaultPluginManager {
   }
 
   /**
+   * Yields deduplicated registrations from all enabled plugins.
+   *
+   * When two plugins register the same mcpName the first one wins
+   * and a warning is logged for the collision.
+   *
+   * @return iterable<\Drupal\mcp_server\Plugin\ToolRegistration>
+   *   Tool registrations from all enabled plugins.
+   */
+  public function getRegistrations(): iterable {
+    $seen = [];
+
+    foreach ($this->getDefinitions() as $plugin_id => $definition) {
+      try {
+        $plugin = $this->createInstance($plugin_id);
+        if (!$plugin instanceof ToolPluginInterface) {
+          continue;
+        }
+
+        if (!$plugin->isEnabled()) {
+          continue;
+        }
+
+        foreach ($plugin->getRegistrations() as $registration) {
+          if (isset($seen[$registration->mcpName])) {
+            $this->logger->warning(
+              'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
+              [
+                '@name' => $registration->mcpName,
+                '@new' => $plugin_id,
+                '@existing' => $seen[$registration->mcpName],
+              ]
+            );
+            continue;
+          }
+
+          $seen[$registration->mcpName] = $plugin_id;
+          yield $registration;
+        }
+      }
+      catch (\Exception $e) {
+        $this->logger->error(
+          'Failed to get registrations from plugin "@id": @message',
+          [
+            '@id' => $plugin_id,
+            '@message' => $e->getMessage(),
+          ]
+        );
+      }
+    }
+  }
+
+  /**
    * Gets all tools from all plugins.
    *
    * @return array
-   *   Array of tool definitions keyed by full tool ID (plugin_id:tool_id).
-   *   Each entry includes the tool definition plus:
+   *   Array of tool definitions keyed by full tool ID
+   *   (plugin_id:tool_id). Each entry includes the tool definition
+   *   plus:
    *   - plugin_id: string - The plugin ID
    *   - full_id: string - Full tool ID (plugin_id:tool_id)
    */
