@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Plugin\Tool;
 
 use Drupal\Core\Entity\ContentEntityInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\mcp_server\Attribute\Tool;
+use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
 use Drupal\mcp_server\Plugin\ToolRegistration;
 use Drupal\tool\Tool\ToolDefinition;
@@ -37,7 +39,8 @@ final class ToolApi extends ToolPluginBase {
    * Constructs a ToolApi object.
    *
    * @param array $configuration
-   *   A configuration array containing information about the plugin instance.
+   *   A configuration array containing information about the plugin
+   *   instance.
    * @param string $plugin_id
    *   The plugin ID for the plugin instance.
    * @param mixed $plugin_definition
@@ -50,6 +53,8 @@ final class ToolApi extends ToolPluginBase {
    *   The logger channel.
    * @param \Drupal\Core\TempStore\PrivateTempStoreFactory $tempStoreFactory
    *   The private tempstore factory.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
    */
   public function __construct(
     array $configuration,
@@ -59,6 +64,7 @@ final class ToolApi extends ToolPluginBase {
     private readonly ToolManager $toolManager,
     private readonly LoggerChannelInterface $logger,
     private readonly PrivateTempStoreFactory $tempStoreFactory,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $currentUser);
   }
@@ -80,6 +86,7 @@ final class ToolApi extends ToolPluginBase {
       $container->get('plugin.manager.tool'),
       $container->get('logger.factory')->get('mcp_server'),
       $container->get('tempstore.private'),
+      $container->get('entity_type.manager'),
     );
   }
 
@@ -124,9 +131,65 @@ final class ToolApi extends ToolPluginBase {
   /**
    * {@inheritdoc}
    */
+  public function getRegistrations(): iterable {
+    try {
+      $entities = $this->entityTypeManager
+        ->getStorage('mcp_tool_config')
+        ->loadByProperties(['status' => TRUE]);
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to load MCP tool config entities: @message',
+        ['@message' => $e->getMessage()],
+      );
+      return;
+    }
+
+    $definitions = $this->toolManager->getDefinitions();
+
+    foreach ($entities as $entity) {
+      assert($entity instanceof McpToolConfig);
+      $tool_api_id = $entity->getToolId();
+
+      if (!isset($definitions[$tool_api_id])) {
+        $this->logger->warning(
+          'MCP tool config @id references missing Tool API tool @tool',
+          ['@id' => $entity->id(), '@tool' => $tool_api_id],
+        );
+        continue;
+      }
+
+      $definition = $definitions[$tool_api_id];
+      if (!$definition instanceof ToolDefinition) {
+        continue;
+      }
+
+      $description = $entity->getDescription()
+        ?? (string) $definition->getDescription();
+
+      yield new ToolRegistration(
+        mcpName: (string) $entity->id(),
+        description: $description,
+        inputSchema: $this->convertToMcpSchema($definition),
+        pluginId: $this->getPluginId(),
+        configEntity: $entity,
+      );
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
-    // Convert tool ID back to plugin ID.
-    $plugin_id = str_replace('___', ':', $toolId);
+    // When a registration is available, extract the Tool API tool
+    // ID from the backing config entity.
+    if ($registration?->configEntity instanceof McpToolConfig) {
+      $plugin_id = $registration->configEntity->getToolId();
+    }
+    else {
+      // Fallback: convert tool ID back to plugin ID.
+      $plugin_id = str_replace('___', ':', $toolId);
+    }
 
     try {
       $tool = $this->toolManager->createInstance($plugin_id);

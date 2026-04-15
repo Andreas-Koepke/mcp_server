@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Drupal\mcp_server;
 
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
+use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Mcp\Server;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
 
 /**
  * Factory for building configured MCP Server instances.
@@ -32,13 +36,21 @@ final class McpServerFactory {
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
    * @param \Psr\EventDispatcher\EventDispatcherInterface $eventDispatcher
-   *   The event dispatcher.
+   *   The event dispatcher (PSR-14, for the SDK builder).
    * @param \Mcp\Server\Session\SessionStoreInterface $sessionStore
    *   The session store.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
    * @param \Drupal\mcp_server\McpResourceBridgeService $resourceBridge
    *   The MCP resource bridge service.
+   * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
+   *   The tool plugin manager.
+   * @param \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $symfonyDispatcher
+   *   The Symfony event dispatcher.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user.
+   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
+   *   The request stack.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -48,6 +60,10 @@ final class McpServerFactory {
     private readonly SessionStoreInterface $sessionStore,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
     private readonly McpResourceBridgeService $resourceBridge,
+    private readonly ToolPluginManager $toolPluginManager,
+    private readonly SymfonyEventDispatcherInterface $symfonyDispatcher,
+    private readonly AccountProxyInterface $currentUser,
+    private readonly RequestStack $requestStack,
   ) {}
 
   /**
@@ -81,8 +97,14 @@ final class McpServerFactory {
       ->setSession($this->sessionStore);
 
     // Register custom handler to intercept tool calls.
-    $customHandler = new CustomCallToolHandler($this->mcpBridge, $this->logger);
-    $builder->addRequestHandler($customHandler);
+    $custom_handler = new CustomCallToolHandler(
+      $this->toolPluginManager,
+      $this->symfonyDispatcher,
+      $this->logger,
+      $this->currentUser,
+      $this->requestStack,
+    );
+    $builder->addRequestHandler($custom_handler);
 
     // Register tools with dummy handlers for metadata discovery only.
     $enabled_tools = $this->mcpBridge->getEnabledTools();

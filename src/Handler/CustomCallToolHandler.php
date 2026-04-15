@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Handler;
 
-use Drupal\mcp_server\Exception\AuthenticationRequiredException;
-use Drupal\mcp_server\Exception\InsufficientScopeException;
-use Drupal\mcp_server\McpBridgeService;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_server\Event\McpAuthorizeCallEvent;
+use Drupal\mcp_server\Event\McpOperationDescriptor;
+use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Drupal\mcp_server\Plugin\ToolPluginInterface;
+use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Drupal\mcp_server\Plugin\ToolRegistration;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Server\ClientGateway;
 use Mcp\Schema\JsonRpc\Error;
@@ -17,13 +21,14 @@ use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Custom tool call handler that bypasses SDK's parameter name matching.
+ * Handles MCP tool call requests with event-based authorization.
  *
- * This handler receives tool call requests and passes arguments directly
- * to the bridge service as an associative array, avoiding the need for
- * reflection-based parameter mapping or code generation.
+ * Dispatches an authorization event before executing any tool,
+ * allowing subscribers to deny operations based on custom logic.
  *
  * @implements RequestHandlerInterface<CallToolResult>
  */
@@ -32,14 +37,23 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
   /**
    * Constructs a CustomCallToolHandler.
    *
-   * @param \Drupal\mcp_server\McpBridgeService $bridge
-   *   The MCP bridge service.
+   * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolManager
+   *   The tool plugin manager.
+   * @param \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $dispatcher
+   *   The event dispatcher.
    * @param \Psr\Log\LoggerInterface $logger
    *   The logger.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user.
+   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
+   *   The request stack.
    */
   public function __construct(
-    private readonly McpBridgeService $bridge,
+    private readonly ToolPluginManager $toolManager,
+    private readonly EventDispatcherInterface $dispatcher,
     private readonly LoggerInterface $logger,
+    private readonly AccountProxyInterface $currentUser,
+    private readonly RequestStack $requestStack,
   ) {}
 
   /**
@@ -52,59 +66,49 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
   /**
    * {@inheritdoc}
    */
-  public function handle(Request $request, SessionInterface $session): Response|Error {
+  public function handle(
+    Request $request,
+    SessionInterface $session,
+  ): Response|Error {
     assert($request instanceof CallToolRequest);
 
     $tool_name = $request->name;
     $arguments = $request->arguments ?? [];
-
-    // Create ClientGateway from session for tools that support sampling.
     $gateway = new ClientGateway($session);
 
-    try {
-      // Call bridge service directly with arguments as associative array.
-      // No parameter name matching or code generation needed!
-      $result = $this->bridge->executeMcpTool($tool_name, $arguments, $gateway);
+    $registration = $this->findRegistration($tool_name);
+    if ($registration === NULL) {
+      return new Response(
+        $request->getId(),
+        CallToolResult::error(
+          [new TextContent("Tool not found: $tool_name")],
+        ),
+      );
+    }
 
-      // Wrap result in CallToolResult if needed.
+    $this->authorize($registration);
+
+    try {
+      $plugin = $this->toolManager
+        ->createInstance($registration->pluginId);
+      assert($plugin instanceof ToolPluginInterface);
+
+      $result = $plugin->executeTool(
+        $registration,
+        $tool_name,
+        $arguments,
+        $gateway,
+      );
+
       if (!$result instanceof CallToolResult) {
-        // Format the result as text content.
-        $formatted = $this->formatResult($result);
-        $result = new CallToolResult($formatted);
+        $result = new CallToolResult($this->formatResult($result));
       }
 
       return new Response($request->getId(), $result);
     }
-    catch (AuthenticationRequiredException $e) {
-      $this->logger->info('Authentication required for tool', [
-        'tool' => $tool_name,
-      ]);
-
-      // Return proper JSON-RPC error with marker for controller.
-      // Include structured data so controller can extract tool info.
-      return new Error(
-        id: $request->getId(),
-        code: -32603,
-        message: '[AUTH_REQUIRED]' . $e->getMessage(),
-        data: [
-          'tool' => $e->getToolName(),
-          'authentication_mode' => $e->getAuthenticationMode(),
-        ],
-      );
-    }
-    catch (InsufficientScopeException $e) {
-      $this->logger->info('Insufficient scopes for tool', [
-        'tool' => $tool_name,
-      ]);
-
-      // Return proper JSON-RPC error with marker for controller.
-      // Include structured data so controller can extract error info.
-      return new Error(
-        id: $request->getId(),
-        code: -32603,
-        message: '[INSUFFICIENT_SCOPE]' . $e->getMessage(),
-        data: $e->getErrorData(),
-      );
+    catch (McpAuthorizationDeniedException $e) {
+      // Re-throw so the controller can translate to HTTP status.
+      throw $e;
     }
     catch (\Throwable $e) {
       $this->logger->error('Tool execution failed', [
@@ -113,8 +117,60 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
         'trace' => $e->getTraceAsString(),
       ]);
 
-      $content = [new TextContent('Tool execution failed: ' . $e->getMessage())];
-      return new Response($request->getId(), CallToolResult::error($content));
+      $content = [
+        new TextContent(
+          'Tool execution failed: ' . $e->getMessage(),
+        ),
+      ];
+      return new Response(
+        $request->getId(),
+        CallToolResult::error($content),
+      );
+    }
+  }
+
+  /**
+   * Finds a registration matching the given MCP tool name.
+   */
+  private function findRegistration(string $mcp_name): ?ToolRegistration {
+    foreach ($this->toolManager->getRegistrations() as $registration) {
+      if ($registration->mcpName === $mcp_name) {
+        return $registration;
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * Dispatches an authorization event and throws on denial.
+   *
+   * @throws \Drupal\mcp_server\Exception\McpAuthorizationDeniedException
+   *   When the operation is denied by an event subscriber.
+   */
+  private function authorize(ToolRegistration $registration): void {
+    $descriptor = new McpOperationDescriptor(
+      type: McpAuthorizeCallEvent::OPERATION_TYPE_TOOL,
+      name: $registration->mcpName,
+      pluginId: $registration->pluginId,
+      configEntity: $registration->configEntity,
+    );
+
+    // PSR-7 request is not directly available here; pass NULL.
+    $event = new McpAuthorizeCallEvent(
+      $descriptor,
+      $this->currentUser,
+    );
+
+    $this->dispatcher->dispatch(
+      $event,
+      McpAuthorizeCallEvent::EVENT_NAME,
+    );
+
+    if ($event->isDenied()) {
+      throw new McpAuthorizationDeniedException(
+        $event->getReason(),
+        $event->getHttpStatus(),
+      );
     }
   }
 
@@ -129,7 +185,6 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
    */
   private function formatResult(mixed $result): array {
     if (is_array($result)) {
-      // Convert array to JSON for display.
       $json = json_encode($result, JSON_PRETTY_PRINT);
       return [new TextContent($json)];
     }
@@ -142,7 +197,6 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
       return [new TextContent((string) $result)];
     }
 
-    // For objects, try to serialize.
     return [new TextContent(print_r($result, TRUE))];
   }
 

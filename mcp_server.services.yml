@@ -33,6 +33,10 @@ services:
       - '@mcp_server.database_session_store'
       - '@plugin.manager.prompt_argument_completion_provider'
       - '@mcp_server.resource_bridge'
+      - '@plugin.manager.mcp_server.tool'
+      - '@event_dispatcher'
+      - '@current_user'
+      - '@request_stack'
 
   # MCP Server.
   # The main server instance created by the factory.
@@ -119,6 +123,16 @@ services:
   # Ensures metadata responses are invalidated when tool configs change.
   mcp_server.metadata_cache_subscriber:
     class: Drupal\mcp_server\EventSubscriber\MetadataCacheSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  # OAuth scope enforcement subscriber.
+  # Validates Bearer token scopes on MCP tool calls via the authorize event.
+  mcp_server.authorize.oauth_scope_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\OAuthScopeEnforcementSubscriber
+    arguments:
+      - '@mcp_server.oauth_scope_validator'
+      - '@logger.channel.mcp_server'
     tags:
       - { name: event_subscriber }
 
