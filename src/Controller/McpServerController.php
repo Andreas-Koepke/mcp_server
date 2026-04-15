@@ -11,6 +11,8 @@ use Mcp\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
@@ -59,10 +61,10 @@ final class McpServerController extends ControllerBase {
    * @param \Symfony\Component\HttpFoundation\Request $request
    *   The HTTP request.
    *
-   * @return \Symfony\Component\HttpFoundation\Response
+   * @return \Symfony\Component\HttpFoundation\Response|\Psr\Http\Message\ResponseInterface
    *   The HTTP response.
    */
-  public function handle(Request $request): Response {
+  public function handle(Request $request, ServerRequestInterface $psrRequest): Response | ResponseInterface {
     $this->logger->info('MCP request received');
 
     $this->logger->info('User is: @user', [
@@ -70,8 +72,6 @@ final class McpServerController extends ControllerBase {
     ]);
 
     try {
-      $psrRequest = $this->httpMessageFactory->createRequest($request);
-
       // Standard MCP request (tool call, resource access, etc.).
       $transport = new StreamableHttpTransport(
         $psrRequest,
@@ -155,7 +155,7 @@ final class McpServerController extends ControllerBase {
         }
       }
 
-      return $this->httpFoundationFactory->createResponse($psr_response);
+      return $psr_response;
     }
     catch (AuthenticationRequiredException $e) {
       // Authentication required for tool execution.
