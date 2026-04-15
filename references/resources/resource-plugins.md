@@ -26,9 +26,9 @@ Resource plugins are configured via the `mcp_server.resource_plugins` config obj
 config entities). Each entry has `id`, `enabled`, and `configuration`. Admin form:
 `ResourcePluginSettingsForm` at `/admin/config/services/mcp-server/resources`.
 
-## Bridge
+## Registration
 
-`McpResourceBridgeService` (`src/McpResourceBridgeService.php`) resolves URIs to the
-matching plugin by extracting the URI scheme (prefix before first `{`) and matching it
-against registered templates. During server build, resource templates are registered with
-the SDK via `addResourceTemplate()`.
+During server build, `McpServerFactory::registerResources()` reads the
+`mcp_server.resource_plugins` config, filters for enabled plugins, instantiates each via
+`ResourceTemplateManager`, and registers resources with the SDK via
+`$builder->addResourceTemplate()`.

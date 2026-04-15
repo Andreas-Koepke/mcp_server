@@ -6,11 +6,12 @@ namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Entity\McpToolConfig;
-use Drupal\mcp_server\McpBridgeService;
+use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Drupal\mcp_server\Plugin\ToolRegistration;
 use Drupal\Tests\mcp_server\Traits\OAuth2ScopeTestTrait;
 
 /**
- * Tests tool authorization metadata in tools list.
+ * Tests tool authorization metadata via config entities and registrations.
  *
  * @group mcp_server
  */
@@ -36,11 +37,6 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
   ];
 
   /**
-   * The MCP bridge service.
-   */
-  private McpBridgeService $mcpBridge;
-
-  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -51,20 +47,27 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $this->installEntitySchema('oauth2_scope');
     $this->installEntitySchema('oauth2_token');
     $this->installConfig(['user', 'simple_oauth', 'tool', 'mcp_server']);
-    $this->mcpBridge = $this->container->get('mcp_server.bridge');
   }
 
   /**
-   * Tests authorization field for required auth mode.
+   * Tests authorization metadata on config entities and registrations.
    */
-  public function testRequiredAuthorization(): void {
-    // Create OAuth2 scope entities.
+  public function testAuthorizationMetadata(): void {
+    $this->assertRequiredAuthorizationMetadata();
+    $this->assertDisabledAuthorizationMetadata();
+    $this->assertEmptyScopes();
+    $this->assertRegistrationCarriesConfigEntity();
+  }
+
+  /**
+   * Verifies config entity exposes required auth metadata.
+   */
+  private function assertRequiredAuthorizationMetadata(): void {
     $scope_ids = $this->createOauthScopes([
       'test:read',
       'test:write',
     ]);
 
-    // Create tool config with required auth.
     $config = McpToolConfig::create([
       'id' => 'required_tool',
       'mcp_tool_name' => 'required_tool',
@@ -75,26 +78,18 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $config->setScopes([$scope_ids['test:read'], $scope_ids['test:write']]);
     $config->save();
 
-    // Get enabled tools.
-    $tools = $this->mcpBridge->getEnabledTools();
+    $this->assertTrue($config->isAuthenticationRequired());
+    $this->assertTrue($config->requiresAuthentication());
 
-    // Find our tool.
-    $this->assertArrayHasKey('required_tool', $tools);
-    $tool = $tools['required_tool'];
-
-    // Verify authorization field exists.
-    $this->assertArrayHasKey('authorization', $tool);
-    $this->assertSame('oauth2', $tool['authorization']['method']);
-    $this->assertSame('required', $tool['authorization']['mode']);
-    $this->assertContains('test:read', $tool['authorization']['requiredScopes']);
-    $this->assertContains('test:write', $tool['authorization']['requiredScopes']);
+    $scope_names = $config->getScopeNames();
+    $this->assertContains('test:read', $scope_names);
+    $this->assertContains('test:write', $scope_names);
   }
 
   /**
-   * Tests no authorization field for disabled auth mode.
+   * Verifies disabled auth mode has no scope requirements.
    */
-  public function testDisabledAuthorization(): void {
-    // Create tool config with disabled auth.
+  private function assertDisabledAuthorizationMetadata(): void {
     McpToolConfig::create([
       'id' => 'disabled_tool',
       'mcp_tool_name' => 'disabled_tool',
@@ -103,22 +98,21 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
       'authentication_mode' => 'disabled',
     ])->save();
 
-    // Get enabled tools.
-    $tools = $this->mcpBridge->getEnabledTools();
+    $storage = $this->container
+      ->get('entity_type.manager')
+      ->getStorage('mcp_tool_config');
+    $storage->resetCache(['disabled_tool']);
+    $loaded = $storage->load('disabled_tool');
+    assert($loaded instanceof McpToolConfig);
 
-    // Find our tool.
-    $this->assertArrayHasKey('disabled_tool', $tools);
-    $tool = $tools['disabled_tool'];
-
-    // Authorization field should not exist.
-    $this->assertArrayNotHasKey('authorization', $tool);
+    $this->assertFalse($loaded->isAuthenticationRequired());
+    $this->assertFalse($loaded->requiresAuthentication());
   }
 
   /**
-   * Tests empty scopes array in authorization.
+   * Verifies empty scopes with required auth.
    */
-  public function testEmptyScopes(): void {
-    // Create tool config with required auth but no scopes.
+  private function assertEmptyScopes(): void {
     $config = McpToolConfig::create([
       'id' => 'no_scopes_tool',
       'mcp_tool_name' => 'no_scopes_tool',
@@ -129,59 +123,43 @@ final class ToolAuthorizationMetadataTest extends KernelTestBase {
     $config->setScopes([]);
     $config->save();
 
-    // Get enabled tools.
-    $tools = $this->mcpBridge->getEnabledTools();
-
-    // Find our tool.
-    $this->assertArrayHasKey('no_scopes_tool', $tools);
-    $tool = $tools['no_scopes_tool'];
-
-    // Verify authorization field exists with empty scopes.
-    $this->assertArrayHasKey('authorization', $tool);
-    $this->assertSame('oauth2', $tool['authorization']['method']);
-    $this->assertSame('required', $tool['authorization']['mode']);
-    $this->assertIsArray($tool['authorization']['requiredScopes']);
-    $this->assertEmpty($tool['authorization']['requiredScopes']);
+    $this->assertTrue($config->isAuthenticationRequired());
+    $this->assertEmpty($config->getScopeNames());
   }
 
   /**
-   * Tests multiple tools with different auth modes.
+   * Verifies ToolRegistration carries the config entity reference.
    */
-  public function testMultipleToolsWithDifferentAuthModes(): void {
-    // Create OAuth2 scope entities.
-    $scope_ids = $this->createOauthScopes(['scope1']);
+  private function assertRegistrationCarriesConfigEntity(): void {
+    $tool_manager = $this->container
+      ->get('plugin.manager.mcp_server.tool');
+    assert($tool_manager instanceof ToolPluginManager);
 
-    // Create tools with different auth modes.
-    $config1 = McpToolConfig::create([
-      'id' => 'tool1',
-      'mcp_tool_name' => 'tool1',
-      'tool_id' => 'tool_api:mcp_server_test___example',
-      'status' => TRUE,
-      'authentication_mode' => 'required',
-    ]);
-    $config1->setScopes([$scope_ids['scope1']]);
-    $config1->save();
+    $registrations = iterator_to_array($tool_manager->getRegistrations());
 
-    McpToolConfig::create([
-      'id' => 'tool2',
-      'mcp_tool_name' => 'tool2',
-      'tool_id' => 'tool_api:mcp_server_test___example',
-      'status' => TRUE,
-      'authentication_mode' => 'disabled',
-    ])->save();
+    // Filter for the tools we created above.
+    $found = array_filter(
+      $registrations,
+      static fn(ToolRegistration $r) => $r->mcpName === 'required_tool',
+    );
 
-    // Get enabled tools.
-    $tools = $this->mcpBridge->getEnabledTools();
+    $this->assertNotEmpty(
+      $found,
+      'Registration for required_tool is found.',
+    );
 
-    // Verify both tools are present.
-    $this->assertCount(2, $tools);
+    $registration = reset($found);
+    assert($registration instanceof ToolRegistration);
 
-    // Verify tool1 has required auth.
-    $this->assertArrayHasKey('authorization', $tools['tool1']);
-    $this->assertSame('required', $tools['tool1']['authorization']['mode']);
-
-    // Verify tool2 has no auth field.
-    $this->assertArrayNotHasKey('authorization', $tools['tool2']);
+    $this->assertInstanceOf(
+      McpToolConfig::class,
+      $registration->configEntity,
+      'Registration carries the McpToolConfig entity.',
+    );
+    $this->assertSame(
+      'required_tool',
+      (string) $registration->configEntity->id(),
+    );
   }
 
 }

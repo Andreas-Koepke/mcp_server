@@ -28,9 +28,11 @@
 
 ## Architecture Reference
 
-This module bridges `mcp/sdk ^0.1.0` with Drupal's plugin system, config entities, and
-OAuth2 authentication. Detailed documentation lives in `references/` — load only the
-branch you need.
+This module bridges `mcp/sdk ^0.1.0` with Drupal's plugin system and config entities.
+The core module has no Drupal module dependencies (`mcp_server.info.yml` declares none)
+and only requires `php ^8.3` and `mcp/sdk ^0.1.0` at the Composer level. OAuth2 and
+other optional integrations live in sub-modules or as event subscribers. Detailed
+documentation lives in `references/` — load only the branch you need.
 
 **When** working with how the MCP server is built, how requests are handled (HTTP at
 `/_mcp` or STDIO via Drush), how tool calls bypass SDK dispatch, how sessions are
@@ -51,10 +53,15 @@ autocomplete values, **then** read
 matching, or resource plugin configuration, **then** read
 [references/resources/index.md](references/resources/index.md).
 
-**When** working with authentication — per-tool OAuth2 modes (`required`/`optional`/
-`disabled`), scope validation, how auth failures become HTTP 401/403, or RFC 9728
-metadata discovery, **then** read
+**When** working with authentication or authorization — `McpAuthorizeCallEvent`,
+`McpOperationDescriptor`, `McpAuthorizationDeniedException`, per-tool OAuth2 modes
+(`required`/`optional`/`disabled`), scope validation, how auth failures become HTTP
+401/403, or RFC 9728 metadata discovery, **then** read
 [references/auth/index.md](references/auth/index.md).
+
+**When** working with notifications — the `NotificationProviderInterface` contract,
+plugin discovery, or the notification manager stub, **then** read
+[references/notifications/index.md](references/notifications/index.md).
 
 ## Testing Philosophy
 

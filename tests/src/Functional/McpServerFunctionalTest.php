@@ -1077,31 +1077,31 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertSession()->pageTextContains('Test Prompt');
     $this->assertSession()->pageTextContains('Enabled');
 
-    // Verify discovery service returns the prompt.
-    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
-    $bridge_service = $this->container->get('mcp_server.bridge');
-    $enabled_prompts = $bridge_service->getEnabledPrompts();
+    // Verify prompt entity was persisted correctly.
+    $storage->resetCache(['test_prompt']);
+    $loaded_prompt = $storage->load('test_prompt');
+    $this->assertNotNull($loaded_prompt);
+    $this->assertTrue($loaded_prompt->status());
+    $this->assertEquals('Test Prompt Title', $loaded_prompt->get('title'));
+    $this->assertEquals(
+      'This is a test prompt for functional testing.',
+      $loaded_prompt->get('description'),
+    );
 
-    $this->assertArrayHasKey('test_prompt', $enabled_prompts);
-    $prompt_data = $enabled_prompts['test_prompt'];
-
-    $this->assertEquals('test_prompt', $prompt_data['name']);
-    $this->assertEquals('Test Prompt Title', $prompt_data['title']);
-    $this->assertEquals('This is a test prompt for functional testing.', $prompt_data['description']);
-
-    // Verify arguments with new label and machine_name fields.
-    $this->assertCount(2, $prompt_data['arguments']);
-    $this->assertEquals('Query', $prompt_data['arguments'][0]['label']);
-    $this->assertEquals('query', $prompt_data['arguments'][0]['machine_name']);
-    $this->assertEquals('The search query', $prompt_data['arguments'][0]['description']);
-    $this->assertTrue($prompt_data['arguments'][0]['required']);
-    $this->assertEquals('Limit', $prompt_data['arguments'][1]['label']);
-    $this->assertEquals('limit', $prompt_data['arguments'][1]['machine_name']);
-    $this->assertEquals('Maximum number of results', $prompt_data['arguments'][1]['description']);
-    $this->assertFalse($prompt_data['arguments'][1]['required']);
+    // Verify arguments persisted with label and machine_name fields.
+    $arguments = $loaded_prompt->get('arguments');
+    $this->assertCount(2, $arguments);
+    $this->assertEquals('Query', $arguments[0]['label']);
+    $this->assertEquals('query', $arguments[0]['machine_name']);
+    $this->assertEquals('The search query', $arguments[0]['description']);
+    $this->assertTrue($arguments[0]['required']);
+    $this->assertEquals('Limit', $arguments[1]['label']);
+    $this->assertEquals('limit', $arguments[1]['machine_name']);
+    $this->assertEquals('Maximum number of results', $arguments[1]['description']);
+    $this->assertFalse($arguments[1]['required']);
 
     // Verify messages (should be empty since we didn't add any).
-    $this->assertCount(0, $prompt_data['messages']);
+    $this->assertCount(0, $loaded_prompt->get('messages'));
 
     // Update: Edit prompt and change title.
     $this->clickLink('Edit');
@@ -1116,39 +1116,33 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Verify changes persisted.
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
-    // Clear cache and verify via discovery service.
-    // Note: getMcpPrompt expects entity ID, not label.
-    $this->container->get('cache.default')->deleteAll();
-    $updated_prompt = $bridge_service->getMcpPrompt('test_prompt');
-
-    $this->assertEquals('Updated Test Prompt Title', $updated_prompt['title']);
-    $this->assertCount(2, $updated_prompt['arguments']);
-    $this->assertEquals('Query', $updated_prompt['arguments'][0]['label']);
-    $this->assertEquals('query', $updated_prompt['arguments'][0]['machine_name']);
+    // Verify changes persisted via entity reload.
+    $storage->resetCache(['test_prompt']);
+    $updated_entity = $storage->load('test_prompt');
+    $this->assertEquals('Updated Test Prompt Title', $updated_entity->get('title'));
+    $updated_args = $updated_entity->get('arguments');
+    $this->assertCount(2, $updated_args);
+    $this->assertEquals('Query', $updated_args[0]['label']);
+    $this->assertEquals('query', $updated_args[0]['machine_name']);
 
     // Status: Disable the prompt.
     $this->clickLink('Edit');
     $this->submitForm(['status' => FALSE], 'Save');
     $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
 
-    // Verify discovery service respects disabled status.
-    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
-    $this->container->get('cache.default')->deleteAll();
-    $enabled_prompts_after_disable = $bridge_service->getEnabledPrompts();
-    $this->assertArrayNotHasKey('test_prompt', $enabled_prompts_after_disable);
-
-    $disabled_prompt = $bridge_service->getMcpPrompt('test_prompt');
-    $this->assertNull($disabled_prompt, 'Disabled prompt should not be returned by discovery service.');
+    // Verify entity status reflects disabled state.
+    $storage->resetCache(['test_prompt']);
+    $disabled_entity = $storage->load('test_prompt');
+    $this->assertFalse($disabled_entity->status(), 'Prompt entity is disabled.');
 
     // Re-enable the prompt.
     $this->clickLink('Edit');
     $this->submitForm(['status' => TRUE], 'Save');
 
-    // Verify it's back in discovery.
-    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
-    $this->container->get('cache.default')->deleteAll();
-    $enabled_prompts_after_enable = $bridge_service->getEnabledPrompts();
-    $this->assertArrayHasKey('test_prompt', $enabled_prompts_after_enable);
+    // Verify entity status reflects re-enabled state.
+    $storage->resetCache(['test_prompt']);
+    $reenabled_entity = $storage->load('test_prompt');
+    $this->assertTrue($reenabled_entity->status(), 'Prompt entity is re-enabled.');
 
     // Permissions: Logout and verify access denied.
     $this->drupalLogout();
@@ -1162,10 +1156,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->drupalGet('/admin/config/services/mcp-server/prompts/test_prompt/edit');
     $this->assertSession()->statusCodeEquals(403);
 
-    // Note: The discovery service methods (getEnabledPrompts, getMcpPrompt)
-    // intentionally bypass user access checks because they're used by the MCP
-    // server which has its own authentication model. The UI routes above are
-    // correctly protected by Drupal permissions. Log back in as admin.
+    // The UI routes above are correctly protected by Drupal permissions.
+    // Log back in as admin.
     $this->drupalLogin($admin_user);
 
     // Delete: Remove the prompt.
@@ -1180,14 +1172,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Verify gone from list (check for the empty state message).
     $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
 
-    // Verify gone from discovery.
-    // Note: Prompts are keyed by entity ID ('test_prompt'), not label.
-    $this->container->get('cache.default')->deleteAll();
-    $prompts_after_delete = $bridge_service->getEnabledPrompts();
-    $this->assertArrayNotHasKey('test_prompt', $prompts_after_delete);
-
-    $deleted_prompt = $bridge_service->getMcpPrompt('test_prompt');
-    $this->assertNull($deleted_prompt, 'Deleted prompt should not be in discovery service.');
+    // Verify entity is deleted from storage.
+    $storage->resetCache(['test_prompt']);
+    $deleted_entity = $storage->load('test_prompt');
+    $this->assertNull($deleted_entity, 'Deleted prompt entity should be gone.');
   }
 
   /**
