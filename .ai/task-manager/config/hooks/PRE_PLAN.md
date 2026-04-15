@@ -1,22 +1,5 @@
 # PRE_PLAN Hook
 
-This hook provides pre-planning guidance to ensure scope control, simplicity principles, and proper validation requirements are established before comprehensive plan creation.
-
-
-Run this script to detect the assistant:
-
-```bash
-assistant=$(node .ai/task-manager/config/scripts/detect-assistant.cjs)
-```
-
-<details>
-<summary>
-[IMPORTANT] Only for assistants that support assistant skills: Claude
-</summary>
-
-Analyze the current prompt in order to engage any relevant skills as necessary (either global or project skills).
-</details>
-
 ## Scope Control Guidelines
 
 **Critical: Implement ONLY what is explicitly requested**
@@ -25,6 +8,7 @@ Analyze the current prompt in order to engage any relevant skills as necessary (
 - **Question Everything Extra**: If not directly mentioned by the user, don't add it
 - **Avoid Feature Creep**: Resist the urge to add "helpful" features or "nice-to-have" additions
 - **YAGNI Principle**: _You Aren't Gonna Need It_ - don't build for hypothetical future needs
+- **Do NOT add backwards compatibility, unless requested**: If there is a potential BC break, ask the user if they want to BC support. Do not assume the want it.
 
 **Common Scope Creep Anti-Patterns to Avoid:**
 1. Adding extra commands or features "for completeness"
