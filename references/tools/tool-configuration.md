@@ -27,8 +27,9 @@ Permission: `administer mcp tool configurations`.
 
 `postSave()` and `postDelete()` invalidate `mcp_server:discovery`.
 
-## Bridge resolution
+## Registration resolution
 
-`McpBridgeService` (`src/McpBridgeService.php`) loads enabled `McpToolConfig` entities,
-resolves each to its tool plugin definition, and serves them to the SDK. It also handles
-execution by routing MCP tool names to their configured plugin + tool ID.
+`ToolApi::getRegistrations()` loads enabled `McpToolConfig` entities directly via
+`EntityTypeManagerInterface`, resolves each to its Tool API tool definition, and yields
+`ToolRegistration` DTOs. The `ToolPluginManager` aggregates registrations from all
+enabled plugins and deduplicates by MCP name.

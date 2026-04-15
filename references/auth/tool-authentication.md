@@ -12,15 +12,19 @@ Each `McpToolConfig` has an `authentication_mode` field:
 
 ## Validation flow
 
-`McpBridgeService::executeMcpTool()` checks the mode before execution:
-1. Loads the `McpToolConfig` for the requested MCP tool name
-2. If `required`: calls `validateToolScopes()` → uses `OAuthScopeValidator`
-3. `OAuthScopeValidator` (`src/Service/OAuthScopeValidator.php`) extracts Bearer token
-   from the request, validates it via Simple OAuth's `ResourceServer`, loads the
-   `oauth2_token` entity, and returns scope names
-4. Compares token scopes against tool's required scopes
+`OAuthScopeEnforcementSubscriber` listens for `McpAuthorizeCallEvent` and checks the
+mode before execution:
+1. Extracts the `McpToolConfig` from the event's `McpOperationDescriptor`
+2. If `required`: calls `OAuthScopeValidator::extractTokenScopes()` to get the bearer
+   token's scopes, then validates them against the tool's required scopes
+3. If token is missing and mode is `required`: denies with HTTP 401
+4. If token scopes are insufficient: denies with HTTP 403
 
 ## Exceptions
 
-- Missing or invalid token → `AuthenticationRequiredException` (code -32001)
-- Valid token but missing scopes → `InsufficientScopeException` (includes missing scopes)
+- Missing or invalid token -> `McpAuthorizeCallEvent::deny()` with status 401
+- Valid token but missing scopes -> `McpAuthorizeCallEvent::deny()` with status 403
+
+These denials cause `CustomCallToolHandler` to throw
+`McpAuthorizationDeniedException`, which propagates to the controller for HTTP
+response conversion.

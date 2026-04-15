@@ -92,6 +92,16 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * {@inheritdoc}
+   *
+   * The ToolApi plugin is always enabled because it delegates
+   * per-tool enable/disable to McpToolConfig entities.
+   */
+  public function isEnabled(): bool {
+    return TRUE;
+  }
+
+  /**
+   * {@inheritdoc}
    */
   public function getTools(): array {
     $tools = [];
@@ -149,7 +159,7 @@ final class ToolApi extends ToolPluginBase {
 
     foreach ($entities as $entity) {
       assert($entity instanceof McpToolConfig);
-      $tool_api_id = $entity->getToolId();
+      $tool_api_id = $this->resolveToolApiId($entity->getToolId());
 
       if (!isset($definitions[$tool_api_id])) {
         $this->logger->warning(
@@ -184,7 +194,9 @@ final class ToolApi extends ToolPluginBase {
     // When a registration is available, extract the Tool API tool
     // ID from the backing config entity.
     if ($registration?->configEntity instanceof McpToolConfig) {
-      $plugin_id = $registration->configEntity->getToolId();
+      $plugin_id = $this->resolveToolApiId(
+        $registration->configEntity->getToolId(),
+      );
     }
     else {
       // Fallback: convert tool ID back to plugin ID.
@@ -261,6 +273,27 @@ final class ToolApi extends ToolPluginBase {
         'data' => [],
       ];
     }
+  }
+
+  /**
+   * Resolves a stored tool_id to a Tool API plugin ID.
+   *
+   * Config entities store tool IDs in the format
+   * "tool_api:module___tool_name". This strips the MCP plugin
+   * prefix and converts triple underscores back to colons.
+   *
+   * @param string $stored_id
+   *   The stored tool ID from McpToolConfig::getToolId().
+   *
+   * @return string
+   *   The Tool API plugin ID (e.g. "module:tool_name").
+   */
+  private function resolveToolApiId(string $stored_id): string {
+    $prefix = $this->getPluginId() . ':';
+    if (str_starts_with($stored_id, $prefix)) {
+      $stored_id = substr($stored_id, strlen($prefix));
+    }
+    return str_replace('___', ':', $stored_id);
   }
 
   /**

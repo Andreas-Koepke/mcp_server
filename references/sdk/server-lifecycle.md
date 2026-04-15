@@ -11,6 +11,7 @@ Server::builder()
   ->setServerInfo($name, $version)
   ->setPaginationLimit($limit)
   ->setLogger($logger)
+  ->setEventDispatcher($eventDispatcher)
   ->setSession($sessionStore)
   ->build();
 ```
@@ -18,19 +19,45 @@ Server::builder()
 Settings come from `mcp_server.settings` config (`server_name`, `server_version`,
 `pagination_limit`, `session_ttl`).
 
-The `mcp_server.server` service is **not shared** — a fresh `Server` is created per
+The `mcp_server.server` service is **not shared** -- a fresh `Server` is created per
 request. The factory itself (`mcp_server.server.factory`) is shared.
 
-During build, three capability types are registered with the SDK:
-- Tools via `addTool()` with dummy handlers (dispatch is intercepted, see
-  [tool-dispatch.md](tool-dispatch.md))
-- Prompts via `PromptConfigLoader` (see [prompt-registration.md](prompt-registration.md))
-- Resources via `addResourceTemplate()` with URI patterns
+### Factory dependencies
+
+The factory takes plugin managers directly (no intermediate bridge services):
+
+| Dependency | Purpose |
+|------------|---------|
+| `ToolPluginManager` | Tool registration and plugin instantiation |
+| `ResourceTemplateManager` | Resource template plugin discovery |
+| `PromptArgumentCompletionProviderManager` | Prompt argument autocompletion |
+| `NotificationProviderManager` | Notification plugin iteration (phase 1: empty) |
+| `EntityTypeManagerInterface` | Loading `McpPromptConfig` entities |
+
+### Capability registration
+
+During build, four capability types are registered:
+
+**Tools** -- `ToolPluginManager::getRegistrations()` yields `ToolRegistration` DTOs.
+Each is registered via `$builder->addTool()` with a noop handler, because
+`CustomCallToolHandler` intercepts all `CallToolRequest` before SDK dispatch
+(see [tool-dispatch.md](tool-dispatch.md)).
+
+**Prompts** -- `PromptConfigLoader` loads enabled `McpPromptConfig` entities via
+`EntityTypeManagerInterface` and registers them with the SDK's prompt registry
+(see [prompt-registration.md](prompt-registration.md)).
+
+**Resources** -- Enabled resource template plugins are loaded from the
+`mcp_server.resource_plugins` config object. Each plugin's `getResources()` output is
+registered via `$builder->addResourceTemplate()` with URI patterns.
+
+**Notifications** -- `NotificationProviderManager` is injected but currently
+produces no registrations (phase 1 ships the contract only).
 
 ## HTTP request handling
 
 `McpServerController::handle()` (`src/Controller/McpServerController.php`) serves
-`/_mcp` (GET + POST). Auth providers: `cookie`, `oauth2`.
+`/_mcp` (GET + POST). Auth provider: `cookie`.
 
 1. Converts Symfony `Request` to PSR-7
 2. Passes to `StreamableHttpTransport` from the SDK
