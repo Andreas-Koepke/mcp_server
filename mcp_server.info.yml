@@ -4,6 +4,7 @@ description: 'Integrates the Model Context Protocol (MCP) PHP SDK into Drupal, p
 package: Custom
 core_version_requirement: ^10 || ^11
 dependencies:
+  - drupal:jsonapi
   - tool:tool
   - simple_oauth:simple_oauth
   - simple_oauth_21:simple_oauth_21
