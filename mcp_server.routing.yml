@@ -4,9 +4,7 @@ mcp_server.handle:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
     _title: 'MCP Server'
   requirements:
-    # The default permission is 'access content'. Consider creating a custom
-    # permission for production deployments to restrict MCP server access.
-    _permission: 'access content'
+    _permission: 'access mcp server'
   methods: [GET, POST]
   options:
     _auth: ['cookie']
@@ -51,43 +49,3 @@ mcp_server.tool_autocomplete:
   requirements:
     _permission: 'administer mcp tool configurations'
   methods: [GET]
-
-entity.mcp_prompt_config.collection:
-  path: '/admin/config/services/mcp-server/prompts'
-  defaults:
-    _entity_list: 'mcp_prompt_config'
-    _title: 'MCP Prompt Configurations'
-  requirements:
-    _permission: 'administer mcp prompt configurations'
-
-entity.mcp_prompt_config.add_form:
-  path: '/admin/config/services/mcp-server/prompts/add'
-  defaults:
-    _entity_form: 'mcp_prompt_config.add'
-    _title: 'Add MCP Prompt Configuration'
-  requirements:
-    _permission: 'administer mcp prompt configurations'
-
-entity.mcp_prompt_config.edit_form:
-  path: '/admin/config/services/mcp-server/prompts/{mcp_prompt_config}/edit'
-  defaults:
-    _entity_form: 'mcp_prompt_config.edit'
-    _title: 'Edit MCP Prompt Configuration'
-  requirements:
-    _permission: 'administer mcp prompt configurations'
-
-entity.mcp_prompt_config.delete_form:
-  path: '/admin/config/services/mcp-server/prompts/{mcp_prompt_config}/delete'
-  defaults:
-    _entity_form: 'mcp_prompt_config.delete'
-    _title: 'Delete MCP Prompt Configuration'
-  requirements:
-    _permission: 'administer mcp prompt configurations'
-
-mcp_server.resource_plugin_settings:
-  path: '/admin/config/services/mcp-server/resources'
-  defaults:
-    _form: '\Drupal\mcp_server\Form\ResourcePluginSettingsForm'
-    _title: 'MCP Resource Settings'
-  requirements:
-    _permission: 'administer mcp server'
