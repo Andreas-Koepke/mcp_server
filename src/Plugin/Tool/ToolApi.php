@@ -11,6 +11,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
+use Drupal\mcp_server\Plugin\ToolRegistration;
 use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolInterface;
 use Drupal\tool\Tool\ToolManager;
@@ -123,7 +124,7 @@ final class ToolApi extends ToolPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function executeTool(string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
+  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
     // Convert tool ID back to plugin ID.
     $plugin_id = str_replace('___', ':', $toolId);
 

@@ -317,7 +317,7 @@ final class McpBridgeService {
         throw new \RuntimeException("Plugin does not implement ToolPluginInterface: {$parsed['plugin_id']}");
       }
 
-      return $plugin->executeTool($parsed['tool_id'], $parameters, $gateway);
+      return $plugin->executeTool(NULL, $parsed['tool_id'], $parameters, $gateway);
     }
     catch (\Exception $e) {
       $this->logger->error(

@@ -109,6 +109,21 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
   /**
    * {@inheritdoc}
    */
+  public function getRegistrations(): iterable {
+    $tools = $this->getTools();
+    foreach ($tools as $tool) {
+      yield new ToolRegistration(
+        mcpName: $this->getPluginId() . ':' . $tool['id'],
+        description: $tool['description'] ?? '',
+        inputSchema: $tool['inputSchema'] ?? [],
+        pluginId: $this->getPluginId(),
+      );
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function getConfiguration(): array {
     return $this->configuration;
   }
