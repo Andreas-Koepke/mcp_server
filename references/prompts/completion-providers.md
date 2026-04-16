@@ -4,7 +4,7 @@ How prompt arguments provide autocomplete suggestions.
 
 Completion providers are plugins discovered via `#[PromptArgumentCompletionProvider]`
 attributes. Manager: `PromptArgumentCompletionProviderManager`
-(`src/Plugin/PromptArgumentCompletionProvider/`).
+(`src/Plugin/PromptArgumentCompletionProviderManager.php`).
 
 ## Interface
 
@@ -18,9 +18,12 @@ Also extends `ConfigurableInterface` and `PluginFormInterface`.
 
 ## Built-in providers
 
-**StaticListCompletionProvider** — returns values from a hardcoded list in configuration.
+> **Note:** These providers are shipped by the `mcp_server_examples` submodule.
+> Enable it with `drush en mcp_server_examples`.
 
-**EntityQueryCompletionProvider** — queries Drupal entities by type and optional bundle.
+**StaticListCompletionProvider** (`Drupal\mcp_server_examples\Plugin\PromptArgumentCompletionProvider\StaticListCompletionProvider`) — returns values from a hardcoded list in configuration.
+
+**EntityQueryCompletionProvider** (`Drupal\mcp_server_examples\Plugin\PromptArgumentCompletionProvider\EntityQueryCompletionProvider`) — queries Drupal entities by type and optional bundle.
 
 ## How they're wired
 

@@ -32,7 +32,7 @@ services:
       - '@mcp_server.database_session_store'
       - '@plugin.manager.mcp_server.tool'
       - '@plugin.manager.mcp_server.resource_template'
-      - '@plugin.manager.prompt_argument_completion_provider'
+      - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
       - '@plugin.manager.mcp_server.notification'
       - '@entity_type.manager'
       - '@event_dispatcher'
@@ -67,7 +67,7 @@ services:
 
   # Prompt Argument Completion Provider plugin manager.
   # Manages completion provider plugins for prompt arguments.
-  plugin.manager.prompt_argument_completion_provider:
+  plugin.manager.mcp_server.prompt_argument_completion_provider:
     class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
     parent: default_plugin_manager
     arguments:

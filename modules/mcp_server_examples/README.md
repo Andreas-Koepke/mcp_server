@@ -1,0 +1,43 @@
+# MCP Server Examples
+
+This module provides example plugins for the Model Context Protocol (MCP) server
+integration. These plugins were extracted from the core `mcp_server` module to
+keep the core protocol implementation clean while providing reference
+implementations for common Drupal-MCP integration patterns.
+
+## Installation
+
+Enable the module using Drush:
+
+```bash
+drush en mcp_server_examples
+```
+
+## Included Plugins
+
+### Resource Templates
+
+- **ContentEntityResourceTemplate** (`content_entity`): Exposes Drupal content
+  entities (Nodes, Users, Taxonomy Terms, etc.) as MCP resources. It uses
+  JSON:API serialization to provide a structured representation of the entities.
+  - **URI Pattern**: `drupal://entity/{entity_type}/{entity_id}`
+  - **Example**: `drupal://entity/node/1`
+
+### Prompt Argument Completion Providers
+
+These providers help AI assistants by providing autocomplete suggestions for
+prompt arguments.
+
+- **EntityQueryCompletionProvider** (`entity_query`): Provides autocomplete
+  suggestions by querying Drupal entities. It can be configured to filter by
+  entity type and bundle.
+- **StaticListCompletionProvider** (`static_list`): Provides autocomplete
+  suggestions from a static, hardcoded list of values defined in the plugin
+  configuration.
+
+## Usage
+
+Once enabled, these plugins can be configured through the MCP Server UI
+(`mcp_server_ui` module) at:
+- **Resources**: `/admin/config/services/mcp-server/resources`
+- **Prompts**: When editing a prompt argument's completion settings.

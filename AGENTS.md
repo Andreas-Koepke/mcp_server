@@ -51,11 +51,14 @@ at `modules/mcp_server_tool_bridge/`; core has no dependency on `drupal/tool`.
 **When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
 message templates (text/image/audio/resource), or completion provider plugins that supply
 autocomplete values, **then** read
-[references/prompts/index.md](references/prompts/index.md).
+[references/prompts/index.md](references/prompts/index.md). Note that
+`EntityQueryCompletionProvider` and `StaticListCompletionProvider` live in
+`modules/mcp_server_examples/`.
 
 **When** working with resources — `ResourceTemplateInterface` plugins, URI template
 matching, or resource plugin configuration, **then** read
-[references/resources/index.md](references/resources/index.md).
+[references/resources/index.md](references/resources/index.md). Note that
+`ContentEntityResourceTemplate` lives in `modules/mcp_server_examples/`.
 
 **When** working with authentication or authorization — `McpAuthorizeCallEvent`,
 `McpOperationDescriptor`, `McpAuthorizationDeniedException`, the optional
