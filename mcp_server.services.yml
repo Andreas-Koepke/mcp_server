@@ -65,12 +65,6 @@ services:
     tags:
       - { name: drush.command }
 
-  # Event subscriber for authentication error handling.
-  mcp_server.authentication_error_subscriber:
-    class: Drupal\mcp_server\EventSubscriber\AuthenticationErrorSubscriber
-    tags:
-      - { name: event_subscriber }
-
   # Prompt Argument Completion Provider plugin manager.
   # Manages completion provider plugins for prompt arguments.
   plugin.manager.prompt_argument_completion_provider:
