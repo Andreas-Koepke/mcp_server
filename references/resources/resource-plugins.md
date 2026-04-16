@@ -24,7 +24,10 @@ interface ResourceTemplateInterface {
 
 Resource plugins are configured via the `mcp_server.resource_plugins` config object (not
 config entities). Each entry has `id`, `enabled`, and `configuration`. Admin form:
-`ResourcePluginSettingsForm` at `/admin/config/services/mcp-server/resources`.
+`Drupal\mcp_server_ui\Form\ResourcePluginSettingsForm`
+(`modules/mcp_server_ui/src/Form/ResourcePluginSettingsForm.php`) at
+`/admin/config/services/mcp-server/resources` (provided by the `mcp_server_ui`
+sub-module).
 
 ## Registration
 

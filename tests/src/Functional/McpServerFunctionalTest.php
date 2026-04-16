@@ -89,15 +89,17 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // standard 'oauth2' authentication provider.
     $this->setUpKeys();
 
-    // Grant anonymous users access to content (required for MCP endpoint).
+    // Grant anonymous users access to content and MCP endpoint.
     user_role_grant_permissions('anonymous', [
       'access content',
+      'access mcp server',
       'access mcp server prompts',
     ]);
 
-    // Create a test user with permissions to access content.
+    // Create a test user with permissions for MCP endpoint.
     $this->testUser = $this->drupalCreateUser([
       'access content',
+      'access mcp server',
       'access mcp server prompts',
     ]);
 
@@ -135,7 +137,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertMetadataEndpointWithScopes();
     $this->assertMetadataRfc9728Compliance();
     $this->assertPromptArgumentsRegistration();
-    $this->assertPromptCrudWorkflow();
 
     // Sampling/SSE scenarios.
     $this->assertSamplingToolIsDiscoverable();
@@ -1010,172 +1011,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     }
 
     return $response;
-  }
-
-  /**
-   * Tests the complete CRUD workflow for prompt configurations.
-   *
-   * This single test method verifies:
-   * - List page access and empty state
-   * - Creating prompts with arguments and messages
-   * - Reading prompts from list and discovery service
-   * - Updating prompts and verifying persistence
-   * - Status toggling and discovery service filtering
-   * - Permission checks for UI and discovery access
-   * - Deleting prompts and verifying removal.
-   */
-  private function assertPromptCrudWorkflow(): void {
-    // Setup: Create user with required permissions.
-    $admin_user = $this->drupalCreateUser([
-      'administer mcp prompt configurations',
-      'access mcp server prompts',
-    ]);
-    $this->drupalLogin($admin_user);
-
-    // Clean up: Delete any existing prompts from test module to ensure clean
-    // state for CRUD workflow testing.
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_prompt_config');
-    $existing_prompts = $storage->loadMultiple();
-    foreach ($existing_prompts as $prompt) {
-      $prompt->delete();
-    }
-
-    // List page: Navigate to prompts list and verify empty state.
-    $this->drupalGet('/admin/config/services/mcp-server/prompts');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->pageTextContains('MCP Prompt Configurations');
-    $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
-
-    // Create: Create entity programmatically to bypass AJAX issues in tests.
-    $storage = $this->container->get('entity_type.manager')->getStorage('mcp_prompt_config');
-    $prompt = $storage->create([
-      'id' => 'test_prompt',
-      'label' => 'Test Prompt',
-      'title' => 'Test Prompt Title',
-      'description' => 'This is a test prompt for functional testing.',
-      'status' => TRUE,
-      'arguments' => [
-        [
-          'label' => 'Query',
-          'machine_name' => 'query',
-          'description' => 'The search query',
-          'required' => TRUE,
-        ],
-        [
-          'label' => 'Limit',
-          'machine_name' => 'limit',
-          'description' => 'Maximum number of results',
-          'required' => FALSE,
-        ],
-      ],
-      'messages' => [],
-    ]);
-    $prompt->save();
-
-    // Read: Navigate to list and verify prompt appears with correct data.
-    $this->drupalGet('/admin/config/services/mcp-server/prompts');
-    $this->assertSession()->pageTextContains('Test Prompt');
-    $this->assertSession()->pageTextContains('Enabled');
-
-    // Verify prompt entity was persisted correctly.
-    $storage->resetCache(['test_prompt']);
-    $loaded_prompt = $storage->load('test_prompt');
-    $this->assertNotNull($loaded_prompt);
-    $this->assertTrue($loaded_prompt->status());
-    $this->assertEquals('Test Prompt Title', $loaded_prompt->get('title'));
-    $this->assertEquals(
-      'This is a test prompt for functional testing.',
-      $loaded_prompt->get('description'),
-    );
-
-    // Verify arguments persisted with label and machine_name fields.
-    $arguments = $loaded_prompt->get('arguments');
-    $this->assertCount(2, $arguments);
-    $this->assertEquals('Query', $arguments[0]['label']);
-    $this->assertEquals('query', $arguments[0]['machine_name']);
-    $this->assertEquals('The search query', $arguments[0]['description']);
-    $this->assertTrue($arguments[0]['required']);
-    $this->assertEquals('Limit', $arguments[1]['label']);
-    $this->assertEquals('limit', $arguments[1]['machine_name']);
-    $this->assertEquals('Maximum number of results', $arguments[1]['description']);
-    $this->assertFalse($arguments[1]['required']);
-
-    // Verify messages (should be empty since we didn't add any).
-    $this->assertCount(0, $loaded_prompt->get('messages'));
-
-    // Update: Edit prompt and change title.
-    $this->clickLink('Edit');
-    $this->assertSession()->statusCodeEquals(200);
-
-    // Change title.
-    $edit = [
-      'title' => 'Updated Test Prompt Title',
-    ];
-    $this->submitForm($edit, 'Save');
-
-    // Verify changes persisted.
-    $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
-
-    // Verify changes persisted via entity reload.
-    $storage->resetCache(['test_prompt']);
-    $updated_entity = $storage->load('test_prompt');
-    $this->assertEquals('Updated Test Prompt Title', $updated_entity->get('title'));
-    $updated_args = $updated_entity->get('arguments');
-    $this->assertCount(2, $updated_args);
-    $this->assertEquals('Query', $updated_args[0]['label']);
-    $this->assertEquals('query', $updated_args[0]['machine_name']);
-
-    // Status: Disable the prompt.
-    $this->clickLink('Edit');
-    $this->submitForm(['status' => FALSE], 'Save');
-    $this->assertSession()->pageTextContains('Updated MCP prompt configuration Test Prompt.');
-
-    // Verify entity status reflects disabled state.
-    $storage->resetCache(['test_prompt']);
-    $disabled_entity = $storage->load('test_prompt');
-    $this->assertFalse($disabled_entity->status(), 'Prompt entity is disabled.');
-
-    // Re-enable the prompt.
-    $this->clickLink('Edit');
-    $this->submitForm(['status' => TRUE], 'Save');
-
-    // Verify entity status reflects re-enabled state.
-    $storage->resetCache(['test_prompt']);
-    $reenabled_entity = $storage->load('test_prompt');
-    $this->assertTrue($reenabled_entity->status(), 'Prompt entity is re-enabled.');
-
-    // Permissions: Logout and verify access denied.
-    $this->drupalLogout();
-
-    $this->drupalGet('/admin/config/services/mcp-server/prompts');
-    $this->assertSession()->statusCodeEquals(403);
-
-    $this->drupalGet('/admin/config/services/mcp-server/prompts/add');
-    $this->assertSession()->statusCodeEquals(403);
-
-    $this->drupalGet('/admin/config/services/mcp-server/prompts/test_prompt/edit');
-    $this->assertSession()->statusCodeEquals(403);
-
-    // The UI routes above are correctly protected by Drupal permissions.
-    // Log back in as admin.
-    $this->drupalLogin($admin_user);
-
-    // Delete: Remove the prompt.
-    $this->drupalGet('/admin/config/services/mcp-server/prompts');
-    $this->clickLink('Delete');
-    $this->assertSession()->statusCodeEquals(200);
-    $this->assertSession()->pageTextContains('Are you sure you want to delete the MCP prompt configuration Test Prompt?');
-
-    $this->submitForm([], 'Delete');
-    $this->assertSession()->pageTextContains('has been deleted.');
-
-    // Verify gone from list (check for the empty state message).
-    $this->assertSession()->pageTextContains('There are no MCP prompt configurations yet.');
-
-    // Verify entity is deleted from storage.
-    $storage->resetCache(['test_prompt']);
-    $deleted_entity = $storage->load('test_prompt');
-    $this->assertNull($deleted_entity, 'Deleted prompt entity should be gone.');
   }
 
   /**

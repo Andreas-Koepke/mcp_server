@@ -50,6 +50,12 @@ use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
  *     "messages",
  *     "status",
  *   },
+ *   links = {
+ *     "add-form" = "/admin/config/services/mcp-server/prompt/add",
+ *     "edit-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/edit",
+ *     "delete-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/delete",
+ *     "collection" = "/admin/config/services/mcp-server/prompts",
+ *   },
  * )
  */
 final class McpPromptConfig extends ConfigEntityBase {

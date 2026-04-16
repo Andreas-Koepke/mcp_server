@@ -33,5 +33,9 @@ Content item types:
 
 ## Admin UI
 
-Routes under `/admin/config/services/mcp-server/prompts`.
-Form: `McpPromptConfigForm`. Permission: `administer mcp prompt configurations`.
+Provided by the `mcp_server_ui` sub-module. Routes under
+`/admin/config/services/mcp-server/prompts`. Form:
+`Drupal\mcp_server_ui\Form\McpPromptConfigForm`
+(`modules/mcp_server_ui/src/Form/McpPromptConfigForm.php`). List builder:
+`Drupal\mcp_server_ui\McpPromptConfigListBuilder`. Permission:
+`administer mcp prompt configurations`.
