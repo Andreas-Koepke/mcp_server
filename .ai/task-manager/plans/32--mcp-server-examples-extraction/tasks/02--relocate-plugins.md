@@ -2,7 +2,7 @@
 id: 2
 group: "plugin-relocation"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: "2026-04-15"
 skills:
   - drupal-backend
