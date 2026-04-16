@@ -59,6 +59,11 @@ matching, or resource plugin configuration, **then** read
 401/403, or RFC 9728 metadata discovery, **then** read
 [references/auth/index.md](references/auth/index.md).
 
+**When** working with admin forms — prompt CRUD, resource plugin settings, or server
+settings — note that all form code lives in `modules/mcp_server_ui/src/Form/`, not
+`src/Form/`. The `mcp_server_ui` sub-module follows the `views`/`views_ui` precedent:
+the core module provides runtime behavior while the UI module provides admin pages.
+
 **When** working with notifications — the `NotificationProviderInterface` contract,
 plugin discovery, or the notification manager stub, **then** read
 [references/notifications/index.md](references/notifications/index.md).

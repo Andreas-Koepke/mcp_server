@@ -19,6 +19,18 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - [License](#license)
 - [Credits](#credits)
 
+## Modules
+
+- **`mcp_server`**: Runtime module — HTTP transport at `/_mcp`, STDIO
+  via Drush, config entities, plugin managers. No admin UI.
+- **`mcp_server_ui`**: Admin interface — prompt CRUD forms, resource
+  plugin settings, server settings form. Enable this sub-module for
+  admin pages. Follows the `views`/`views_ui` precedent.
+
+**Breaking change**: The `/_mcp` endpoint now requires the
+`access mcp server` permission (previously `access content`). Grant it
+to any roles that need MCP endpoint access.
+
 ## Features
 
 - **Dynamic Tool Discovery**: MCP tools are provided dynamically from configuration entities
@@ -26,7 +38,7 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - **Dual Transport Support**:
   - STDIO transport for command-line integration (via Drush)
   - HTTP transport for web-based communication
-- **Admin UI**: Full CRUD interface for managing MCP tool configurations
+- **Admin UI**: Full CRUD interface for managing MCP tool configurations (via `mcp_server_ui` sub-module)
 - **Drupal Service Integration**: Leverages Drupal's dependency injection container
 - **Session Management**: File-based session storage for MCP server state
 - **Configurable**: Server name, version, pagination, and session TTL via Drupal config
