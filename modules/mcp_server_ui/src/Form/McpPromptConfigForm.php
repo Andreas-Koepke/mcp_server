@@ -48,7 +48,7 @@ final class McpPromptConfigForm extends EntityForm {
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('entity_type.manager'),
-      $container->get('plugin.manager.prompt_argument_completion_provider'),
+      $container->get('plugin.manager.mcp_server.prompt_argument_completion_provider'),
       $container->get('file_system'),
     );
   }

@@ -21,23 +21,16 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 
 ## Modules
 
-- **`mcp_server`**: Runtime module — HTTP transport at `/_mcp`, STDIO
-  via Drush, prompt/resource config entities, plugin managers. No admin
-  UI. No dependency on `drupal/tool`.
-- **`mcp_server_tool_bridge`**: Incubating sub-module that exposes
-  `drupal/tool` tools as MCP tools. Owns the `McpToolConfig` config
-  entity, the `ToolApi` tool plugin + deriver, and the admin UI for
-  tool configurations. Planned to move to its own drupal.org project
-  once the contract stabilises.
+- **`mcp_server`**: Core runtime — MCP protocol implementation, plugin
+  managers, HTTP/STDIO transports.
 - **`mcp_server_ui`**: Admin interface — prompt CRUD forms, resource
-  plugin settings, server settings form. Enable this sub-module for
-  admin pages. Follows the `views`/`views_ui` precedent.
-- **`mcp_server_oauth`**: Opt-in OAuth2 scope-based authorization for
-  MCP tools. Subscribes to `McpAuthorizeCallEvent`, adds the `oauth2`
-  provider to the `/_mcp` route, and enriches the RFC 9728 Protected
-  Resource Metadata response with MCP scopes. Requires
-  `drupal/simple_oauth` and `e0ipso/simple_oauth_21`. See
-  [modules/mcp_server_oauth/README.md](modules/mcp_server_oauth/README.md).
+  plugin settings, and server settings.
+- **`mcp_server_tool_bridge`**: Bridges Drupal Tool API tools into
+  MCP.
+- **`mcp_server_oauth`**: OAuth2 authentication and scope-based
+  authorization for MCP.
+- **`mcp_server_examples`**: Example resource template and completion
+  provider plugins.
 
 **Breaking change**: The `/_mcp` endpoint now requires the
 `access mcp server` permission (previously `access content`). Grant it

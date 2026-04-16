@@ -35,3 +35,10 @@ During server build, `McpServerFactory::registerResources()` reads the
 `mcp_server.resource_plugins` config, filters for enabled plugins, instantiates each via
 `ResourceTemplateManager`, and registers resources with the SDK via
 `$builder->addResourceTemplate()`.
+
+## Built-in Plugins
+
+> **Note:** These plugins are shipped by the `mcp_server_examples` submodule.
+> Enable it with `drush en mcp_server_examples`.
+
+**ContentEntityResourceTemplate** (`Drupal\mcp_server_examples\Plugin\ResourceTemplate\ContentEntityResourceTemplate`) — Exposes Drupal content entities as MCP resources using JSON:API serialization. URI pattern: `drupal://entity/{entity_type}/{entity_id}`.
