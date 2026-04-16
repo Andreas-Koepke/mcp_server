@@ -2,7 +2,7 @@
 id: 4
 group: "test-rescoping"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: "2026-04-15"
 skills:
   - drupal-backend
