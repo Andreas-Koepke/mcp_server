@@ -1,4 +1,4 @@
-mcp_server.tools:
+mcp_server_tool_bridge.tools:
   route_name: entity.mcp_tool_config.collection
   base_route: mcp_server_ui.settings
   title: 'Tools'

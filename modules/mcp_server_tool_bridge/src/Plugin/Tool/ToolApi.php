@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Plugin\Tool;
+namespace Drupal\mcp_server_tool_bridge\Plugin\Tool;
 
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -11,9 +11,10 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\mcp_server\Attribute\Tool;
-use Drupal\mcp_server\Entity\McpToolConfig;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
 use Drupal\mcp_server\Plugin\ToolRegistration;
+use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
+use Drupal\mcp_server_tool_bridge\Plugin\Derivative\McpToolConfigDeriver;
 use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolInterface;
 use Drupal\tool\Tool\ToolManager;
@@ -26,35 +27,24 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Tool plugin that exposes Tool API tools through mcp_server.
+ *
+ * Each enabled McpToolConfig entity is surfaced as a distinct derivative by
+ * McpToolConfigDeriver. The derivative definition carries the MCP tool name,
+ * the backing Tool API tool ID, and an optional description override, so each
+ * derivative acts as a self-contained binding between one MCP tool and one
+ * Tool API tool.
  */
 #[Tool(
   id: 'tool_api',
   label: new TranslatableMarkup('Tool API'),
   description: new TranslatableMarkup('Provides Tool API tools through the MCP protocol.'),
   module_dependencies: ['tool'],
+  deriver: McpToolConfigDeriver::class,
 )]
 final class ToolApi extends ToolPluginBase {
 
   /**
    * Constructs a ToolApi object.
-   *
-   * @param array $configuration
-   *   A configuration array containing information about the plugin
-   *   instance.
-   * @param string $plugin_id
-   *   The plugin ID for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
-   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
-   *   The current user service.
-   * @param \Drupal\tool\Tool\ToolManager $toolManager
-   *   The Tool API plugin manager.
-   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
-   *   The logger channel.
-   * @param \Drupal\Core\TempStore\PrivateTempStoreFactory $tempStoreFactory
-   *   The private tempstore factory.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
-   *   The entity type manager.
    */
   public function __construct(
     array $configuration,
@@ -84,7 +74,7 @@ final class ToolApi extends ToolPluginBase {
       $plugin_definition,
       $container->get('current_user'),
       $container->get('plugin.manager.tool'),
-      $container->get('logger.factory')->get('mcp_server'),
+      $container->get('logger.factory')->get('mcp_server_tool_bridge'),
       $container->get('tempstore.private'),
       $container->get('entity_type.manager'),
     );
@@ -93,8 +83,8 @@ final class ToolApi extends ToolPluginBase {
   /**
    * {@inheritdoc}
    *
-   * The ToolApi plugin is always enabled because it delegates
-   * per-tool enable/disable to McpToolConfig entities.
+   * Derivatives are only emitted for enabled McpToolConfig entities; any
+   * instance that reaches runtime is therefore enabled.
    */
   public function isEnabled(): bool {
     return TRUE;
@@ -104,104 +94,123 @@ final class ToolApi extends ToolPluginBase {
    * {@inheritdoc}
    */
   public function getTools(): array {
-    $tools = [];
+    $mcp_tool_name = $this->pluginDefinition['mcp_tool_name'] ?? NULL;
+    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
+    if ($mcp_tool_name === NULL || $tool_id === NULL) {
+      return [];
+    }
 
     try {
-      $definitions = $this->toolManager->getDefinitions();
-
-      foreach ($definitions as $plugin_id => $definition) {
-        if (!$definition instanceof ToolDefinition) {
-          continue;
-        }
-
-        // Replace colons with ___ for MCP compatibility.
-        $tool_id = str_replace(':', '___', $plugin_id);
-
-        $tools[] = [
-          'id' => $tool_id,
-          'name' => $tool_id,
-          'description' => (string) $definition->getDescription(),
-          'inputSchema' => $this->convertToMcpSchema($definition),
-          'destructive' => $definition->isDestructive(),
-          'readOnly' => FALSE,
-          'idempotent' => FALSE,
-          'openWorld' => TRUE,
-        ];
-      }
+      $definition = $this->toolManager->getDefinition(
+        $this->resolveToolApiId($tool_id),
+        FALSE,
+      );
     }
     catch (\Exception $e) {
-      $this->logger->error('Failed to retrieve Tool API tools: @message', [
+      $this->logger->error('Failed to load Tool API definition @id: @message', [
+        '@id' => $tool_id,
         '@message' => $e->getMessage(),
       ]);
+      return [];
     }
 
-    return $tools;
+    if (!$definition instanceof ToolDefinition) {
+      return [];
+    }
+
+    $description = $this->pluginDefinition['description']
+      ?? (string) $definition->getDescription();
+
+    return [
+      [
+        'id' => $mcp_tool_name,
+        'name' => $mcp_tool_name,
+        'description' => $description,
+        'inputSchema' => $this->convertToMcpSchema($definition),
+        'destructive' => $definition->isDestructive(),
+        'readOnly' => FALSE,
+        'idempotent' => FALSE,
+        'openWorld' => TRUE,
+      ],
+    ];
   }
 
   /**
    * {@inheritdoc}
    */
   public function getRegistrations(): iterable {
+    $mcp_tool_name = $this->pluginDefinition['mcp_tool_name'] ?? NULL;
+    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
+    $derivative_id = $this->getDerivativeId();
+    if ($mcp_tool_name === NULL || $tool_id === NULL || $derivative_id === NULL) {
+      return;
+    }
+
     try {
-      $entities = $this->entityTypeManager
-        ->getStorage('mcp_tool_config')
-        ->loadByProperties(['status' => TRUE]);
+      $definition = $this->toolManager->getDefinition(
+        $this->resolveToolApiId($tool_id),
+        FALSE,
+      );
     }
     catch (\Exception $e) {
-      $this->logger->error(
-        'Failed to load MCP tool config entities: @message',
-        ['@message' => $e->getMessage()],
+      $this->logger->warning(
+        'MCP tool config @id references missing Tool API tool @tool: @message',
+        [
+          '@id' => $derivative_id,
+          '@tool' => $tool_id,
+          '@message' => $e->getMessage(),
+        ],
       );
       return;
     }
 
-    $definitions = $this->toolManager->getDefinitions();
-
-    foreach ($entities as $entity) {
-      assert($entity instanceof McpToolConfig);
-      $tool_api_id = $this->resolveToolApiId($entity->getToolId());
-
-      if (!isset($definitions[$tool_api_id])) {
-        $this->logger->warning(
-          'MCP tool config @id references missing Tool API tool @tool',
-          ['@id' => $entity->id(), '@tool' => $tool_api_id],
-        );
-        continue;
-      }
-
-      $definition = $definitions[$tool_api_id];
-      if (!$definition instanceof ToolDefinition) {
-        continue;
-      }
-
-      $description = $entity->getDescription()
-        ?? (string) $definition->getDescription();
-
-      yield new ToolRegistration(
-        mcpName: (string) $entity->id(),
-        description: $description,
-        inputSchema: $this->convertToMcpSchema($definition),
-        pluginId: $this->getPluginId(),
-        configEntity: $entity,
-      );
+    if (!$definition instanceof ToolDefinition) {
+      return;
     }
+
+    $description = $this->pluginDefinition['description']
+      ?? (string) $definition->getDescription();
+
+    $config_entity = NULL;
+    try {
+      $config_entity = $this->entityTypeManager
+        ->getStorage('mcp_tool_config')
+        ->load($derivative_id);
+    }
+    catch (\Exception) {
+      // Best-effort: registration proceeds without the config entity.
+    }
+
+    yield new ToolRegistration(
+      mcpName: $mcp_tool_name,
+      description: $description,
+      inputSchema: $this->convertToMcpSchema($definition),
+      pluginId: $this->getPluginId(),
+      configEntity: $config_entity instanceof McpToolConfig ? $config_entity : NULL,
+    );
+  }
+
+  /**
+   * Returns the deriver-emitted derivative ID, if any.
+   */
+  private function getDerivativeId(): ?string {
+    $plugin_id = $this->getPluginId();
+    if (!str_contains($plugin_id, ':')) {
+      return NULL;
+    }
+    [, $derivative_id] = explode(':', $plugin_id, 2);
+    return $derivative_id !== '' ? $derivative_id : NULL;
   }
 
   /**
    * {@inheritdoc}
    */
   public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
-    // When a registration is available, extract the Tool API tool
-    // ID from the backing config entity.
-    if ($registration?->configEntity instanceof McpToolConfig) {
-      $plugin_id = $this->resolveToolApiId(
-        $registration->configEntity->getToolId(),
-      );
-    }
-    else {
-      // Fallback: convert tool ID back to plugin ID.
-      $plugin_id = str_replace('___', ':', $toolId);
-    }
+    $tool_id = $this->pluginDefinition['tool_id']
+      ?? ($registration?->configEntity instanceof McpToolConfig
+        ? $registration->configEntity->getToolId()
+        : $toolId);
+    $plugin_id = $this->resolveToolApiId($tool_id);
 
     try {
       $tool = $this->toolManager->createInstance($plugin_id);
@@ -214,7 +223,6 @@ final class ToolApi extends ToolPluginBase {
         ];
       }
 
-      // Set input values with upcasting.
       foreach ($tool->getInputDefinitions() as $name => $definition) {
         if (isset($arguments[$name])) {
           $arguments[$name] = $this->upcastArgument($arguments[$name], $definition);
@@ -222,7 +230,6 @@ final class ToolApi extends ToolPluginBase {
         }
       }
 
-      // Check access.
       if (!$tool->access()) {
         return [
           'success' => FALSE,
@@ -231,10 +238,8 @@ final class ToolApi extends ToolPluginBase {
         ];
       }
 
-      // Execute the tool.
       $tool->execute();
 
-      // Get result.
       $result = $tool->getResult();
       $output_data = [];
 
@@ -256,7 +261,6 @@ final class ToolApi extends ToolPluginBase {
     catch (\Exception $e) {
       $error_message = 'Tool plugin execution failed: ' . $e->getMessage();
 
-      // Add schema hint if available.
       if (isset($tool) && $tool instanceof InputDefinitionRefinerInterface) {
         $input_schema = $this->convertToMcpSchemaFromDefinitions($tool->getInputDefinitions());
         $error_message .= "\nThe tool input schema should match: " . json_encode($input_schema);
@@ -278,18 +282,12 @@ final class ToolApi extends ToolPluginBase {
   /**
    * Resolves a stored tool_id to a Tool API plugin ID.
    *
-   * Config entities store tool IDs in the format
-   * "tool_api:module___tool_name". This strips the MCP plugin
-   * prefix and converts triple underscores back to colons.
-   *
-   * @param string $stored_id
-   *   The stored tool ID from McpToolConfig::getToolId().
-   *
-   * @return string
-   *   The Tool API plugin ID (e.g. "module:tool_name").
+   * Historically stored IDs use the "plugin_id___tool_name" form; the legacy
+   * "tool_api:" prefix and triple-underscore separator are still accepted so
+   * previously-stored configs keep resolving.
    */
   private function resolveToolApiId(string $stored_id): string {
-    $prefix = $this->getPluginId() . ':';
+    $prefix = 'tool_api:';
     if (str_starts_with($stored_id, $prefix)) {
       $stored_id = substr($stored_id, strlen($prefix));
     }
@@ -298,12 +296,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Converts Tool API schema to MCP parameter schema.
-   *
-   * @param \Drupal\tool\Tool\ToolDefinition $definition
-   *   Tool API tool definition.
-   *
-   * @return array
-   *   MCP-compatible parameter schema in JSON Schema format.
    */
   protected function convertToMcpSchema(ToolDefinition $definition): array {
     return $this->convertToMcpSchemaFromDefinitions($definition->getInputDefinitions());
@@ -311,12 +303,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Converts input definitions to MCP schema.
-   *
-   * @param array $input_definitions
-   *   Array of input definitions.
-   *
-   * @return array
-   *   MCP-compatible parameter schema in JSON Schema format.
    */
   protected function convertToMcpSchemaFromDefinitions(array $input_definitions): array {
     $properties = [];
@@ -345,18 +331,11 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Converts an InputDefinition to a JSON Schema property.
-   *
-   * @param \Drupal\tool\TypedData\InputDefinitionInterface $definition
-   *   The input definition.
-   *
-   * @return array
-   *   JSON Schema property definition.
    */
   protected function convertInputDefinitionToSchema(InputDefinitionInterface $definition): array {
     $data_type = $definition->getDataType();
     $schema = [];
 
-    // Map Drupal typed data types to JSON Schema types.
     $type_map = [
       'string' => 'string',
       'integer' => 'integer',
@@ -370,7 +349,6 @@ final class ToolApi extends ToolPluginBase {
       'map' => 'object',
     ];
 
-    // Handle entity reference types.
     if (str_starts_with($data_type, 'entity:') ||
         str_starts_with($data_type, 'entity_reference:') ||
         $data_type === 'entity') {
@@ -381,19 +359,16 @@ final class ToolApi extends ToolPluginBase {
       $schema['type'] = $type_map[$data_type];
     }
     else {
-      // Default to string for unknown types.
       $schema['type'] = 'string';
       $this->logger->warning('Unknown data type @type mapped to string', ['@type' => $data_type]);
     }
 
-    // Add description if available.
     $description = $definition->getDescription();
     if ($description) {
       $existing = $schema['description'] ?? '';
       $schema['description'] = $existing ? $existing . ' ' . (string) $description : (string) $description;
     }
 
-    // Add constraints as additional schema properties.
     $constraints = $definition->getConstraints();
     foreach ($constraints as $constraint_name => $constraint_config) {
       match ($constraint_name) {
@@ -410,11 +385,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Adds length constraints to schema.
-   *
-   * @param array $schema
-   *   The schema array to modify.
-   * @param array|object $constraint
-   *   The constraint configuration.
    */
   protected function addLengthConstraints(array &$schema, array|object $constraint): void {
     $min = is_array($constraint) ? ($constraint['min'] ?? NULL) : ($constraint->min ?? NULL);
@@ -430,11 +400,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Adds range constraints to schema.
-   *
-   * @param array $schema
-   *   The schema array to modify.
-   * @param array|object $constraint
-   *   The constraint configuration.
    */
   protected function addRangeConstraints(array &$schema, array|object $constraint): void {
     $min = is_array($constraint) ? ($constraint['min'] ?? NULL) : ($constraint->min ?? NULL);
@@ -450,11 +415,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Adds regex pattern constraint to schema.
-   *
-   * @param array $schema
-   *   The schema array to modify.
-   * @param array|object $constraint
-   *   The constraint configuration.
    */
   protected function addRegexConstraint(array &$schema, array|object $constraint): void {
     $pattern = is_array($constraint) ? ($constraint['pattern'] ?? NULL) : ($constraint->pattern ?? NULL);
@@ -466,11 +426,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Adds enum constraint to schema.
-   *
-   * @param array $schema
-   *   The schema array to modify.
-   * @param array|object $constraint
-   *   The constraint configuration.
    */
   protected function addEnumConstraint(array &$schema, array|object $constraint): void {
     $choices = is_array($constraint) ? ($constraint['choices'] ?? NULL) : ($constraint->choices ?? NULL);
@@ -482,14 +437,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Upcasts a value according to the input definition.
-   *
-   * @param mixed $argument
-   *   The argument to potentially upcast.
-   * @param mixed $definition
-   *   The associated input definition.
-   *
-   * @return mixed
-   *   The upcasted argument.
    */
   protected function upcastArgument(mixed $argument, mixed $definition): mixed {
     if ($definition instanceof InputDefinitionInterface && ($definition->isMultiple() || $definition->getDataType() == 'list' || $definition instanceof ListInputDefinition)) {
@@ -522,12 +469,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Loops through values and turns entities into handle tokens.
-   *
-   * @param array $values
-   *   The values to process.
-   *
-   * @return array
-   *   The processed values with entities converted to artifact tokens.
    */
   protected function downcastEntityValues(array $values): array {
     foreach ($values as $key => $value) {
@@ -544,17 +485,10 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Creates a handle and stores the entity in temporary storage.
-   *
-   * @param \Drupal\Core\Entity\ContentEntityInterface $entity
-   *   The entity to handle and store.
-   *
-   * @return string
-   *   The entity handle with metadata.
    */
   protected function createHandleTokenForEntity(ContentEntityInterface $entity): string {
     $tempstore = $this->tempStoreFactory->get('ai_tool_artifacts');
 
-    // Generate hash for entity.
     if (!isset($entity->ai_hash)) {
       $hash = substr(md5(serialize($entity)), 0, 6);
       // @phpstan-ignore property.notFound
@@ -565,7 +499,6 @@ final class ToolApi extends ToolPluginBase {
     $output = "Entity object handle token: {$artifact_key}. Entity metadata: "
       . json_encode($this->getEntityMetadata($entity));
 
-    // Store in tempstore.
     $storage_key = str_replace(['{{', '}}'], ['artifact__', ''], $artifact_key);
     $tempstore->delete($storage_key);
     $tempstore->set($storage_key, $entity);
@@ -575,12 +508,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Gets entity metadata for storage with artifact.
-   *
-   * @param \Drupal\Core\Entity\ContentEntityInterface $entity
-   *   The entity.
-   *
-   * @return array
-   *   The entity metadata.
    */
   protected function getEntityMetadata(ContentEntityInterface $entity): array {
     return [
@@ -594,12 +521,6 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * Replaces valid handle with value from tempstore.
-   *
-   * @param mixed $value
-   *   The evaluated value.
-   *
-   * @return mixed
-   *   The original value or the entity from tempstore.
    */
   protected function replaceHandleTokenWithValue(mixed $value): mixed {
     if (is_string($value) && str_starts_with($value, '{{') && str_ends_with($value, '}}')) {
