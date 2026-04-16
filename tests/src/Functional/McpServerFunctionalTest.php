@@ -6,6 +6,8 @@ namespace Drupal\Tests\mcp_server\Functional;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Functional coverage for the core MCP server runtime.
@@ -16,6 +18,8 @@ use Drupal\Tests\BrowserTestBase;
  *
  * @group mcp_server
  */
+#[Group('mcp_server')]
+#[RunTestsInSeparateProcesses]
 final class McpServerFunctionalTest extends BrowserTestBase {
 
   /**
@@ -39,11 +43,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   protected $defaultTheme = 'stark';
 
   /**
-   * Test node IDs for entity query provider tests.
-   */
-  private array $testNodeIds = [];
-
-  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -58,8 +57,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'access mcp server',
       'access mcp server prompts',
     ]);
-
-    $this->createTestContent();
   }
 
   /**
@@ -133,20 +130,19 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * Exercises the entity_query prompt argument completion provider.
+   * Exercises a test prompt argument completion provider.
    */
   private function assertEntityQueryCompletionProvider(): void {
     $this->drupalCreateContentType(['type' => 'article', 'name' => 'Article']);
 
-    $node = $this->drupalCreateNode([
+    $this->drupalCreateNode([
       'type' => 'article',
       'title' => 'Test Article One',
       'status' => 1,
     ]);
-    $this->testNodeIds[] = $node->id();
 
-    $provider = \Drupal::service('plugin.manager.prompt_argument_completion_provider')
-      ->createInstance('entity_query', [
+    $provider = \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider')
+      ->createInstance('test_query', [
         'entity_type' => 'node',
         'bundle' => 'article',
       ]);
@@ -213,39 +209,16 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * Creates baseline test content.
-   */
-  private function createTestContent(): void {
-    // No-op placeholder: content is created by individual scenarios on demand.
-  }
-
-  /**
    * Helper to make POST request to MCP endpoint.
    */
   private function drupalPost(string $path, string $body, array $headers = []) {
-    $session = $this->getSession();
-    $session->setCookie('SIMPLETEST_USER_AGENT', drupal_generate_test_ua($this->databasePrefix));
+    $headers['User-Agent'] = drupal_generate_test_ua($this->databasePrefix);
 
-    $client = $this->getHttpClient();
-    $options = [
+    $response = $this->getHttpClient()->request('POST', $this->buildUrl($path), [
       'body' => $body,
       'headers' => $headers,
       'http_errors' => FALSE,
-    ];
-
-    $driver = $session->getDriver();
-    if (method_exists($driver, 'getClient')) {
-      $client_cookies = $driver->getClient()->getCookieJar()->all();
-      if (!empty($client_cookies)) {
-        $cookie_strings = [];
-        foreach ($client_cookies as $cookie) {
-          $cookie_strings[] = $cookie->getName() . '=' . $cookie->getValue();
-        }
-        $options['headers']['Cookie'] = implode('; ', $cookie_strings);
-      }
-    }
-
-    $response = $client->request('POST', $this->buildUrl($path), $options);
+    ]);
     $stream = $response->getBody();
     if ($stream->isSeekable()) {
       $stream->rewind();

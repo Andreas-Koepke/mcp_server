@@ -1,0 +1,24 @@
+mcp_server.completion_provider.test_static:
+  type: mapping
+  label: 'Test Static Completion Provider Configuration'
+  mapping:
+    values:
+      type: sequence
+      label: 'Static Values'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Value'
+
+mcp_server.completion_provider.test_query:
+  type: mapping
+  label: 'Test Query Completion Provider Configuration'
+  mapping:
+    entity_type:
+      type: string
+      label: 'Entity Type'
+      nullable: true
+    bundle:
+      type: string
+      label: 'Bundle'
+      nullable: true

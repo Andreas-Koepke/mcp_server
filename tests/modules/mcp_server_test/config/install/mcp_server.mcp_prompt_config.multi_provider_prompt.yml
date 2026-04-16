@@ -9,11 +9,11 @@ arguments:
     description: 'Type of opponent to strategize against.'
     required: true
     completion_providers:
-      - plugin_id: static_list
+      - plugin_id: test_static
         configuration:
           values:
             - 'baseline grinder'
-      - plugin_id: entity_query
+      - plugin_id: test_query
         configuration:
           entity_type: node
           bundle: article

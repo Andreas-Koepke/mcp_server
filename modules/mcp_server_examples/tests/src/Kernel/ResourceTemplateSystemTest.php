@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\Tests\mcp_server\Kernel;
+namespace Drupal\Tests\mcp_server_examples\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\Node;
@@ -16,7 +16,7 @@ use Drupal\user\Entity\User;
  * Validates plugin discovery, entity access control, JSON:API
  * serialization, and plugin-based configuration management.
  *
- * @group mcp_server
+ * @group mcp_server_examples
  */
 final class ResourceTemplateSystemTest extends KernelTestBase {
 
@@ -30,6 +30,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     'jsonapi',
     'serialization',
     'mcp_server',
+    'mcp_server_examples',
     'field',
     'text',
     'filter',
