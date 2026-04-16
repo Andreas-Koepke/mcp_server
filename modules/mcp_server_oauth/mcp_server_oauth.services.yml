@@ -34,3 +34,17 @@ services:
     class: Drupal\mcp_server_oauth\EventSubscriber\MetadataCacheSubscriber
     tags:
       - { name: event_subscriber }
+
+  # Enforces OAuth scope policy for MCP operations via authorize event.
+  mcp_server_oauth.authorize_subscriber:
+    class: Drupal\mcp_server_oauth\EventSubscriber\McpAuthorizeOAuthSubscriber
+    arguments:
+      - '@mcp_server_oauth.scope_validator'
+    tags:
+      - { name: event_subscriber }
+
+  # Appends oauth2 provider to the /_mcp route's _auth option.
+  mcp_server_oauth.route_subscriber:
+    class: Drupal\mcp_server_oauth\Routing\RouteSubscriber
+    tags:
+      - { name: event_subscriber }

@@ -571,10 +571,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 02: Relocate OAuth classes and service definitions from core to submodule (depends on: 01)
 
-### Phase 3: New Subscribers and Form Integration
+### ✅ Phase 3: New Subscribers and Form Integration
 **Parallel Tasks:**
-- Task 03: Create McpAuthorizeOAuthSubscriber and RouteSubscriber (depends on: 02)
-- Task 04: McpToolConfig form alter and entity builder for third-party settings (depends on: 02)
+- ✔️ Task 03: Create McpAuthorizeOAuthSubscriber and RouteSubscriber (depends on: 02)
+- ✔️ Task 04: McpToolConfig form alter and entity builder for third-party settings (depends on: 02)
 
 ### Phase 4: Testing and Documentation
 **Parallel Tasks:**
