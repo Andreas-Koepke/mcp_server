@@ -40,17 +40,13 @@ Subscribers listen for `McpAuthorizeCallEvent::EVENT_NAME` and call `$event->den
 to block execution. Denial is immutable -- once denied, subsequent calls are no-ops.
 There is no "allow" API; the default state is allowed.
 
-### Temporary subscriber: OAuthScopeEnforcementSubscriber
+### OAuth2 enforcement
 
-`OAuthScopeEnforcementSubscriber` (`src/EventSubscriber/`) is an `@internal` subscriber
-that enforces OAuth scope requirements on tool calls. It reads the `authentication_mode`
-and `scopes` from the tool's `McpToolConfig` entity and validates bearer tokens via
-`OAuthScopeValidator`.
-
-Service ID: `mcp_server.authorize.oauth_scope_subscriber`.
-
-> **Phase 4 note:** This subscriber will move to the `mcp_server_oauth` sub-module
-> once the OAuth concerns are fully extracted.
+Core ships no OAuth-aware subscribers. The `McpAuthorizeCallEvent` extension point is
+the only hook OAuth enforcement needs; a dedicated `mcp_server_oauth` submodule will
+ship the scope subscriber, scope discovery service, and RFC 9728 metadata publisher.
+Until that submodule lands, all per-call authorization is governed solely by Drupal
+route permissions plus any custom `McpAuthorizeCallEvent` subscribers a site adds.
 
 ## Reference docs
 

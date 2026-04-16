@@ -8,6 +8,12 @@ Tool plugins are discovered via `#[Tool]` PHP 8 attributes under `Plugin\Tool` n
 `ToolPluginManager` (`src/Plugin/ToolPluginManager.php`) extends `DefaultPluginManager`.
 Cache backend: `mcp_server_tool_plugins`, tag: `mcp_server:tools`.
 
+The `#[Tool]` attribute accepts an optional `deriver` class that implements
+`DeriverInterface`. When present, `DefaultPluginManager` wraps discovery with
+`ContainerDerivativeDiscoveryDecorator` automatically; `ToolPluginManager` does not
+override discovery. See [tool-api-bridge.md](tool-api-bridge.md) for the canonical
+deriver example.
+
 ## Interface
 
 `ToolPluginInterface` (`src/Plugin/ToolPluginInterface.php`):

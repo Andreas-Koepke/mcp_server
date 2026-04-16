@@ -191,18 +191,6 @@ final class ToolApi extends ToolPluginBase {
   }
 
   /**
-   * Returns the deriver-emitted derivative ID, if any.
-   */
-  private function getDerivativeId(): ?string {
-    $plugin_id = $this->getPluginId();
-    if (!str_contains($plugin_id, ':')) {
-      return NULL;
-    }
-    [, $derivative_id] = explode(':', $plugin_id, 2);
-    return $derivative_id !== '' ? $derivative_id : NULL;
-  }
-
-  /**
    * {@inheritdoc}
    */
   public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {

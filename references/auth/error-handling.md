@@ -22,4 +22,6 @@ Subscriber denies McpAuthorizeCallEvent (status 403)
 
 - `McpAuthorizeCallEvent` (`src/Event/McpAuthorizeCallEvent.php`)
 - `McpAuthorizationDeniedException` (`src/Exception/McpAuthorizationDeniedException.php`)
-- `OAuthScopeEnforcementSubscriber` (`src/EventSubscriber/OAuthScopeEnforcementSubscriber.php`)
+
+Site-provided subscribers (and the future `mcp_server_oauth` submodule) produce the
+denials that turn into HTTP 401/403 here.
