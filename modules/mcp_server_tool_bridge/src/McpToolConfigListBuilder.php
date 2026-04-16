@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server;
+namespace Drupal\mcp_server_tool_bridge;
 
 use Drupal\Core\Config\Entity\ConfigEntityListBuilder;
 use Drupal\Core\Entity\EntityInterface;
@@ -18,7 +18,6 @@ final class McpToolConfigListBuilder extends ConfigEntityListBuilder {
   public function buildHeader(): array {
     $header['label'] = $this->t('MCP Tool Name');
     $header['tool_id'] = $this->t('Tool ID');
-    $header['authentication_mode'] = $this->t('Authentication');
     $header['status'] = $this->t('Status');
     return $header + parent::buildHeader();
   }
@@ -27,10 +26,9 @@ final class McpToolConfigListBuilder extends ConfigEntityListBuilder {
    * {@inheritdoc}
    */
   public function buildRow(EntityInterface $entity): array {
-    /** @var \Drupal\mcp_server\Entity\McpToolConfig $entity */
+    /** @var \Drupal\mcp_server_tool_bridge\Entity\McpToolConfig $entity */
     $row['label'] = $entity->label();
     $row['tool_id'] = $entity->getToolId();
-    $row['authentication_mode'] = ucfirst($entity->getAuthenticationMode());
     $row['status'] = $entity->status() ? $this->t('Enabled') : $this->t('Disabled');
     return $row + parent::buildRow($entity);
   }

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Controller;
+namespace Drupal\mcp_server_tool_bridge\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
@@ -52,7 +52,6 @@ final class ToolAutocompleteController extends ControllerBase {
     $allTools = $this->toolPluginManager->getAllTools();
 
     foreach ($allTools as $fullToolId => $toolDef) {
-      // Match against tool ID or name/description.
       $name = $toolDef['name'] ?? $fullToolId;
       $description = $toolDef['description'] ?? '';
       $searchableText = strtolower($fullToolId . ' ' . $name . ' ' . $description);
@@ -63,7 +62,6 @@ final class ToolAutocompleteController extends ControllerBase {
           'label' => sprintf('%s (%s)', $name, $fullToolId),
         ];
 
-        // Limit results to prevent overwhelming the UI.
         if (count($matches) >= 10) {
           break;
         }
