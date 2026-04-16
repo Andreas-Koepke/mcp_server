@@ -4,7 +4,7 @@ group: "documentation"
 dependencies:
   - 3
   - 4
-status: "pending"
+status: "completed"
 created: "2026-04-15"
 skills:
   - documentation

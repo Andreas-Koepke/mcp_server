@@ -576,10 +576,10 @@ graph TD
 - ✔️ Task 03: Create McpAuthorizeOAuthSubscriber and RouteSubscriber (depends on: 02)
 - ✔️ Task 04: McpToolConfig form alter and entity builder for third-party settings (depends on: 02)
 
-### Phase 4: Testing and Documentation
+### ✅ Phase 4: Testing and Documentation
 **Parallel Tasks:**
-- Task 05: Test coverage — Functional test + relocated unit test (depends on: 03, 04)
-- Task 06: Documentation updates (depends on: 03, 04)
+- ✔️ Task 05: Test coverage — Functional test + relocated unit test (depends on: 03, 04)
+- ✔️ Task 06: Documentation updates (depends on: 03, 04)
 
 ### Post-phase Actions
 - Verify no OAuth references remain in core: `grep -r "simple_oauth\|OAuthScope" web/modules/contrib/mcp_server/src/ | grep -v modules/`

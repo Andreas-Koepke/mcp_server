@@ -1,14 +1,31 @@
 # OAuth Metadata Discovery
 
-RFC 9728 Protected Resource Metadata publication lives in the forthcoming
-`mcp_server_oauth` submodule. Core no longer ships the scope discovery service or the
-metadata response subscriber that used to aggregate scopes from `McpToolConfig`.
+RFC 9728 Protected Resource Metadata publication lives in the
+`mcp_server_oauth` submodule. When enabled alongside
+`simple_oauth_21`, MCP scope metadata is merged into the
+`/.well-known/oauth-protected-resource` response automatically.
 
-When the OAuth submodule lands, this document will describe:
+## What the submodule publishes
 
-- How the submodule aggregates scopes from its own tool-scope config store.
-- How it hooks into `ResourceMetadataEvents::BUILD` from `simple_oauth_server_metadata`.
-- How it tags metadata responses so they invalidate on tool/scope changes.
+- **`scopes_supported`**: aggregated union of every enabled
+  `McpToolConfig`'s `mcp_server_oauth.scopes` third-party setting,
+  deduplicated and sorted. Computed by
+  `OAuthScopeDiscoveryService::getScopesSupported()`.
+- **Cache tags**: `MetadataCacheSubscriber` attaches the MCP tool-config
+  list cache tag so the metadata response invalidates when any tool's
+  scope list changes.
 
-Until then, sites that need `scopes_supported` must publish it through their own
-`simple_oauth_server_metadata` subscriber.
+## How it hooks in
+
+`ResourceMetadataSubscriber` subscribes to
+`ResourceMetadataEvents::BUILD` from `simple_oauth_21` (or the equivalent
+Protected Resource Metadata event its version exposes) and enriches the
+response in place. It doesn't alter the endpoint URL or other
+`simple_oauth`-provided fields.
+
+## Without the submodule
+
+`simple_oauth_21` continues to serve the base RFC 9728 document with no
+MCP-specific enrichment. Sites that want `scopes_supported` populated
+without enabling `mcp_server_oauth` must ship their own subscriber on
+`ResourceMetadataEvents::BUILD`.

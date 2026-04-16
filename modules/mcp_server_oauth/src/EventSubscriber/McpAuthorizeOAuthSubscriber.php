@@ -26,8 +26,10 @@ final class McpAuthorizeOAuthSubscriber implements EventSubscriberInterface {
    * {@inheritdoc}
    */
   public static function getSubscribedEvents(): array {
+    // The handler dispatches with the EVENT_NAME string, not the FQCN, so
+    // listeners must subscribe by that name to actually fire.
     return [
-      McpAuthorizeCallEvent::class => 'onAuthorize',
+      McpAuthorizeCallEvent::EVENT_NAME => 'onAuthorize',
     ];
   }
 

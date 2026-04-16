@@ -4,9 +4,10 @@
 
 ## Build/Test Commands
 
-- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/ web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/`
+- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/ web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/ web/modules/contrib/mcp_server/modules/mcp_server_oauth/tests/`
 - **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
 - **Run bridge tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/`
+- **Run OAuth tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_oauth/tests/`
 - **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
 - **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
@@ -57,9 +58,10 @@ matching, or resource plugin configuration, **then** read
 [references/resources/index.md](references/resources/index.md).
 
 **When** working with authentication or authorization — `McpAuthorizeCallEvent`,
-`McpOperationDescriptor`, `McpAuthorizationDeniedException`, per-tool OAuth2 modes
-(`required`/`optional`/`disabled`), scope validation, how auth failures become HTTP
-401/403, or RFC 9728 metadata discovery, **then** read
+`McpOperationDescriptor`, `McpAuthorizationDeniedException`, the optional
+`mcp_server_oauth` submodule (per-tool OAuth2 modes `required`/`disabled`,
+`scopes` as third-party settings), scope validation, how auth failures become
+HTTP 401/403, or RFC 9728 metadata discovery, **then** read
 [references/auth/index.md](references/auth/index.md).
 
 **When** working with admin forms — prompt CRUD, resource plugin settings, or server
