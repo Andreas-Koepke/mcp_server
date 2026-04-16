@@ -1,1 +1,36 @@
-services: {}
+services:
+  # Validates OAuth scopes from Simple OAuth access tokens.
+  mcp_server_oauth.scope_validator:
+    class: Drupal\mcp_server_oauth\Service\OAuthScopeValidator
+    arguments:
+      - '@entity_type.manager'
+      - '@request_stack'
+      - '@psr7.http_message_factory'
+      - '@simple_oauth.server.resource_server.factory'
+      - '@psr7.http_foundation_factory'
+
+  # Aggregates OAuth scopes from MCP tool configurations.
+  mcp_server_oauth.scope_discovery:
+    class: Drupal\mcp_server_oauth\Service\OAuthScopeDiscoveryService
+    arguments:
+      - '@entity_type.manager'
+
+  # Converts JSON-RPC auth errors into HTTP 401 with WWW-Authenticate header.
+  mcp_server_oauth.authentication_error_subscriber:
+    class: Drupal\mcp_server_oauth\EventSubscriber\AuthenticationErrorSubscriber
+    tags:
+      - { name: event_subscriber }
+
+  # Extends RFC 9728 Protected Resource Metadata with MCP tool scopes.
+  mcp_server_oauth.resource_metadata_subscriber:
+    class: Drupal\mcp_server_oauth\EventSubscriber\ResourceMetadataSubscriber
+    arguments:
+      - '@mcp_server_oauth.scope_discovery'
+    tags:
+      - { name: event_subscriber }
+
+  # Adds MCP cache tags to OAuth metadata endpoint responses.
+  mcp_server_oauth.metadata_cache_subscriber:
+    class: Drupal\mcp_server_oauth\EventSubscriber\MetadataCacheSubscriber
+    tags:
+      - { name: event_subscriber }

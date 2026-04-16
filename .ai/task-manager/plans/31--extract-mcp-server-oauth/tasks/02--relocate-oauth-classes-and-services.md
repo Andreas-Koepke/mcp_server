@@ -3,7 +3,7 @@ id: 2
 group: "code-relocation"
 dependencies:
   - 1
-status: "pending"
+status: "completed"
 created: "2026-04-15"
 skills:
   - drupal-backend

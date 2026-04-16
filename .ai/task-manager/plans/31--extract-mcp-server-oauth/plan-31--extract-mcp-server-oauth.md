@@ -567,9 +567,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Scaffold `mcp_server_oauth` submodule (info.yml, composer.json, module, schema, services.yml)
 
-### Phase 2: Code Relocation
+### ✅ Phase 2: Code Relocation
 **Parallel Tasks:**
-- Task 02: Relocate OAuth classes and service definitions from core to submodule (depends on: 01)
+- ✔️ Task 02: Relocate OAuth classes and service definitions from core to submodule (depends on: 01)
 
 ### Phase 3: New Subscribers and Form Integration
 **Parallel Tasks:**
