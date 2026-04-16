@@ -3,7 +3,7 @@ id: 3
 group: "event-subscribers"
 dependencies:
   - 2
-status: "pending"
+status: "completed"
 created: "2026-04-15"
 skills:
   - drupal-backend

@@ -6,3 +6,96 @@ declare(strict_types=1);
  * @file
  * Hook implementations for the MCP Server OAuth module.
  */
+
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
+
+/**
+ * Implements hook_form_FORM_ID_alter() for mcp_tool_config_add_form.
+ */
+function mcp_server_oauth_form_mcp_tool_config_add_form_alter(array &$form, FormStateInterface $form_state): void {
+  mcp_server_oauth_form_mcp_tool_config_edit_form_alter($form, $form_state);
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for mcp_tool_config_edit_form.
+ */
+function mcp_server_oauth_form_mcp_tool_config_edit_form_alter(array &$form, FormStateInterface $form_state): void {
+  $form_object = $form_state->getFormObject();
+  if (!method_exists($form_object, 'getEntity')) {
+    return;
+  }
+
+  // Guard: keep this alter a no-op when the tool bridge submodule is absent
+  // or a different entity type reuses the form ID. Referencing the class by
+  // name here is safe because PHP only resolves it during instanceof checks.
+  $entity = $form_object->getEntity();
+  if (!$entity instanceof McpToolConfig) {
+    return;
+  }
+
+  $auth_mode = $entity->getThirdPartySetting('mcp_server_oauth', 'authentication_mode', 'disabled');
+  $scopes = $entity->getThirdPartySetting('mcp_server_oauth', 'scopes', []);
+
+  $discovery = \Drupal::service('mcp_server_oauth.scope_discovery');
+  $available_scopes = $discovery->getScopesSupported();
+  $scope_options = array_combine($available_scopes, $available_scopes);
+
+  $form['oauth'] = [
+    '#type' => 'details',
+    '#title' => t('OAuth2 Authorization'),
+    '#tree' => TRUE,
+    '#open' => $auth_mode !== 'disabled',
+  ];
+
+  $form['oauth']['authentication_mode'] = [
+    '#type' => 'select',
+    '#title' => t('Authentication mode'),
+    '#options' => [
+      'disabled' => t('Disabled'),
+      'required' => t('Required'),
+    ],
+    '#default_value' => $auth_mode,
+    '#description' => t('When set to Required, callers must present an OAuth2 access token with all listed scopes.'),
+  ];
+
+  $form['oauth']['scopes'] = [
+    '#type' => 'select',
+    '#title' => t('Required scopes'),
+    '#options' => $scope_options ?: [],
+    '#default_value' => is_array($scopes) ? $scopes : [],
+    '#multiple' => TRUE,
+    '#description' => t('Scopes the access token must carry. Options are aggregated from every enabled tool configuration.'),
+    '#states' => [
+      'visible' => [
+        ':input[name="oauth[authentication_mode]"]' => ['value' => 'required'],
+      ],
+    ],
+  ];
+
+  $form['#entity_builders'][] = 'mcp_server_oauth_mcp_tool_config_builder';
+}
+
+/**
+ * Entity builder for McpToolConfig OAuth third-party settings.
+ *
+ * Persists the submitted OAuth values into the entity's third-party settings
+ * under the `mcp_server_oauth` namespace so they travel with config exports.
+ */
+function mcp_server_oauth_mcp_tool_config_builder(string $entity_type_id, EntityInterface $entity, array &$form, FormStateInterface $form_state): void {
+  if (!$entity instanceof McpToolConfig) {
+    return;
+  }
+
+  $oauth_values = $form_state->getValue('oauth', []);
+  $auth_mode = $oauth_values['authentication_mode'] ?? 'disabled';
+  $submitted_scopes = $oauth_values['scopes'] ?? [];
+  $scopes = array_values(array_filter(
+    is_array($submitted_scopes) ? $submitted_scopes : [],
+    static fn ($scope): bool => is_string($scope) && $scope !== '',
+  ));
+
+  $entity->setThirdPartySetting('mcp_server_oauth', 'authentication_mode', $auth_mode);
+  $entity->setThirdPartySetting('mcp_server_oauth', 'scopes', $scopes);
+}
