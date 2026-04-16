@@ -479,9 +479,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Create `mcp_server_examples` submodule skeleton
 
-### Phase 2: Plugin Relocation
+### ✅ Phase 2: Plugin Relocation
 **Parallel Tasks:**
-- Task 02: Relocate the three plugin implementations (depends on: 01)
+- ✔️ Task 02: Relocate the three plugin implementations (depends on: 01)
 
 ### Phase 3: Schema and Tests
 **Parallel Tasks:**
