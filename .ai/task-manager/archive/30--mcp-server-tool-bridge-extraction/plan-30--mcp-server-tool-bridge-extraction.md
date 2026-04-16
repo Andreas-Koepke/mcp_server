@@ -288,19 +288,19 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Create mcp_server_tool_bridge submodule skeleton
 
-### Phase 2: Code Migration
+### ✅ Phase 2: Code Migration
 **Parallel Tasks:**
-- Task 02: Relocate entity, form, list builder, controller, and ToolApi plugin (depends on: 01)
-- Task 03: Migrate routes, permissions, links, and config schema (depends on: 01)
+- ✔️ Task 02: Relocate entity, form, list builder, controller, and ToolApi plugin (depends on: 01)
+- ✔️ Task 03: Migrate routes, permissions, links, and config schema (depends on: 01)
 
-### Phase 3: Wiring and Cleanup
+### ✅ Phase 3: Wiring and Cleanup
 **Parallel Tasks:**
-- Task 04: Create McpToolConfigDeriver and clean up core Tool API references (depends on: 02)
+- ✔️ Task 04: Create McpToolConfigDeriver and clean up core Tool API references (depends on: 02)
 
-### Phase 4: Validation and Documentation
+### ✅ Phase 4: Validation and Documentation
 **Parallel Tasks:**
-- Task 05: Relocate and adapt tests (depends on: 02, 03, 04)
-- Task 06: Update documentation (depends on: 02, 03, 04)
+- ✔️ Task 05: Relocate and adapt tests (depends on: 02, 03, 04)
+- ✔️ Task 06: Update documentation (depends on: 02, 03, 04)
 
 ### Post-phase Actions
 Run the plan's Self Validation section end to end.
@@ -308,3 +308,74 @@ Run the plan's Self Validation section end to end.
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-04-16
+
+### Results
+
+- `mcp_server_tool_bridge` submodule now owns `McpToolConfig`
+  (`modules/mcp_server_tool_bridge/src/Entity/`), its admin form, list
+  builder, autocomplete controller, routes, permissions, links, config
+  schema (`mcp_server_tool_bridge.mcp_tool_config.*`), and the `ToolApi`
+  plugin with its `McpToolConfigDeriver`.
+- Core `mcp_server` has no references to `drupal/tool` or any bridge
+  class. `ToolPluginManager` discovers bridge derivatives automatically
+  through the parent `DefaultPluginManager`'s container-aware derivative
+  decorator.
+- `McpToolConfig` now exports only the five allowed keys
+  (`id`, `mcp_tool_name`, `tool_id`, `description`, `status`). OAuth
+  coupling (`authentication_mode`, `scopes`) is fully removed and will
+  return via `mcp_server_oauth` (plan 31).
+- Core deleted `OAuthScopeEnforcementSubscriber`, `ResourceMetadataSubscriber`,
+  `OAuthScopeDiscoveryService`, `OAuthScopeValidator`, `ScopeValidationResult`,
+  and `MetadataCacheSubscriber`. The `McpAuthorizeCallEvent` extension
+  point stands; subscriber deletion does not alter the contract.
+- Tests moved to the submodule: `CustomCallToolHandlerTest`,
+  `McpToolConfigTest`, new `McpToolConfigDeriverTest`. Core's functional
+  test rewritten to cover only prompts, tools listing, and the
+  `entity_query` completion provider.
+- Documentation refreshed: `README.md`, `AGENTS.md`, every
+  `references/tools/*.md`, `references/sdk/tool-dispatch.md`, and the
+  entire `references/auth/` tree now match the post-extraction layout.
+- Validation: 16 PHPUnit tests / 213 assertions green, phpcs clean on
+  the module tree, no residual `simple_oauth`/`OAuth2Scope` references
+  under `modules/mcp_server_tool_bridge/src/`.
+
+### Noteworthy Events
+
+- Config schema key renamed from the plan's suggested
+  `mcp_server.mcp_tool_config.*` to `mcp_server_tool_bridge.mcp_tool_config.*`.
+  `ConfigEntityType::getConfigPrefix()` derives the prefix from the
+  providing module, so the schema key must track the new provider or
+  runtime writes fail validation. Install fixtures were renamed in lock
+  step.
+- `ToolApi::getDerivativeId()` was declared `private`; that collided with
+  the public method inherited from `PluginBase` and produced a fatal on
+  container boot inside kernel tests. Dropped the override; the parent
+  implementation returns the same value.
+- `OAuthScopeValidator` (and `ScopeValidationResult`, `MetadataCacheSubscriber`)
+  were orphaned after the subscribers that consumed them moved out.
+  Left in place they kept `mcp_server` bound to the missing
+  `simple_oauth.server.resource_server.factory` service, breaking
+  container compilation in any environment without `simple_oauth`.
+  Removed as dead code; plan 31 re-introduces the OAuth concerns in a
+  dedicated submodule.
+- The test environment lost its dev dependencies between runs. Restored
+  phpunit, phpspec/prophecy-phpunit, drupal/coder, mink, vfsstream,
+  phpstan-drupal via `composer require --dev -W`. These are root-level
+  dev deps and remain outside the module's own composer.json.
+
+### Necessary follow-ups
+
+- Plan 31 (`mcp_server_oauth` extraction) should re-home the OAuth
+  enforcement subscriber, the scope validator, `ScopeValidationResult`,
+  and the RFC 9728 metadata publication logic. The subscriber contract
+  (`McpAuthorizeCallEvent` + `McpOperationDescriptor`) is already stable.
+- `authentication_mode`/`scopes` configuration has to return as
+  third-party settings or a new config entity owned by the OAuth
+  submodule — deliberately out of scope here.
+- `drupal/mcp_server_tool_bridge` can now be spun out via
+  `git subtree split` once the contract stabilises.
