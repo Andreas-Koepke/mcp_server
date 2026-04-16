@@ -14,7 +14,7 @@ Client sends tools/call
   -> CustomCallToolHandler::handle()
     -> findRegistration() via ToolPluginManager::getRegistrations()
     -> authorize() dispatches McpAuthorizeCallEvent
-      -> Subscribers may deny (e.g., OAuthScopeEnforcementSubscriber)
+      -> Subscribers may deny (site-provided or mcp_server_oauth once it lands)
       -> Denial throws McpAuthorizationDeniedException
     -> ToolPluginManager::createInstance($pluginId)
       -> ToolPluginInterface::executeTool() runs the logic

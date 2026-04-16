@@ -4,8 +4,9 @@
 
 ## Build/Test Commands
 
-- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/`
+- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/ web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/`
 - **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
+- **Run bridge tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/`
 - **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
 - **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
@@ -39,10 +40,12 @@ documentation lives in `references/` — load only the branch you need.
 persisted, or how the SDK's classes are used, **then** read
 [references/sdk/index.md](references/sdk/index.md).
 
-**When** working with the tool system — tool plugin discovery (`#[Tool]` attribute),
-the `ToolPluginInterface` contract, how `drupal/tool` module tools are bridged into MCP
-via the `ToolApi` plugin, or how `McpToolConfig` entities map MCP tool names to Tool API
-tools, **then** read [references/tools/index.md](references/tools/index.md).
+**When** working with the tool system — the `#[Tool]` attribute, the
+`ToolPluginInterface` contract, or the `ToolPluginManager` — these live in core
+(`mcp_server`). The `drupal/tool` bridge (`ToolApi` plugin, `McpToolConfig`
+entity, `McpToolConfigDeriver`) lives in the `mcp_server_tool_bridge` submodule
+at `modules/mcp_server_tool_bridge/`; core has no dependency on `drupal/tool`.
+**Then** read [references/tools/index.md](references/tools/index.md).
 
 **When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
 message templates (text/image/audio/resource), or completion provider plugins that supply

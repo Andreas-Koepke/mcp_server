@@ -1,20 +1,14 @@
 # OAuth Metadata Discovery
 
-How MCP tool scopes are published via RFC 9728 Protected Resource Metadata.
+RFC 9728 Protected Resource Metadata publication lives in the forthcoming
+`mcp_server_oauth` submodule. Core no longer ships the scope discovery service or the
+metadata response subscriber that used to aggregate scopes from `McpToolConfig`.
 
-## Scope aggregation
+When the OAuth submodule lands, this document will describe:
 
-`OAuthScopeDiscoveryService` (`src/Service/OAuthScopeDiscoveryService.php`) loads all
-enabled `McpToolConfig` entities, collects unique scope names, and returns them sorted.
+- How the submodule aggregates scopes from its own tool-scope config store.
+- How it hooks into `ResourceMetadataEvents::BUILD` from `simple_oauth_server_metadata`.
+- How it tags metadata responses so they invalidate on tool/scope changes.
 
-## Metadata endpoint integration
-
-`ResourceMetadataSubscriber` (`src/EventSubscriber/ResourceMetadataSubscriber.php`)
-listens to `ResourceMetadataEvents::BUILD` (from `simple_oauth_server_metadata`) and adds
-the `scopes_supported` field to the RFC 9728 metadata response.
-
-## Cache invalidation
-
-`MetadataCacheSubscriber` (`src/EventSubscriber/MetadataCacheSubscriber.php`) listens to
-`KernelEvents::RESPONSE` (priority 100) and adds the `mcp_server:discovery` cache tag to
-metadata endpoint responses, ensuring they're invalidated when tool configs change.
+Until then, sites that need `scopes_supported` must publish it through their own
+`simple_oauth_server_metadata` subscriber.

@@ -47,10 +47,11 @@ instantiates each, checks `isEnabled()`, and yields their registrations. Duplica
 `mcpName` values are deduplicated: the first registration wins and a warning is logged
 for collisions.
 
-## ToolApi as canonical multi-tool example
+## ToolApi as canonical derivative example
 
-`ToolApi` (`src/Plugin/Tool/ToolApi.php`) overrides `getRegistrations()` to load enabled
-`McpToolConfig` entities directly. Each entity maps to a Tool API tool definition. The
-override attaches the `McpToolConfig` entity to the `ToolRegistration`, making it
-available to authorization subscribers (e.g., for reading `authentication_mode` and
-required scopes).
+`ToolApi` (`modules/mcp_server_tool_bridge/src/Plugin/Tool/ToolApi.php`) is the bridge's
+single plugin; `McpToolConfigDeriver` emits one derivative per enabled `McpToolConfig`
+and each derivative carries its own `mcp_tool_name`, `tool_id`, and `description` in
+its plugin definition. `getRegistrations()` reads those fields from the derivative's
+plugin definition and attaches the backing `McpToolConfig` entity so authorization
+subscribers have access to it through `McpOperationDescriptor::configEntity`.

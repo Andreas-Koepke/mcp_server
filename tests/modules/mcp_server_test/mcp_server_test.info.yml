@@ -5,4 +5,5 @@ package: Testing
 core_version_requirement: ^10 || ^11
 dependencies:
   - tool:tool
+  - mcp_server_tool_bridge:mcp_server_tool_bridge
 hidden: true

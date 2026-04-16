@@ -22,7 +22,13 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 ## Modules
 
 - **`mcp_server`**: Runtime module — HTTP transport at `/_mcp`, STDIO
-  via Drush, config entities, plugin managers. No admin UI.
+  via Drush, prompt/resource config entities, plugin managers. No admin
+  UI. No dependency on `drupal/tool`.
+- **`mcp_server_tool_bridge`**: Incubating sub-module that exposes
+  `drupal/tool` tools as MCP tools. Owns the `McpToolConfig` config
+  entity, the `ToolApi` tool plugin + deriver, and the admin UI for
+  tool configurations. Planned to move to its own drupal.org project
+  once the contract stabilises.
 - **`mcp_server_ui`**: Admin interface — prompt CRUD forms, resource
   plugin settings, server settings form. Enable this sub-module for
   admin pages. Follows the `views`/`views_ui` precedent.
@@ -33,14 +39,17 @@ to any roles that need MCP endpoint access.
 
 ## Features
 
-- **Dynamic Tool Discovery**: MCP tools are provided dynamically from configuration entities
-- **Tool API Integration**: Expose any Tool API tool as an MCP tool without code changes
+- **Dynamic Tool Discovery**: MCP tools are discovered via the
+  `#[Tool]` attribute and plugin derivatives
+- **Tool API Integration**: Enable `mcp_server_tool_bridge` to expose
+  any `drupal/tool` tool as an MCP tool without code changes
 - **Dual Transport Support**:
   - STDIO transport for command-line integration (via Drush)
   - HTTP transport for web-based communication
-- **Admin UI**: Full CRUD interface for managing MCP tool configurations (via `mcp_server_ui` sub-module)
+- **Admin UI**: Tool, prompt, and resource CRUD interfaces provided by
+  the `mcp_server_ui` and `mcp_server_tool_bridge` sub-modules
 - **Drupal Service Integration**: Leverages Drupal's dependency injection container
-- **Session Management**: File-based session storage for MCP server state
+- **Session Management**: Database-backed session storage for MCP server state
 - **Configurable**: Server name, version, pagination, and session TTL via Drupal config
 
 ## Requirements
@@ -133,9 +142,17 @@ For web-based MCP clients, configure them to use:
 
 ## Creating MCP Tools
 
-The MCP Server module integrates with the [Tool API module](https://www.drupal.org/project/tool) to expose any Tool API tool as an MCP tool without requiring code modifications. The Tool API module is a required dependency and will be installed automatically with mcp_server.
+MCP tools come from the `mcp_server_tool_bridge` sub-module, which bridges
+[Tool API module](https://www.drupal.org/project/tool) tools into MCP. Install
+and enable the bridge alongside `mcp_server`:
 
-**Important**: The mcp_server module uses dynamic discovery based on configuration entities. Tools are NOT created using PHP attributes. Instead, all MCP tools come from the Tool API module and are configured through the admin UI.
+```bash
+composer require drupal/tool
+drush pm:enable mcp_server_tool_bridge
+```
+
+Core `mcp_server` has no dependency on `drupal/tool`; disable the bridge if
+you prefer to publish tools through your own `#[Tool]` plugin implementations.
 
 ### Workflow
 
@@ -149,14 +166,13 @@ The MCP Server module integrates with the [Tool API module](https://www.drupal.o
    - Save
 4. **The tool is now available** to AI assistants via MCP protocol
 
-### Authentication Modes
+### Authorization
 
-Each MCP tool configuration supports two authentication modes:
-
-- **`required`**: OAuth2 Bearer token must be present with all specified scopes. Requests without valid authentication receive HTTP 401. Requests with insufficient scopes receive HTTP 403.
-- **`disabled`**: No authentication checks performed. Tool executes for all requests.
-
-Use `required` for tools that modify data or access sensitive information. Use `disabled` only for public, read-only tools with no security concerns.
+All per-call authorization flows through `McpAuthorizeCallEvent`. Core ships
+no OAuth-aware subscribers; per-tool OAuth2 scope enforcement will land with
+the forthcoming `mcp_server_oauth` sub-module. Until then, site-specific
+policies (role checks, allowlists, custom scope schemes) belong in a custom
+`McpAuthorizeCallEvent` subscriber.
 
 ### Example: Exposing a Custom Tool
 

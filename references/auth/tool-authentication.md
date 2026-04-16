@@ -1,30 +1,29 @@
 # Tool Authentication
 
-How OAuth2 protects individual MCP tools.
+Core `mcp_server` and `mcp_server_tool_bridge` ship no per-tool OAuth2 fields. The
+`McpToolConfig` entity in the bridge has no `authentication_mode` or `scopes`
+property -- tool-level authentication is deferred to the forthcoming
+`mcp_server_oauth` submodule.
 
-Each `McpToolConfig` has an `authentication_mode` field:
+## How tools get authorized today
 
-| Mode | Behavior |
-|------|----------|
-| `required` | Bearer token must be present with all required scopes |
-| `optional` | Allows both authenticated and anonymous (not fully differentiated from `disabled`) |
-| `disabled` | No authentication checks |
+All per-call authorization flows through `McpAuthorizeCallEvent`. `CustomCallToolHandler`
+dispatches the event with an `McpOperationDescriptor` (including the backing config
+entity, if any) before running the tool. Any subscriber may call `$event->deny()` to
+block execution with an HTTP status hint.
 
-## Validation flow
+Site-specific auth policies (role checks, IP allowlists, custom scope schemes) belong
+in a subscriber; they do not require any core or bridge changes.
 
-`OAuthScopeEnforcementSubscriber` listens for `McpAuthorizeCallEvent` and checks the
-mode before execution:
-1. Extracts the `McpToolConfig` from the event's `McpOperationDescriptor`
-2. If `required`: calls `OAuthScopeValidator::extractTokenScopes()` to get the bearer
-   token's scopes, then validates them against the tool's required scopes
-3. If token is missing and mode is `required`: denies with HTTP 401
-4. If token scopes are insufficient: denies with HTTP 403
+## Planned OAuth submodule
 
-## Exceptions
+`mcp_server_oauth` will add:
 
-- Missing or invalid token -> `McpAuthorizeCallEvent::deny()` with status 401
-- Valid token but missing scopes -> `McpAuthorizeCallEvent::deny()` with status 403
+- A config entity or plugin that binds one or more OAuth2 scopes to an MCP tool.
+- A subscriber that reads that binding and denies `McpAuthorizeCallEvent` when the
+  bearer token is missing or has insufficient scopes.
+- RFC 9728 metadata publication so clients can discover required scopes.
 
-These denials cause `CustomCallToolHandler` to throw
-`McpAuthorizationDeniedException`, which propagates to the controller for HTTP
-response conversion.
+The authorization contract (`McpAuthorizeCallEvent` + `McpAuthorizationDeniedException`)
+is stable across that extraction; only the OAuth-specific subscribers and entity types
+live in the submodule.

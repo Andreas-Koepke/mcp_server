@@ -2,8 +2,12 @@
 
 How `drupal/tool` module tools become MCP tools.
 
-`ToolApi` (`src/Plugin/Tool/ToolApi.php`) is a `#[Tool(id: 'tool_api')]` plugin that wraps
-the Tool API module's `ToolManager`.
+`ToolApi` (`modules/mcp_server_tool_bridge/src/Plugin/Tool/ToolApi.php`) is a
+`#[Tool(id: 'tool_api', deriver: McpToolConfigDeriver::class)]` plugin in the
+`mcp_server_tool_bridge` submodule. Each derivative represents one enabled
+`McpToolConfig` entity; the derivative's plugin definition carries the bound Tool API
+`tool_id`, and `ToolApi::executeTool()` resolves that id against the Tool API
+`ToolManager` at call time.
 
 ## Schema conversion
 
