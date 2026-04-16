@@ -390,9 +390,9 @@ graph TD
 - ✔️ Task 4: Update core tests and documentation for the UI split (depends on: 2, 3)
 - ✔️ Task 5: Create mcp_server_ui Functional test (depends on: 2, 3)
 
-### Phase 4: Final Validation
+### ✅ Phase 4: Final Validation
 **Parallel Tasks:**
-- Task 6: Run lint, static analysis, and full test suite validation (depends on: 4, 5)
+- ✔️ Task 6: Run lint, static analysis, and full test suite validation (depends on: 4, 5)
 
 ### Post-phase Actions
 - Verify all success criteria from plan are met

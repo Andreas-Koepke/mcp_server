@@ -30,10 +30,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   /**
    * {@inheritdoc}
+   *
+   * Simple_oauth and its dependencies install first so that the container
+   * has its services compiled before mcp_server (whose services.yml hard
+   * references simple_oauth services) is installed in setUp().
    */
   protected static $modules = [
-    'mcp_server',
-    'mcp_server_test',
     'tool',
     'simple_oauth',
     'simple_oauth_server_metadata',
@@ -48,7 +50,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     'field',
     'text',
     'filter',
-    'simple_oauth',
   ];
 
   /**
@@ -82,6 +83,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+
+    // Install mcp_server in a second pass so the kernel rebuild sees
+    // simple_oauth's services, which mcp_server's container hard-references.
+    $this->container->get('module_installer')
+      ->install(['mcp_server', 'mcp_server_test']);
+    $this->container = \Drupal::getContainer();
 
     // Set up OAuth keys to prevent Simple OAuth errors during initialization.
     // Note: We test with cookie authentication rather than OAuth tokens to
