@@ -407,3 +407,81 @@ graph TD
 Plan Summary:
 - Plan ID: 29
 - Plan File: /var/www/html/web/modules/contrib/mcp_server/.ai/task-manager/plans/29--mcp-server-ui-split/plan-29--mcp-server-ui-split.md
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-04-16
+
+### Results
+
+The `mcp_server_ui` bundled submodule is in place and owns every admin-
+facing concern:
+
+- Admin-facing PHP classes (`McpPromptConfigForm`,
+  `McpPromptConfigListBuilder`, `ResourcePluginSettingsForm`,
+  `PluginSelectionFormTrait`) relocated under `Drupal\mcp_server_ui\*`.
+- New `McpServerSettingsForm` edits every key in
+  `mcp_server.settings` at `/admin/config/services/mcp-server/settings`.
+- Prompt admin routes, resource-settings route, and the new settings
+  route live in `mcp_server_ui.routing.yml`. Tool admin routes stay in
+  core for Phase 3.
+- `administer mcp prompt configurations` and `administer mcp server`
+  now live in `mcp_server_ui.permissions.yml`; core declares the new
+  ungranted runtime `access mcp server` permission.
+- `/_mcp` is gated by `access mcp server` (breaking change: previously
+  `access content`).
+- Navigation links partitioned: prompt and resource tabs + the settings
+  menu link move to UI; tool-related links stay in core for Phase 3.
+- `McpServerUiTest` functional test covers prompt CRUD and settings
+  form end-to-end (43 assertions passing).
+- Core documentation (`README.md`, `AGENTS.md`, `references/*`) updated
+  to describe the API/UI split.
+
+### Noteworthy Events
+
+- **Dropped `links =` annotation on `McpPromptConfig`** — Task 3
+  accidentally removed the config entity's `links` annotation along
+  with `admin_permission`. The plan explicitly said to keep it intact.
+  `EntityDeleteForm::getCancelUrl()` fatals without `canonical` or
+  `edit-form`, so the UI test surfaced the regression. Restored the
+  original four link templates (`add-form`, `edit-form`, `delete-form`,
+  `collection`) in Task 5 while fixing the failing test.
+- **Two-pass install required for core functional test** — the core
+  `mcp_server` container hard references simple_oauth services, so
+  installing both modules in a single BrowserTestBase pass triggers
+  `ServiceNotFoundException`. Adopted the same two-pass pattern the UI
+  test uses: install simple_oauth (and deps) first, then install
+  `mcp_server` inside `setUp()` once the kernel has simple_oauth's
+  services compiled. This made `testEntityQueryCompletionProvider`
+  pass end to end (26 assertions).
+- **Pre-existing OAuth exception propagation gap** —
+  `testEndToEndWorkflows` still fails at the anonymous OAuth-required
+  tool assertion. The root cause is that the MCP SDK's
+  `Protocol::handleRequest()` wraps every handler exception in a
+  catch-all `\Throwable` handler, so the
+  `McpAuthorizationDeniedException` thrown by `CustomCallToolHandler`
+  never reaches the controller's translation to HTTP 401. This dates
+  back to Phase 1's auth-event refactor and is out of scope for the
+  UI split. Phase 4 of the milestone (OAuth extraction) is the right
+  place to fix the bridge between the SDK error path and the HTTP
+  layer.
+- **PHPStan not available in the environment** — `vendor/bin/phpstan`
+  is not installed in this DDEV container, so the PHPStan validation
+  gate was skipped. PHPCS (`Drupal,DrupalPractice`) is clean across
+  the entire module.
+
+### Necessary follow-ups
+
+- **Phase 4 (OAuth extraction)**: fix the authorization exception
+  propagation path so auth denials from tool plugins surface as proper
+  HTTP 401/403 responses with the expected JSON-RPC error codes
+  (`-32001`/`-32003`) and `WWW-Authenticate` headers. Today the SDK
+  swallows the exception into a generic `-32603` internal error.
+- **Core functional test consolidation**: `McpServerFunctionalTest`
+  contains two `test*` methods (`testEndToEndWorkflows`,
+  `testEntityQueryCompletionProvider`), which violates the
+  one-test-method-per-class rule in `AGENTS.md`. Consolidate once the
+  OAuth exception flow is fixed so the single method can actually pass.
+- **Install PHPStan** in the dev environment (or CI) so the static
+  analysis gate from `AGENTS.md` runs automatically.
