@@ -594,3 +594,73 @@ graph TD
 Plan Summary:
 - Plan ID: 31
 - Plan File: /var/www/html/web/modules/contrib/mcp_server/.ai/task-manager/plans/31--extract-mcp-server-oauth/plan-31--extract-mcp-server-oauth.md
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-04-16
+
+### Results
+
+Successfully extracted all OAuth2 surface area out of `mcp_server`
+core into the opt-in `mcp_server_oauth` submodule. Core now depends
+on neither `drupal/simple_oauth` nor `e0ipso/simple_oauth_21`:
+`grep -r "simple_oauth\|OAuthScope" web/modules/contrib/mcp_server/src/`
+returns zero hits.
+
+Deliverables:
+- Submodule scaffold: `info.yml`, `composer.json`,
+  `services.yml`, `module` file, and config schema keyed under
+  `mcp_server_tool_bridge.mcp_tool_config.*.third_party.mcp_server_oauth`.
+- Relocated classes: `OAuthScopeValidator`, `ScopeValidationResult`,
+  `OAuthScopeDiscoveryService` (rewritten to aggregate scopes from
+  `McpToolConfig` third-party settings), `AuthenticationErrorSubscriber`,
+  `ResourceMetadataSubscriber`, `MetadataCacheSubscriber`.
+- New subscribers: `McpAuthorizeOAuthSubscriber` listens on
+  `mcp_server.authorize_call` and denies calls 401 / 403 with the
+  correct reason codes; `RouteSubscriber` appends `'oauth2'` to the
+  `/_mcp` route's `_auth` option (dedup-safe).
+- Form alter in `mcp_server_oauth.module` adds the **OAuth2
+  Authorization** details element (mode + scope checklist) to the
+  `McpToolConfig` add/edit forms and persists via an entity builder.
+- Test coverage: one Kernel test for scope aggregation
+  (`OAuthScopeDiscoveryServiceTest`) and one consolidated Functional
+  test (`McpServerOAuthTest`) covering form-driven config save, route
+  auth alteration, and per-call scope enforcement via the event.
+- Documentation updates in `modules/mcp_server_oauth/README.md`,
+  `references/auth/*.md`, root `README.md`, and `AGENTS.md`.
+
+### Noteworthy Events
+
+- **Subscriber never fired**: The first pass keyed
+  `getSubscribedEvents()` on `McpAuthorizeCallEvent::class` (FQCN).
+  Core dispatches with `McpAuthorizeCallEvent::EVENT_NAME`
+  (`'mcp_server.authorize_call'`), which Symfony's dispatcher treats
+  as a distinct listener key. The functional test caught this in the
+  integration leg; fixed by switching to the string constant.
+- **Config schema rejected on save**: The schema key
+  `mcp_tool_config.third_party.mcp_server_oauth` does not match the
+  strict Drupal convention, so every form save failed validation.
+  Fixed by re-keying to
+  `mcp_server_tool_bridge.mcp_tool_config.*.third_party.mcp_server_oauth`.
+- **MCP SDK swallows auth exceptions (upstream, not fixed)**: The
+  SDK's `Protocol::handleRequest()` catches `\Throwable` and wraps
+  every error as a JSON-RPC response, which prevents
+  `McpAuthorizationDeniedException` from reaching the controller for
+  HTTP status translation. The shipped
+  `AuthenticationErrorSubscriber` compensates by mapping JSON-RPC
+  `-32001` responses back to HTTP 401 with the `WWW-Authenticate`
+  header. Documented in references; follow-up upstream fix remains
+  open.
+- **Technical-writer subagent stalled twice**: Ran with zero tool
+  calls on first two invocations. Fallback: did the docs work
+  directly with Read/Edit/Write.
+
+### Necessary follow-ups
+
+- Open an upstream MCP SDK issue about `Protocol::handleRequest()`
+  swallowing typed exceptions so authorization can translate to HTTP
+  status directly without the JSON-RPC round-trip.
+- Consider moving `mcp_server_oauth` to its own drupal.org project
+  once the tool-bridge contract stabilises (parallels the tool_bridge
+  extraction plan).
