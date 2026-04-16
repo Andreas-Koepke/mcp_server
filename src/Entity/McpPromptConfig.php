@@ -6,7 +6,11 @@ namespace Drupal\mcp_server\Entity;
 
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Config\Entity\ConfigEntityStorage;
+use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\Entity\EntityDeleteForm;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 
 /**
@@ -15,49 +19,48 @@ use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
  * This configuration entity stores MCP prompt metadata including name, title,
  * description, arguments, and messages with support for text, images, audio,
  * and embedded resources.
- *
- * @ConfigEntityType(
- *   id = "mcp_prompt_config",
- *   label = @Translation("MCP Prompt Configuration"),
- *   label_collection = @Translation("MCP Prompt Configurations"),
- *   label_singular = @Translation("MCP prompt configuration"),
- *   label_plural = @Translation("MCP prompt configurations"),
- *   label_count = @PluralTranslation(
- *     singular = "@count MCP prompt configuration",
- *     plural = "@count MCP prompt configurations",
- *   ),
- *   handlers = {
- *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
- *     "list_builder" = "Drupal\mcp_server_ui\McpPromptConfigListBuilder",
- *     "form" = {
- *       "add" = "Drupal\mcp_server_ui\Form\McpPromptConfigForm",
- *       "edit" = "Drupal\mcp_server_ui\Form\McpPromptConfigForm",
- *       "delete" = "Drupal\Core\Entity\EntityDeleteForm"
- *     },
- *   },
- *   config_prefix = "mcp_prompt_config",
- *   entity_keys = {
- *     "id" = "id",
- *     "label" = "label",
- *     "status" = "status",
- *   },
- *   config_export = {
- *     "id",
- *     "label",
- *     "title",
- *     "description",
- *     "arguments",
- *     "messages",
- *     "status",
- *   },
- *   links = {
- *     "add-form" = "/admin/config/services/mcp-server/prompt/add",
- *     "edit-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/edit",
- *     "delete-form" = "/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/delete",
- *     "collection" = "/admin/config/services/mcp-server/prompts",
- *   },
- * )
  */
+#[ConfigEntityType(
+  id: 'mcp_prompt_config',
+  label: new TranslatableMarkup('MCP Prompt Configuration'),
+  label_collection: new TranslatableMarkup('MCP Prompt Configurations'),
+  label_singular: new TranslatableMarkup('MCP prompt configuration'),
+  label_plural: new TranslatableMarkup('MCP prompt configurations'),
+  config_prefix: 'mcp_prompt_config',
+  entity_keys: [
+    'id' => 'id',
+    'label' => 'label',
+    'status' => 'status',
+  ],
+  handlers: [
+    'storage' => ConfigEntityStorage::class,
+    'list_builder' => 'Drupal\mcp_server_ui\McpPromptConfigListBuilder',
+    'form' => [
+      'add' => 'Drupal\mcp_server_ui\Form\McpPromptConfigForm',
+      'edit' => 'Drupal\mcp_server_ui\Form\McpPromptConfigForm',
+      'delete' => EntityDeleteForm::class,
+    ],
+  ],
+  links: [
+    'add-form' => '/admin/config/services/mcp-server/prompt/add',
+    'edit-form' => '/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/edit',
+    'delete-form' => '/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/delete',
+    'collection' => '/admin/config/services/mcp-server/prompts',
+  ],
+  label_count: [
+    'singular' => '@count MCP prompt configuration',
+    'plural' => '@count MCP prompt configurations',
+  ],
+  config_export: [
+    'id',
+    'label',
+    'title',
+    'description',
+    'arguments',
+    'messages',
+    'status',
+  ],
+)]
 final class McpPromptConfig extends ConfigEntityBase {
 
   /**
@@ -259,7 +262,7 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   The plugin manager.
    */
   private function getCompletionProviderManager(): PromptArgumentCompletionProviderManager {
-    return \Drupal::service('plugin.manager.prompt_argument_completion_provider');
+    return \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider');
   }
 
   /**

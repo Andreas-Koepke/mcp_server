@@ -6,55 +6,58 @@ namespace Drupal\mcp_server_tool_bridge\Entity;
 
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
+use Drupal\Core\Config\Entity\ConfigEntityStorage;
+use Drupal\Core\Entity\Attribute\ConfigEntityType;
+use Drupal\Core\Entity\EntityDeleteForm;
 use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
  * Defines the MCP Tool Configuration entity.
  *
  * This configuration entity maps Tool API tools to MCP tools, allowing
  * customization of how Drupal tools are exposed to MCP clients.
- *
- * @ConfigEntityType(
- *   id = "mcp_tool_config",
- *   label = @Translation("MCP Tool Configuration"),
- *   label_collection = @Translation("MCP Tool Configurations"),
- *   label_singular = @Translation("MCP tool configuration"),
- *   label_plural = @Translation("MCP tool configurations"),
- *   label_count = @PluralTranslation(
- *     singular = "@count MCP tool configuration",
- *     plural = "@count MCP tool configurations",
- *   ),
- *   handlers = {
- *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
- *     "list_builder" = "Drupal\mcp_server_tool_bridge\McpToolConfigListBuilder",
- *     "form" = {
- *       "add" = "Drupal\mcp_server_tool_bridge\Form\McpToolConfigForm",
- *       "edit" = "Drupal\mcp_server_tool_bridge\Form\McpToolConfigForm",
- *       "delete" = "Drupal\Core\Entity\EntityDeleteForm"
- *     },
- *   },
- *   config_prefix = "mcp_tool_config",
- *   admin_permission = "administer mcp tool configurations",
- *   entity_keys = {
- *     "id" = "id",
- *     "label" = "mcp_tool_name",
- *     "status" = "status",
- *   },
- *   config_export = {
- *     "id",
- *     "mcp_tool_name",
- *     "tool_id",
- *     "description",
- *     "status",
- *   },
- *   links = {
- *     "add-form" = "/admin/config/services/mcp-server/tools/add",
- *     "edit-form" = "/admin/config/services/mcp-server/tools/{mcp_tool_config}/edit",
- *     "delete-form" = "/admin/config/services/mcp-server/tools/{mcp_tool_config}/delete",
- *     "collection" = "/admin/config/services/mcp-server/tools",
- *   }
- * )
  */
+#[ConfigEntityType(
+  id: 'mcp_tool_config',
+  label: new TranslatableMarkup('MCP Tool Configuration'),
+  label_collection: new TranslatableMarkup('MCP Tool Configurations'),
+  label_singular: new TranslatableMarkup('MCP tool configuration'),
+  label_plural: new TranslatableMarkup('MCP tool configurations'),
+  config_prefix: 'mcp_tool_config',
+  admin_permission: 'administer mcp tool configurations',
+  entity_keys: [
+    'id' => 'id',
+    'label' => 'mcp_tool_name',
+    'status' => 'status',
+  ],
+  handlers: [
+    'storage' => ConfigEntityStorage::class,
+    'list_builder' => 'Drupal\mcp_server_tool_bridge\McpToolConfigListBuilder',
+    'form' => [
+      'add' => 'Drupal\mcp_server_tool_bridge\Form\McpToolConfigForm',
+      'edit' => 'Drupal\mcp_server_tool_bridge\Form\McpToolConfigForm',
+      'delete' => EntityDeleteForm::class,
+    ],
+  ],
+  links: [
+    'add-form' => '/admin/config/services/mcp-server/tools/add',
+    'edit-form' => '/admin/config/services/mcp-server/tools/{mcp_tool_config}/edit',
+    'delete-form' => '/admin/config/services/mcp-server/tools/{mcp_tool_config}/delete',
+    'collection' => '/admin/config/services/mcp-server/tools',
+  ],
+  label_count: [
+    'singular' => '@count MCP tool configuration',
+    'plural' => '@count MCP tool configurations',
+  ],
+  config_export: [
+    'id',
+    'mcp_tool_name',
+    'tool_id',
+    'description',
+    'status',
+  ],
+)]
 final class McpToolConfig extends ConfigEntityBase {
 
   /**
