@@ -32,6 +32,12 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - **`mcp_server_ui`**: Admin interface — prompt CRUD forms, resource
   plugin settings, server settings form. Enable this sub-module for
   admin pages. Follows the `views`/`views_ui` precedent.
+- **`mcp_server_oauth`**: Opt-in OAuth2 scope-based authorization for
+  MCP tools. Subscribes to `McpAuthorizeCallEvent`, adds the `oauth2`
+  provider to the `/_mcp` route, and enriches the RFC 9728 Protected
+  Resource Metadata response with MCP scopes. Requires
+  `drupal/simple_oauth` and `e0ipso/simple_oauth_21`. See
+  [modules/mcp_server_oauth/README.md](modules/mcp_server_oauth/README.md).
 
 **Breaking change**: The `/_mcp` endpoint now requires the
 `access mcp server` permission (previously `access content`). Grant it
@@ -168,11 +174,13 @@ you prefer to publish tools through your own `#[Tool]` plugin implementations.
 
 ### Authorization
 
-All per-call authorization flows through `McpAuthorizeCallEvent`. Core ships
-no OAuth-aware subscribers; per-tool OAuth2 scope enforcement will land with
-the forthcoming `mcp_server_oauth` sub-module. Until then, site-specific
-policies (role checks, allowlists, custom scope schemes) belong in a custom
-`McpAuthorizeCallEvent` subscriber.
+All per-call authorization flows through `McpAuthorizeCallEvent`. Core
+ships no OAuth-aware subscribers. Install the optional
+`mcp_server_oauth` sub-module for OAuth2 scope enforcement, or write a
+custom `McpAuthorizeCallEvent` subscriber for other policies (role
+checks, allowlists, API keys, mTLS). See
+[references/auth/index.md](references/auth/index.md) for the contract
+and examples.
 
 ### Example: Exposing a Custom Tool
 

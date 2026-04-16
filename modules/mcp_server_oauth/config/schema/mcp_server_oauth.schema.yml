@@ -1,4 +1,4 @@
-mcp_tool_config.third_party.mcp_server_oauth:
+mcp_server_tool_bridge.mcp_tool_config.*.third_party.mcp_server_oauth:
   type: mapping
   label: 'MCP Server OAuth settings'
   mapping:
