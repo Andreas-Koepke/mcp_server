@@ -27,12 +27,16 @@ final class Tool extends AttributeBase {
    *   The description.
    * @param array $module_dependencies
    *   Array of module machine names this tool depends on.
+   * @param string|null $deriver
+   *   Fully qualified class name of a deriver that emits derivatives of this
+   *   plugin.
    */
   public function __construct(
     public readonly string $id,
     public readonly TranslatableMarkup $label,
     public readonly TranslatableMarkup $description,
     public readonly array $module_dependencies = [],
+    public readonly ?string $deriver = NULL,
   ) {}
 
 }
