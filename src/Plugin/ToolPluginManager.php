@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -47,13 +46,6 @@ final class ToolPluginManager extends DefaultPluginManager {
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\ToolPluginInterface',
-      'Drupal\mcp_server\Attribute\Tool'
-    );
-
-    // Use attribute-based discovery for PHP 8 attributes.
-    $this->discovery = new AttributeClassDiscovery(
-      $this->subdir,
-      $namespaces,
       'Drupal\mcp_server\Attribute\Tool'
     );
 
