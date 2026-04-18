@@ -1,0 +1,19 @@
+id: test_with_args
+label: Test Prompt With Arguments
+title: 'Tennis Match Analysis'
+description: 'Analyze a tennis match based on player and context'
+status: true
+arguments:
+  - label: 'Skill Level'
+    machine_name: skill_level
+    description: 'Player skill level (beginner, intermediate, advanced)'
+    required: true
+  - label: 'Surface'
+    machine_name: surface
+    description: 'Court surface type (clay, grass, hard)'
+    required: false
+messages:
+  - role: user
+    content:
+      - type: text
+        text: 'Analyze match for {{skill_level}} on {{surface}}'
