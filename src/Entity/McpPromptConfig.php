@@ -34,18 +34,9 @@ use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
   ],
   handlers: [
     'storage' => ConfigEntityStorage::class,
-    'list_builder' => 'Drupal\mcp_server_ui\McpPromptConfigListBuilder',
     'form' => [
-      'add' => 'Drupal\mcp_server_ui\Form\McpPromptConfigForm',
-      'edit' => 'Drupal\mcp_server_ui\Form\McpPromptConfigForm',
       'delete' => EntityDeleteForm::class,
     ],
-  ],
-  links: [
-    'add-form' => '/admin/config/services/mcp-server/prompt/add',
-    'edit-form' => '/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/edit',
-    'delete-form' => '/admin/config/services/mcp-server/prompt/{mcp_prompt_config}/delete',
-    'collection' => '/admin/config/services/mcp-server/prompts',
   ],
   label_count: [
     'singular' => '@count MCP prompt configuration',
