@@ -51,24 +51,9 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
       'access content',
       'access mcp server',
       'access mcp server resources',
+      'access mcp server prompts',
+      'access mcp server tools',
     ]);
-
-    // Enable the content_entity resource template plugin so the SDK
-    // registers its URI pattern. Without this the resources/read
-    // dispatch returns ResourceNotFoundException.
-    $this->config('mcp_server.resource_plugins')
-      ->set('plugins', [
-        [
-          'id' => 'content_entity',
-          'enabled' => TRUE,
-          'configuration' => [
-            'enabled' => TRUE,
-            'require_canonical_url' => TRUE,
-            'denied_entity_types' => [],
-          ],
-        ],
-      ])
-      ->save();
   }
 
   /**
@@ -76,7 +61,36 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
    */
   public function testExamplesIntegration(): void {
     $this->assertPluginDiscovery();
+    $this->assertPromptsAvailable();
+    $this->assertToolsAvailable();
     $this->assertContentEntityResourceRoundTrip();
+  }
+
+  /**
+   * Prompts shipped via config/install are listed.
+   */
+  private function assertPromptsAvailable(): void {
+    $session_id = $this->initializeMcpSession();
+    $body = $this->callMcp('prompts/list', [], 300, $session_id);
+
+    $this->assertArrayHasKey('result', $body);
+    $this->assertArrayHasKey('prompts', $body['result']);
+    $this->assertNotEmpty($body['result']['prompts']);
+  }
+
+  /**
+   * Example tool plugins are listed.
+   */
+  private function assertToolsAvailable(): void {
+    $session_id = $this->initializeMcpSession();
+    $body = $this->callMcp('tools/list', [], 400, $session_id);
+
+    $this->assertArrayHasKey('result', $body);
+    $this->assertArrayHasKey('tools', $body['result']);
+
+    $tool_names = array_column($body['result']['tools'], 'name');
+    $this->assertContains('echo:echo', $tool_names);
+    $this->assertContains('content_lookup:content_lookup', $tool_names);
   }
 
   /**

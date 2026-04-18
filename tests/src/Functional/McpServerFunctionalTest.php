@@ -14,7 +14,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Scope limited to module-owned behavior: session init, prompt listing, and
  * the prompt argument completion provider. Tool bridging is exercised by the
- * `mcp_server_tool_bridge` test suite.
+ * `mcp_server_tool_bridge` test suite. Exercises real example plugins from
+ * `mcp_server_examples` rather than test-only fixtures.
  *
  * @group mcp_server
  */
@@ -35,6 +36,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     'field',
     'text',
     'filter',
+    'jsonapi',
+    'serialization',
   ];
 
   /**
@@ -49,13 +52,14 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     parent::setUp();
 
     $this->container->get('module_installer')
-      ->install(['mcp_server', 'mcp_server_tool_bridge', 'mcp_server_test']);
+      ->install(['mcp_server', 'mcp_server_examples']);
     $this->container = \Drupal::getContainer();
 
     user_role_grant_permissions('anonymous', [
       'access content',
       'access mcp server',
       'access mcp server prompts',
+      'access mcp server tools',
     ]);
   }
 
@@ -65,7 +69,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   public function testEndToEndWorkflows(): void {
     $this->assertPromptWithArgumentsRegistered();
     $this->assertPromptWithoutArgumentsStillWorks();
-    $this->assertSamplingToolIsDiscoverable();
+    $this->assertExampleToolIsDiscoverable();
     $this->assertEntityQueryCompletionProvider();
   }
 
@@ -107,26 +111,26 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * The sampling test tool is discoverable via tools/list.
+   * The echo example tool is discoverable via tools/list.
    */
-  private function assertSamplingToolIsDiscoverable(): void {
+  private function assertExampleToolIsDiscoverable(): void {
     $session_id = $this->initializeMcpSession();
     $body = $this->callMcp('tools/list', [], 200, $session_id);
 
     $this->assertArrayHasKey('result', $body);
     $this->assertArrayHasKey('tools', $body['result']);
 
-    $sampling_tool = NULL;
+    $echo_tool = NULL;
     foreach ($body['result']['tools'] as $tool) {
-      if ($tool['name'] === 'Sampling Test') {
-        $sampling_tool = $tool;
+      if ($tool['name'] === 'echo:echo') {
+        $echo_tool = $tool;
         break;
       }
     }
 
-    $this->assertNotNull($sampling_tool);
-    $this->assertArrayHasKey('inputSchema', $sampling_tool);
-    $this->assertArrayHasKey('prompt', $sampling_tool['inputSchema']['properties'] ?? []);
+    $this->assertNotNull($echo_tool, 'Echo tool should be discoverable');
+    $this->assertArrayHasKey('inputSchema', $echo_tool);
+    $this->assertArrayHasKey('message', $echo_tool['inputSchema']['properties'] ?? []);
   }
 
   /**
@@ -142,7 +146,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ]);
 
     $provider = \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider')
-      ->createInstance('test_query', [
+      ->createInstance('entity_query', [
         'entity_type' => 'node',
         'bundle' => 'article',
       ]);
