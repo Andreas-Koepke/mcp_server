@@ -15,6 +15,17 @@ drush en mcp_server_examples
 
 ## Included Plugins
 
+### Tools
+
+Enabling this module ships two tool plugins that demonstrate the
+`#[Tool]` attribute and `ToolPluginBase` contract from `mcp_server`.
+
+- **EchoTool** (`echo`): Echoes back an input `message` with an optional
+  `prefix`. Useful as a minimal "hello world" for clients.
+- **ContentLookupTool** (`content_lookup`): Loads a node by ID and
+  returns its title and body text. Enforces the `access content`
+  permission and honors per-node view access.
+
 ### Resource Templates
 
 - **ContentEntityResourceTemplate** (`content_entity`): Exposes Drupal content
@@ -22,6 +33,9 @@ drush en mcp_server_examples
   JSON:API serialization to provide a structured representation of the entities.
   - **URI Pattern**: `drupal://entity/{entity_type}/{entity_id}`
   - **Example**: `drupal://entity/node/1`
+
+The `content_entity` resource template is enabled automatically on
+module install via `config/install/mcp_server.resource_plugins.yml`.
 
 ### Prompt Argument Completion Providers
 
@@ -34,6 +48,13 @@ prompt arguments.
 - **StaticListCompletionProvider** (`static_list`): Provides autocomplete
   suggestions from a static, hardcoded list of values defined in the plugin
   configuration.
+
+### Prompt Configurations
+
+Eight example prompt configurations ship via `config/install/` and
+are visible in `prompts/list` immediately after module install. They
+demonstrate text/image/audio/resource message templates, argument
+definitions, and chained completion providers.
 
 ## Usage
 

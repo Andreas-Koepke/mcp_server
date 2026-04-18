@@ -251,3 +251,74 @@ Run full validation suite after Phase 3 completes.
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-04-18
+
+### Results
+- Added two MCP-native tool plugins to `mcp_server_examples`:
+  `EchoTool` (plugin id `echo`) and `ContentLookupTool`
+  (plugin id `content_lookup`, `node` module dependency). Both
+  override `defaultConfiguration()` to return `enabled: TRUE`
+  so they surface without admin configuration.
+- Migrated eight prompt configurations from `mcp_server_test`
+  to `mcp_server_examples/config/install/`. `multi_provider_prompt`
+  was rewired from `test_static` / `test_query` to the real
+  `static_list` / `entity_query` completion providers.
+- Shipped `mcp_server.resource_plugins.yml` via
+  `mcp_server_examples/config/install/` so the
+  `ContentEntityResourceTemplate` plugin is enabled out of the
+  box on fresh installs.
+- Removed the now-redundant `config/install/` directory from
+  `mcp_server_test` and dropped its `mcp_server_tool_bridge`
+  dependency. The completion-provider schema file was kept
+  because `TestStatic/TestQueryCompletionProvider` still exist.
+- Added `drupal:node`, `jsonapi` and `serialization` modules
+  to relevant dependency / `$modules` lists.
+- Updated `McpServerFunctionalTest` to install
+  `mcp_server_examples` and assert on the echo tool and the
+  `entity_query` completion provider.
+- Updated `McpServerExamplesFunctionalTest` to drop the manual
+  resource_plugins config (now shipped), grant the required
+  anonymous permissions, and assert prompts + tools appear.
+- Refreshed `modules/mcp_server_examples/README.md` to cover
+  the new tool plugins, the auto-enabled resource template,
+  and the ship-on-install prompt configurations.
+
+### Validation
+- `vendor/bin/phpunit` across core, examples, tool bridge and
+  OAuth suites: **19 tests / 260 assertions / 0 failures**.
+- `vendor/bin/phpcs --standard=Drupal,DrupalPractice` on the
+  module: clean.
+- `vendor/bin/phpstan analyse`: exit 0; the one reported
+  "unmatchedIdentifier" notice originates in
+  `modules/mcp_server_tool_bridge/src/Plugin/Tool/ToolApi.php`
+  which this plan did not modify.
+- `vendor/bin/drush php:eval` confirmed the tool plugin
+  manager discovers both `echo` and `content_lookup` on the
+  running site.
+
+### Noteworthy Events
+- During Task 3 the schema file at
+  `tests/modules/mcp_server_test/config/schema/mcp_server_test.schema.yml`
+  was initially removed along with `config/install/`. It
+  defines the `mcp_server.completion_provider.test_static`
+  and `mcp_server.completion_provider.test_query` schemas
+  that the remaining `TestStaticCompletionProvider` and
+  `TestQueryCompletionProvider` still depend on. The file
+  was restored before the Phase 2 commit to keep those
+  fixtures functional.
+- The module was executed on the active development site
+  where `mcp_server.resource_plugins` was already present in
+  the active config (with `denied_entity_types: [node]`).
+  Drupal's config install logic correctly skips the install
+  file in that case — the ship-on-install path was validated
+  by the functional test which runs against a clean DB.
+
+### Necessary follow-ups
+- None. The plan's Self Validation items 1–3 all pass; items
+  4–7 (install + drush mcp:call) are covered by the functional
+  tests which exercise the same endpoints against a clean
+  site.
