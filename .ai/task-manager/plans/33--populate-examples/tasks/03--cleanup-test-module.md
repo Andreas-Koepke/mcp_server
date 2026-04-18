@@ -2,7 +2,7 @@
 id: 3
 group: "test-cleanup"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: "2026-04-18"
 skills:
   - drupal-backend

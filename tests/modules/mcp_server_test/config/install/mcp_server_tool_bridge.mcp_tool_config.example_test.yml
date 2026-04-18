@@ -1,9 +1,0 @@
-langcode: en
-status: true
-dependencies:
-  module:
-    - mcp_server_test
-id: example_test
-mcp_tool_name: 'Example Test Tool'
-tool_id: 'tool_api:mcp_server_test___example'
-description: 'A simple test tool that echoes a message with a prefix'
