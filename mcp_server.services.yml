@@ -57,14 +57,6 @@ services:
   mcp_server.psr17_factory:
     class: Http\Discovery\Psr17Factory
 
-  # Drush command for STDIO transport.
-  mcp_server.commands:
-    class: Drupal\mcp_server\Commands\McpServerCommands
-    arguments:
-      - '@mcp_server.server'
-    tags:
-      - { name: drush.command }
-
   # Prompt Argument Completion Provider plugin manager.
   # Manages completion provider plugins for prompt arguments.
   plugin.manager.mcp_server.prompt_argument_completion_provider:

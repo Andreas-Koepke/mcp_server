@@ -1,6 +1,6 @@
 # MCP SDK Integration
 
-How this module integrates with `mcp/sdk ^0.1.0`.
+How this module integrates with `mcp/sdk ^0.4.0`.
 
 - [server-lifecycle.md](server-lifecycle.md) — Server build, configuration, HTTP and STDIO request handling
 - [tool-dispatch.md](tool-dispatch.md) — How `tools/call` requests bypass SDK dispatch and reach Drupal plugins

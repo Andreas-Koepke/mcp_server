@@ -479,7 +479,6 @@ final class ToolApi extends ToolPluginBase {
 
     if (!isset($entity->ai_hash)) {
       $hash = substr(md5(serialize($entity)), 0, 6);
-      // @phpstan-ignore property.notFound
       $entity->ai_hash = $hash;
     }
 

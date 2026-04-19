@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Commands;
+namespace Drupal\mcp_server\Drush\Commands;
 
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drush\Attributes as CLI;
+use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
 use Mcp\Server;
 use Mcp\Server\Transport\StdioTransport;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Drush commands for MCP Server.
@@ -18,10 +20,13 @@ use Mcp\Server\Transport\StdioTransport;
  */
 final class McpServerCommands extends DrushCommands {
 
+  use AutowireTrait;
+
   /**
    * Constructs a new McpServerCommands object.
    */
   public function __construct(
+    #[Autowire(service: 'mcp_server.server')]
     private readonly Server $mcpServer,
   ) {
     parent::__construct();

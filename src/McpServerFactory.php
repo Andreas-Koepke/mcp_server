@@ -149,7 +149,7 @@ final class McpServerFactory {
       $this->logger,
       $this->completionProviderManager,
     );
-    $builder->addLoaders($prompt_loader);
+    $builder->addLoader($prompt_loader);
   }
 
   /**

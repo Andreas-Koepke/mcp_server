@@ -73,7 +73,7 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
     assert($request instanceof CallToolRequest);
 
     $tool_name = $request->name;
-    $arguments = $request->arguments ?? [];
+    $arguments = $request->arguments;
     $gateway = new ClientGateway($session);
 
     $registration = $this->findRegistration($tool_name);

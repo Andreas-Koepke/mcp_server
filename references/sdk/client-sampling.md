@@ -9,7 +9,7 @@ Tools that need sampling implement `ClientGatewayAwareInterface` and use
 final class MyTool extends ToolPluginBase implements ClientGatewayAwareInterface {
   use McpToolSamplingTrait;
 
-  public function executeTool(string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
+  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
     if ($gateway) {
       $this->setClientGateway($gateway);
     }
