@@ -38,6 +38,7 @@ services:
       - '@event_dispatcher'
       - '@current_user'
       - '@request_stack'
+      - '@service_container'
 
   # MCP Server.
   # The main server instance created by the factory.

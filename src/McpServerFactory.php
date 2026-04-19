@@ -16,6 +16,7 @@ use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Mcp\Server;
 use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionStoreInterface;
+use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -58,6 +59,8 @@ final class McpServerFactory {
    *   The current user.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
    *   The request stack.
+   * @param \Psr\Container\ContainerInterface $container
+   *   The service container.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -72,6 +75,7 @@ final class McpServerFactory {
     private readonly SymfonyEventDispatcherInterface $symfonyDispatcher,
     private readonly AccountProxyInterface $currentUser,
     private readonly RequestStack $requestStack,
+    private readonly ContainerInterface $container,
   ) {}
 
   /**
@@ -93,7 +97,8 @@ final class McpServerFactory {
       ->setPaginationLimit($pagination_limit)
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
-      ->setSession($this->sessionStore);
+      ->setSession($this->sessionStore)
+      ->setContainer($this->container);
 
     $custom_handler = new CustomCallToolHandler(
       $this->toolPluginManager,
