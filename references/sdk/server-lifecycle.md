@@ -29,7 +29,7 @@ The factory takes plugin managers directly (no intermediate bridge services):
 | Dependency | Purpose |
 |------------|---------|
 | `ToolPluginManager` | Tool registration and plugin instantiation |
-| `ResourceTemplateManager` | Resource template plugin discovery |
+| `ResourceTemplateProviderManager` | Resource template provider plugin discovery |
 | `PromptArgumentCompletionProviderManager` | Prompt argument autocompletion |
 | `NotificationProviderManager` | Notification plugin iteration (phase 1: empty) |
 | `EntityTypeManagerInterface` | Loading `McpPromptConfig` entities |
@@ -47,8 +47,8 @@ Each is registered via `$builder->addTool()` with a noop handler, because
 `EntityTypeManagerInterface` and registers them with the SDK's prompt registry
 (see [prompt-registration.md](prompt-registration.md)).
 
-**Resources** -- Enabled resource template plugins are loaded from the
-`mcp_server.resource_plugins` config object. Each plugin's `getResources()` output is
+**Resources** -- Enabled resource template provider plugins are loaded from the
+`mcp_server.resource_template_providers` config object. Each plugin's `getResources()` output is
 registered via `$builder->addResourceTemplate()` with URI patterns.
 
 **Notifications** -- `NotificationProviderManager` is injected but currently

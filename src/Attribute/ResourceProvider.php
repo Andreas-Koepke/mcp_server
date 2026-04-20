@@ -8,16 +8,18 @@ use Drupal\Component\Plugin\Attribute\AttributeBase;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
- * Defines a Resource Template attribute.
+ * Defines a Resource Provider attribute.
  *
- * Resource Template plugins expose Drupal data as MCP resources with
- * URI-based access patterns and proper access control.
+ * Resource Provider plugins enumerate one or more concrete MCP resources
+ * (not URI templates) and supply their content. Each enumerated resource
+ * has a fully-qualified URI discoverable via the MCP `resources/list`
+ * endpoint.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
-final class ResourceTemplate extends AttributeBase {
+final class ResourceProvider extends AttributeBase {
 
   /**
-   * Constructs a ResourceTemplate attribute.
+   * Constructs a ResourceProvider attribute.
    *
    * @param string $id
    *   The plugin ID.
@@ -26,7 +28,7 @@ final class ResourceTemplate extends AttributeBase {
    * @param \Drupal\Core\StringTranslation\TranslatableMarkup $description
    *   The description.
    * @param array $module_dependencies
-   *   Array of module machine names this resource depends on.
+   *   Array of module machine names this resource provider depends on.
    */
   public function __construct(
     public readonly string $id,

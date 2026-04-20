@@ -30,9 +30,9 @@
 
 ## Architecture Reference
 
-This module bridges `mcp/sdk ^0.1.0` with Drupal's plugin system and config entities.
+This module bridges `mcp/sdk ^0.4.0` with Drupal's plugin system and config entities.
 The core module has no Drupal module dependencies (`mcp_server.info.yml` declares none)
-and only requires `php ^8.3` and `mcp/sdk ^0.1.0` at the Composer level. OAuth2 and
+and only requires `php ^8.3` and `mcp/sdk ^0.4.0` at the Composer level. OAuth2 and
 other optional integrations live in sub-modules or as event subscribers. Detailed
 documentation lives in `references/` — load only the branch you need.
 
@@ -55,10 +55,14 @@ autocomplete values, **then** read
 `EntityQueryCompletionProvider` and `StaticListCompletionProvider` live in
 `modules/mcp_server_examples/`.
 
-**When** working with resources — `ResourceTemplateInterface` plugins, URI template
-matching, or resource plugin configuration, **then** read
+**When** working with resources — both `ResourceTemplateProviderInterface` plugins
+(parameterized URI templates stored in `mcp_server.resource_template_providers`) and
+`ResourceProviderInterface` plugins (concrete URIs stored in
+`mcp_server.resource_providers`), URI template matching, or resource plugin
+configuration, **then** read
 [references/resources/index.md](references/resources/index.md). Note that
-`ContentEntityResourceTemplate` lives in `modules/mcp_server_examples/`.
+`ContentEntityResourceTemplate` and `ContentTypeListResource` both live in
+`modules/mcp_server_examples/`.
 
 **When** working with authentication or authorization — `McpAuthorizeCallEvent`,
 `McpOperationDescriptor`, `McpAuthorizationDeniedException`, the optional

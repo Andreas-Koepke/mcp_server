@@ -17,17 +17,17 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Base class for Resource Template plugins.
+ * Base class for Resource Provider plugins.
  *
- * Provides common functionality and helper methods for resource template
- * plugins that expose Drupal data through the MCP protocol.
+ * Provides common functionality for plugins that enumerate concrete MCP
+ * resources and supply their content.
  */
-abstract class ResourceTemplateBase extends PluginBase implements ResourceTemplateInterface, ContainerFactoryPluginInterface {
+abstract class ResourceProviderBase extends PluginBase implements ResourceProviderInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;
 
   /**
-   * Constructs a ResourceTemplateBase object.
+   * Constructs a ResourceProviderBase object.
    *
    * @param array $configuration
    *   A configuration array containing information about the plugin instance.
@@ -130,9 +130,6 @@ abstract class ResourceTemplateBase extends PluginBase implements ResourceTempla
   /**
    * Provides default configuration for this plugin.
    *
-   * Subclasses can override this method to provide plugin-specific default
-   * configuration values.
-   *
    * @return array
    *   The default configuration array.
    */
@@ -143,76 +140,24 @@ abstract class ResourceTemplateBase extends PluginBase implements ResourceTempla
   }
 
   /**
-   * Builds configuration form elements for this plugin.
-   *
-   * Subclasses can override this method to provide plugin-specific
-   * configuration options in the unified settings form.
-   *
-   * @param array $form
-   *   The form array.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state object.
-   *
-   * @return array
-   *   The modified form array with plugin configuration elements.
+   * {@inheritdoc}
    */
   public function buildConfigurationForm(array $form, FormStateInterface $form_state): array {
     return $form;
   }
 
   /**
-   * Validates the configuration form.
-   *
-   * Subclasses can override this method to provide plugin-specific validation
-   * logic for configuration form elements.
-   *
-   * @param array $form
-   *   The form array.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state object.
+   * {@inheritdoc}
    */
   public function validateConfigurationForm(array &$form, FormStateInterface $form_state): void {
     // No validation by default.
   }
 
   /**
-   * Handles submission of the configuration form.
-   *
-   * Subclasses can override this method to process submitted configuration
-   * values before they are saved.
-   *
-   * @param array $form
-   *   The form array.
-   * @param \Drupal\Core\Form\FormStateInterface $form_state
-   *   The form state object.
+   * {@inheritdoc}
    */
   public function submitConfigurationForm(array &$form, FormStateInterface $form_state): void {
     // No additional processing by default.
-  }
-
-  /**
-   * Parses a resource URI into components.
-   *
-   * This helper method extracts entity type and entity ID from URIs following
-   * the pattern 'drupal://entity/{entity_type}/{entity_id}'.
-   *
-   * @param string $uri
-   *   URI in format 'drupal://entity/{entity_type}/{entity_id}'.
-   *
-   * @return array{entity_type: string, entity_id: string}|null
-   *   Associative array with 'entity_type' and 'entity_id' keys, or NULL if
-   *   the URI doesn't match the expected pattern.
-   */
-  protected function parseUri(string $uri): ?array {
-    // Pattern: drupal://entity/{entity_type}/{entity_id}.
-    if (!preg_match('#^drupal://entity/([^/]+)/(.+)$#', $uri, $matches)) {
-      return NULL;
-    }
-
-    return [
-      'entity_type' => $matches[1],
-      'entity_id' => $matches[2],
-    ];
   }
 
 }

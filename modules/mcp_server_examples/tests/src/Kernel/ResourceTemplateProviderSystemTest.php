@@ -11,14 +11,14 @@ use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 
 /**
- * Tests the MCP Resource Template system integration.
+ * Tests the MCP Resource Template Provider system integration.
  *
  * Validates plugin discovery, entity access control, JSON:API
  * serialization, and plugin-based configuration management.
  *
  * @group mcp_server_examples
  */
-final class ResourceTemplateSystemTest extends KernelTestBase {
+final class ResourceTemplateProviderSystemTest extends KernelTestBase {
 
   /**
    * {@inheritdoc}
@@ -43,11 +43,11 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
   ];
 
   /**
-   * The resource template manager.
+   * The resource template provider manager.
    *
-   * @var \Drupal\mcp_server\Plugin\ResourceTemplateManager
+   * @var \Drupal\mcp_server\Plugin\ResourceTemplateProviderManager
    */
-  private $resourceTemplateManager;
+  private $resourceTemplateProviderManager;
 
   /**
    * Test user with view unpublished permission.
@@ -109,17 +109,17 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $this->container->get('kernel')->rebuildContainer();
 
     $container = $this->container->get('kernel')->getContainer();
-    $this->resourceTemplateManager = $container
-      ->get('plugin.manager.mcp_server.resource_template');
+    $this->resourceTemplateProviderManager = $container
+      ->get('plugin.manager.mcp_server.resource_template_provider');
 
-    $this->resourceTemplateManager->clearCachedDefinitions();
+    $this->resourceTemplateProviderManager->clearCachedDefinitions();
   }
 
   /**
    * Tests plugin discovery and instantiation.
    */
   public function testPluginDiscovery(): void {
-    $definitions = $this->resourceTemplateManager->getDefinitions();
+    $definitions = $this->resourceTemplateProviderManager->getDefinitions();
 
     $this->assertArrayHasKey(
       'content_entity',
@@ -133,12 +133,12 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $this->assertArrayHasKey('module_dependencies', $plugin_def);
     $this->assertContains('jsonapi', $plugin_def['module_dependencies']);
 
-    $plugin = $this->resourceTemplateManager
+    $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');
     $this->assertInstanceOf(
-      'Drupal\mcp_server\Plugin\ResourceTemplateInterface',
+      'Drupal\mcp_server\Plugin\ResourceTemplateProviderInterface',
       $plugin,
-      'Plugin implements ResourceTemplateInterface',
+      'Plugin implements ResourceTemplateProviderInterface',
     );
   }
 
@@ -146,7 +146,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
    * Tests entity type discovery.
    */
   public function testEntityDiscovery(): void {
-    $plugin = $this->resourceTemplateManager
+    $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');
     $resources = $plugin->getResources();
 
@@ -205,7 +205,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     ]);
     $unpublished_node->save();
 
-    $plugin = $this->resourceTemplateManager
+    $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');
 
     $access = $plugin->checkAccess(
@@ -256,7 +256,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     ]);
     $node->save();
 
-    $plugin = $this->resourceTemplateManager
+    $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');
     $content = $plugin->getResourceContent(
       "drupal://entity/node/{$node->id()}",
@@ -278,7 +278,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
    */
   public function testPluginConfiguration(): void {
     $config = $this->container->get('config.factory')
-      ->getEditable('mcp_server.resource_plugins');
+      ->getEditable('mcp_server.resource_template_providers');
 
     $plugins = [
       [
@@ -290,7 +290,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $config->set('plugins', $plugins)->save();
 
     $loaded = $this->container->get('config.factory')
-      ->get('mcp_server.resource_plugins');
+      ->get('mcp_server.resource_template_providers');
     $loaded_plugins = $loaded->get('plugins');
     $this->assertNotEmpty($loaded_plugins);
     $this->assertSame('content_entity', $loaded_plugins[0]['id']);
@@ -299,13 +299,13 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $loaded_plugins[0]['enabled'] = FALSE;
     $config->set('plugins', $loaded_plugins)->save();
     $reloaded = $this->container->get('config.factory')
-      ->get('mcp_server.resource_plugins');
+      ->get('mcp_server.resource_template_providers');
     $reloaded_plugins = $reloaded->get('plugins');
     $this->assertFalse($reloaded_plugins[0]['enabled']);
 
     $config->set('plugins', [])->save();
     $cleared = $this->container->get('config.factory')
-      ->get('mcp_server.resource_plugins');
+      ->get('mcp_server.resource_template_providers');
     $this->assertEmpty($cleared->get('plugins'));
   }
 
@@ -313,7 +313,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
    * Tests invalid URI handling.
    */
   public function testInvalidUriHandling(): void {
-    $plugin = $this->resourceTemplateManager
+    $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');
 
     $content = $plugin->getResourceContent('invalid://uri/format');
@@ -351,7 +351,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
    */
   public function testConfigurationValidation(): void {
     $config = $this->container->get('config.factory')
-      ->getEditable('mcp_server.resource_plugins');
+      ->getEditable('mcp_server.resource_template_providers');
 
     $plugins = [
       [
@@ -363,7 +363,7 @@ final class ResourceTemplateSystemTest extends KernelTestBase {
     $config->set('plugins', $plugins)->save();
 
     $loaded = $this->container->get('config.factory')
-      ->get('mcp_server.resource_plugins');
+      ->get('mcp_server.resource_template_providers');
     $loaded_plugins = $loaded->get('plugins');
     $this->assertIsArray($loaded_plugins[0]['configuration']);
     $this->assertIsBool($loaded_plugins[0]['enabled']);

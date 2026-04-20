@@ -22,3 +22,17 @@ mcp_server.completion_provider.test_query:
       type: string
       label: 'Bundle'
       nullable: true
+
+mcp_server.resource_provider.test_resource:
+  type: mapping
+  label: 'Test Resource Provider Configuration'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enabled'
+    forbid:
+      type: boolean
+      label: 'Force checkAccess() to deny'
+    missing:
+      type: boolean
+      label: 'Force getResourceContent() to return NULL'

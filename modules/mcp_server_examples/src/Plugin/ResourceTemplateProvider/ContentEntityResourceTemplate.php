@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_examples\Plugin\ResourceTemplate;
+namespace Drupal\mcp_server_examples\Plugin\ResourceTemplateProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
@@ -19,8 +19,8 @@ use Drupal\jsonapi\JsonApiResource\NullIncludedData;
 use Drupal\jsonapi\JsonApiResource\ResourceObject;
 use Drupal\jsonapi\JsonApiResource\ResourceObjectData;
 use Drupal\jsonapi\ResourceType\ResourceTypeRepositoryInterface;
-use Drupal\mcp_server\Attribute\ResourceTemplate;
-use Drupal\mcp_server\Plugin\ResourceTemplateBase;
+use Drupal\mcp_server\Attribute\ResourceTemplateProvider;
+use Drupal\mcp_server\Plugin\ResourceTemplateProviderBase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -34,13 +34,13 @@ use Symfony\Component\Serializer\SerializerInterface;
  * serialized using JSON:API format and respects Drupal's entity access
  * control system.
  */
-#[ResourceTemplate(
+#[ResourceTemplateProvider(
   id: 'content_entity',
   label: new TranslatableMarkup('Content Entity Resources'),
   description: new TranslatableMarkup('Provides access to content entities with canonical URLs'),
   module_dependencies: ['jsonapi'],
 )]
-final class ContentEntityResourceTemplate extends ResourceTemplateBase implements ContainerFactoryPluginInterface {
+final class ContentEntityResourceTemplate extends ResourceTemplateProviderBase implements ContainerFactoryPluginInterface {
 
   /**
    * Constructs a ContentEntityResourceTemplate object.

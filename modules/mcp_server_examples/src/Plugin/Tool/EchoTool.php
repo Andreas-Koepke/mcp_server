@@ -40,6 +40,7 @@ final class EchoTool extends ToolPluginBase {
       [
         'id' => 'echo',
         'name' => 'echo',
+        'title' => $this->t('Echo'),
         'description' => (string) $this->t('Echoes back the input message, optionally with a prefix.'),
         'inputSchema' => [
           'type' => 'object',

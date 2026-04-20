@@ -11,15 +11,15 @@ use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Manages Resource Template plugins.
+ * Manages Resource Provider plugins.
  *
- * This plugin manager discovers and manages resource template plugins that
- * expose different types of Drupal data through the MCP protocol.
+ * Discovers plugins annotated with #[ResourceProvider] that expose concrete
+ * MCP resources (fully-qualified URIs) via the MCP protocol.
  */
-final class ResourceTemplateManager extends DefaultPluginManager {
+final class ResourceProviderManager extends DefaultPluginManager {
 
   /**
-   * Constructs a ResourceTemplateManager object.
+   * Constructs a ResourceProviderManager object.
    *
    * @param \Traversable $namespaces
    *   An object that implements \Traversable which contains the root paths
@@ -38,22 +38,22 @@ final class ResourceTemplateManager extends DefaultPluginManager {
     private readonly ContainerInterface $container,
   ) {
     parent::__construct(
-      'Plugin/ResourceTemplate',
+      'Plugin/ResourceProvider',
       $namespaces,
       $module_handler,
-      'Drupal\mcp_server\Plugin\ResourceTemplateInterface',
-      'Drupal\mcp_server\Attribute\ResourceTemplate'
+      'Drupal\mcp_server\Plugin\ResourceProviderInterface',
+      'Drupal\mcp_server\Attribute\ResourceProvider'
     );
 
     // Use attribute-based discovery for PHP 8 attributes.
     $this->discovery = new AttributeClassDiscovery(
       $this->subdir,
       $namespaces,
-      'Drupal\mcp_server\Attribute\ResourceTemplate'
+      'Drupal\mcp_server\Attribute\ResourceProvider'
     );
 
-    $this->alterInfo('mcp_server_resource_template');
-    $this->setCacheBackend($cache_backend, 'mcp_server_resource_template_plugins', ['mcp_server:resource_templates']);
+    $this->alterInfo('mcp_server_resource_provider');
+    $this->setCacheBackend($cache_backend, 'mcp_server_resource_provider_plugins', ['mcp_server:resource_providers']);
   }
 
   /**
@@ -80,7 +80,7 @@ final class ResourceTemplateManager extends DefaultPluginManager {
   }
 
   /**
-   * Gets all available resource template plugin definitions.
+   * Gets all available resource provider plugin definitions.
    *
    * @return array
    *   Array of plugin definitions keyed by plugin ID.

@@ -31,7 +31,8 @@ services:
       - '@event_dispatcher'
       - '@mcp_server.database_session_store'
       - '@plugin.manager.mcp_server.tool'
-      - '@plugin.manager.mcp_server.resource_template'
+      - '@plugin.manager.mcp_server.resource_provider'
+      - '@plugin.manager.mcp_server.resource_template_provider'
       - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
       - '@plugin.manager.mcp_server.notification'
       - '@entity_type.manager'
@@ -66,10 +67,19 @@ services:
     arguments:
       - '@service_container'
 
-  # Resource Template plugin manager.
-  # Manages resource template plugins that expose Drupal data as MCP resources.
-  plugin.manager.mcp_server.resource_template:
-    class: Drupal\mcp_server\Plugin\ResourceTemplateManager
+  # Resource Template Provider plugin manager.
+  # Manages resource template provider plugins that expose Drupal data as MCP
+  # resources via parameterized URI templates.
+  plugin.manager.mcp_server.resource_template_provider:
+    class: Drupal\mcp_server\Plugin\ResourceTemplateProviderManager
+    parent: default_plugin_manager
+    arguments:
+      - '@service_container'
+
+  # Resource Provider plugin manager.
+  # Manages resource provider plugins that enumerate concrete MCP resources.
+  plugin.manager.mcp_server.resource_provider:
+    class: Drupal\mcp_server\Plugin\ResourceProviderManager
     parent: default_plugin_manager
     arguments:
       - '@service_container'

@@ -11,70 +11,71 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\SubformState;
-use Drupal\mcp_server\Plugin\ResourceTemplateManager;
-use Symfony\Component\DependencyInjection\ContainerInterface;
+use Drupal\Core\Plugin\DefaultPluginManager;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
- * Provides a unified form for configuring resource template plugins.
+ * Shared form for configuring a list of resource-related provider plugins.
  *
- * This form displays all available resource template plugins with
- * checkboxes to enable them and allows each plugin to provide its own
- * configuration form elements.
+ * Renders every available plugin as a details group with an enable checkbox
+ * and a delegated configuration subform. Subclasses only need to expose the
+ * plugin manager, the target config object, and a couple of labels.
  */
-final class ResourcePluginSettingsForm extends ConfigFormBase {
+abstract class ResourcePluginSettingsFormBase extends ConfigFormBase {
 
   /**
-   * Constructs a ResourcePluginSettingsForm.
+   * Constructs a ResourcePluginSettingsFormBase.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory service.
    * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedConfigManager
    *   The typed config manager service.
-   * @param \Drupal\mcp_server\Plugin\ResourceTemplateManager $resourceTemplateManager
-   *   The resource template plugin manager.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler service.
    */
   public function __construct(
     ConfigFactoryInterface $configFactory,
     TypedConfigManagerInterface $typedConfigManager,
-    private readonly ResourceTemplateManager $resourceTemplateManager,
-    private readonly ModuleHandlerInterface $moduleHandler,
+    protected readonly ModuleHandlerInterface $moduleHandler,
   ) {
     parent::__construct($configFactory, $typedConfigManager);
   }
 
   /**
-   * {@inheritdoc}
+   * Returns the plugin manager that exposes the configurable plugins.
    */
-  public static function create(ContainerInterface $container): self {
-    return new self(
-      $container->get('config.factory'),
-      $container->get('config.typed'),
-      $container->get('plugin.manager.mcp_server.resource_template'),
-      $container->get('module_handler'),
-    );
-  }
+  abstract protected function getPluginManager(): DefaultPluginManager;
+
+  /**
+   * Returns the config object name that stores plugin selections.
+   */
+  abstract protected function getConfigName(): string;
+
+  /**
+   * Returns the cache tags to invalidate after saving.
+   *
+   * @return string[]
+   *   Cache tags.
+   */
+  abstract protected function getCacheTagsToInvalidate(): array;
+
+  /**
+   * Returns the label used for the "enable this plugin" checkbox.
+   */
+  abstract protected function getEnableCheckboxTitle(): TranslatableMarkup;
 
   /**
    * {@inheritdoc}
    */
   protected function getEditableConfigNames(): array {
-    return ['mcp_server.resource_plugins'];
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getFormId(): string {
-    return 'mcp_server_resource_plugin_settings';
+    return [$this->getConfigName()];
   }
 
   /**
    * {@inheritdoc}
    */
   public function buildForm(array $form, FormStateInterface $form_state): array {
-    $config = $this->config('mcp_server.resource_plugins');
+    $config = $this->config($this->getConfigName());
     $saved_plugins = $config->get('plugins') ?? [];
 
     // Build an associative array keyed by plugin ID for easier lookup.
@@ -88,7 +89,8 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
       '#tree' => TRUE,
     ];
 
-    $definitions = $this->resourceTemplateManager->getAvailableDefinitions();
+    $plugin_manager = $this->getPluginManager();
+    $definitions = $plugin_manager->getDefinitions();
 
     foreach ($definitions as $plugin_id => $definition) {
       $plugin_config = $plugin_configs[$plugin_id] ?? [
@@ -98,7 +100,7 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
       ];
 
       // Create plugin instance with current configuration.
-      $plugin = $this->resourceTemplateManager->createInstance(
+      $plugin = $plugin_manager->createInstance(
         $plugin_id,
         $plugin_config['configuration'] ?? []
       );
@@ -118,19 +120,17 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
 
       $form['plugins'][$plugin_id]['enabled'] = [
         '#type' => 'checkbox',
-        '#title' => $this->t('Enable this resource plugin'),
+        '#title' => $this->getEnableCheckboxTitle(),
         '#default_value' => $plugin_config['enabled'] ?? FALSE,
       ];
 
       // Check for module dependencies.
       $dependencies = $definition['module_dependencies'] ?? [];
       if (!empty($dependencies)) {
-        $missing_deps = [];
-        foreach ($dependencies as $module) {
-          if (!$this->moduleHandler->moduleExists($module)) {
-            $missing_deps[] = $module;
-          }
-        }
+        $missing_deps = array_filter(
+          $dependencies,
+          fn(string $module) => !$this->moduleHandler->moduleExists($module),
+        );
 
         if (!empty($missing_deps)) {
           $form['plugins'][$plugin_id]['enabled']['#disabled'] = TRUE;
@@ -184,6 +184,8 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
       return;
     }
 
+    $plugin_manager = $this->getPluginManager();
+
     foreach ($plugins_values as $plugin_id => $values) {
       if (empty($values['enabled'])) {
         continue;
@@ -191,7 +193,7 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
 
       // Create plugin instance and call its validation method.
       try {
-        $plugin = $this->resourceTemplateManager->createInstance(
+        $plugin = $plugin_manager->createInstance(
           $plugin_id,
           $values['configuration'] ?? []
         );
@@ -227,11 +229,12 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
     }
 
     $plugins_config = [];
+    $plugin_manager = $this->getPluginManager();
 
     foreach ($plugins_values as $plugin_id => $values) {
       // Create plugin instance and call its submit method.
       try {
-        $plugin = $this->resourceTemplateManager->createInstance(
+        $plugin = $plugin_manager->createInstance(
           $plugin_id,
           $values['configuration'] ?? []
         );
@@ -264,12 +267,11 @@ final class ResourcePluginSettingsForm extends ConfigFormBase {
       }
     }
 
-    $this->config('mcp_server.resource_plugins')
+    $this->config($this->getConfigName())
       ->set('plugins', $plugins_config)
       ->save();
 
-    // Invalidate the discovery cache.
-    Cache::invalidateTags(['mcp_server:discovery']);
+    Cache::invalidateTags($this->getCacheTagsToInvalidate());
 
     parent::submitForm($form, $form_state);
   }

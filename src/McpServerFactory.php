@@ -8,10 +8,12 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
+use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server\Plugin\NotificationProviderManager;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
-use Drupal\mcp_server\Plugin\ResourceTemplateManager;
+use Drupal\mcp_server\Plugin\ResourceProviderManager;
+use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Mcp\Server;
 use Mcp\Server\Builder;
@@ -45,8 +47,10 @@ final class McpServerFactory {
    *   The session store.
    * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
    *   The tool plugin manager.
-   * @param \Drupal\mcp_server\Plugin\ResourceTemplateManager $resourceTemplateManager
-   *   The resource template plugin manager.
+   * @param \Drupal\mcp_server\Plugin\ResourceProviderManager $resourceProviderManager
+   *   The resource provider plugin manager.
+   * @param \Drupal\mcp_server\Plugin\ResourceTemplateProviderManager $resourceTemplateProviderManager
+   *   The resource template provider plugin manager.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
    * @param \Drupal\mcp_server\Plugin\NotificationProviderManager $notificationManager
@@ -68,7 +72,8 @@ final class McpServerFactory {
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly SessionStoreInterface $sessionStore,
     private readonly ToolPluginManager $toolPluginManager,
-    private readonly ResourceTemplateManager $resourceTemplateManager,
+    private readonly ResourceProviderManager $resourceProviderManager,
+    private readonly ResourceTemplateProviderManager $resourceTemplateProviderManager,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
     private readonly NotificationProviderManager $notificationManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -112,6 +117,7 @@ final class McpServerFactory {
     $this->registerTools($builder);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
+    $this->registerResourceProviders($builder);
 
     try {
       return $builder->build();
@@ -163,7 +169,7 @@ final class McpServerFactory {
   private function registerResources(Builder $builder): void {
     try {
       $config = $this->configFactory
-        ->get('mcp_server.resource_plugins');
+        ->get('mcp_server.resource_template_providers');
       $plugins = $config->get('plugins') ?? [];
 
       $enabled_plugins = array_filter(
@@ -196,7 +202,7 @@ final class McpServerFactory {
     array $configuration,
   ): void {
     try {
-      $plugin = $this->resourceTemplateManager->createInstance(
+      $plugin = $this->resourceTemplateProviderManager->createInstance(
         $plugin_id,
         $configuration,
       );
@@ -215,6 +221,88 @@ final class McpServerFactory {
     catch (\Exception $e) {
       $this->logger->error(
         'Failed to load resource plugin @plugin_id: @message',
+        [
+          '@plugin_id' => $plugin_id,
+          '@message' => $e->getMessage(),
+        ]
+      );
+    }
+  }
+
+  /**
+   * Registers enabled resource provider plugins.
+   */
+  private function registerResourceProviders(Builder $builder): void {
+    try {
+      $config = $this->configFactory
+        ->get('mcp_server.resource_providers');
+      $plugins = $config->get('plugins') ?? [];
+
+      $enabled_plugins = array_filter(
+        $plugins,
+        static fn(array $cfg) => !empty($cfg['enabled']),
+      );
+
+      foreach ($enabled_plugins as $plugin_config) {
+        $this->registerProviderResources(
+          $builder,
+          $plugin_config['id'],
+          $plugin_config['configuration'] ?? [],
+        );
+      }
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to register MCP resource providers: @message',
+        ['@message' => $e->getMessage()]
+      );
+    }
+  }
+
+  /**
+   * Registers concrete resources from a single provider plugin.
+   */
+  private function registerProviderResources(
+    Builder $builder,
+    string $plugin_id,
+    array $configuration,
+  ): void {
+    try {
+      $plugin = $this->resourceProviderManager->createInstance(
+        $plugin_id,
+        $configuration,
+      );
+      $current_user = $this->currentUser;
+
+      foreach ($plugin->getResources() as $resource_data) {
+        $uri = $resource_data['uri'];
+        $builder->addResource(
+          handler: static function () use ($plugin, $uri, $current_user) {
+            $access = $plugin->checkAccess($uri, $current_user);
+            if (!$access->isAllowed()) {
+              throw new McpAuthorizationDeniedException(
+                sprintf('Access denied for resource "%s"', $uri)
+              );
+            }
+            $content = $plugin->getResourceContent($uri);
+            if ($content === NULL) {
+              throw new \RuntimeException(
+                sprintf('Resource not found: %s', $uri)
+              );
+            }
+            return $content;
+          },
+          uri: $uri,
+          name: $resource_data['name'],
+          description: $resource_data['description'] ?? '',
+          mimeType: $resource_data['mimeType'] ?? 'application/json',
+          size: $resource_data['size'] ?? NULL,
+        );
+      }
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to load resource provider @plugin_id: @message',
         [
           '@plugin_id' => $plugin_id,
           '@message' => $e->getMessage(),

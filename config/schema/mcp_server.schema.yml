@@ -184,9 +184,9 @@ mcp_server.message_content_item:
           label: 'Resource Text'
           nullable: true
 
-mcp_server.resource_plugins:
+mcp_server.resource_template_providers:
   type: config_object
-  label: 'MCP Resource Plugin Settings'
+  label: 'MCP Resource Template Provider Settings'
   mapping:
     plugins:
       type: sequence
@@ -202,13 +202,43 @@ mcp_server.resource_plugins:
             type: boolean
             label: 'Enabled'
           configuration:
-            type: mcp_server.resource_template.[%parent.id]
+            type: mcp_server.resource_template_provider.[%parent.id]
             label: 'Plugin-specific configuration'
 
-# Base schema for resource template plugins
-mcp_server.resource_template.*:
+# Base schema for resource template provider plugins
+mcp_server.resource_template_provider.*:
   type: mapping
-  label: 'Resource Template Plugin Configuration'
+  label: 'Resource Template Provider Plugin Configuration'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enabled'
+
+mcp_server.resource_providers:
+  type: config_object
+  label: 'MCP Resource Provider Settings'
+  mapping:
+    plugins:
+      type: sequence
+      label: 'Plugin configurations'
+      sequence:
+        type: mapping
+        label: 'Plugin configuration'
+        mapping:
+          id:
+            type: string
+            label: 'Plugin ID'
+          enabled:
+            type: boolean
+            label: 'Enabled'
+          configuration:
+            type: mcp_server.resource_provider.[%parent.id]
+            label: 'Plugin-specific configuration'
+
+# Base schema for resource provider plugins
+mcp_server.resource_provider.*:
+  type: mapping
+  label: 'Resource Provider Plugin Configuration'
   mapping:
     enabled:
       type: boolean

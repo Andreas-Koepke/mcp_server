@@ -22,18 +22,8 @@ final class McpServerUiTest extends BrowserTestBase {
 
   /**
    * {@inheritdoc}
-   *
-   * Only simple_oauth is declared here so the initial install completes: the
-   * core mcp_server services.yml references simple_oauth services at compile
-   * time. mcp_server_ui (which pulls in mcp_server) is installed in a second
-   * pass inside setUp() once simple_oauth is already on the kernel.
    */
-  protected static $modules = [
-    'file',
-    'image',
-    'options',
-    'simple_oauth',
-  ];
+  protected static $modules = [];
 
   /**
    * {@inheritdoc}
@@ -46,9 +36,10 @@ final class McpServerUiTest extends BrowserTestBase {
   protected function setUp(): void {
     parent::setUp();
 
-    // Install the UI submodule in a second pass so the kernel rebuild sees
-    // simple_oauth's services, which mcp_server's container hard-references.
-    $this->container->get('module_installer')->install(['mcp_server_ui']);
+    // mcp_server_test ships a fixed `test_resource` ResourceProvider plugin
+    // that the provider settings form needs to render.
+    $this->container->get('module_installer')
+      ->install(['mcp_server_ui', 'mcp_server_test']);
     $this->container = \Drupal::getContainer();
   }
 
@@ -68,6 +59,7 @@ final class McpServerUiTest extends BrowserTestBase {
 
     $this->helperTestPromptCrud();
     $this->helperTestSettingsForm();
+    $this->helperTestResourceProviderSettingsForm();
   }
 
   /**
@@ -214,6 +206,35 @@ final class McpServerUiTest extends BrowserTestBase {
     $this->assertSame(500, $config->get('pending.poll_interval_ms'));
     $this->assertSame(30, $config->get('pending.sampling_timeout'));
     $this->assertSame(900, $config->get('pending.elicitation_timeout'));
+  }
+
+  /**
+   * Exercises the resource provider settings form.
+   *
+   * Verifies the form lists the discoverable test provider, toggles it on,
+   * and persists the selection into mcp_server.resource_providers.
+   */
+  private function helperTestResourceProviderSettingsForm(): void {
+    $this->drupalGet(
+      '/admin/config/services/mcp-server/resources'
+    );
+    $this->assertSession()->statusCodeEquals(200);
+    $this->assertSession()->pageTextContains('Test Resource');
+
+    $this->submitForm(
+      ['plugins[test_resource][enabled]' => TRUE],
+      'Save configuration',
+    );
+    $this->assertSession()->pageTextContains(
+      'The configuration options have been saved.'
+    );
+
+    $saved = \Drupal::config('mcp_server.resource_providers')
+      ->get('plugins');
+    $this->assertIsArray($saved);
+    $by_id = array_combine(array_column($saved, 'id'), $saved);
+    $this->assertArrayHasKey('test_resource', $by_id);
+    $this->assertTrue($by_id['test_resource']['enabled']);
   }
 
 }

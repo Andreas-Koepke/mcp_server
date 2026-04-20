@@ -4,8 +4,14 @@ mcp_server_ui.settings:
   base_route: mcp_server_ui.settings
   weight: -10
 
+mcp_server.resource_templates:
+  route_name: mcp_server.resource_template_provider_settings
+  base_route: mcp_server_ui.settings
+  title: 'Resource Templates'
+  weight: 5
+
 mcp_server.resources:
-  route_name: mcp_server.resource_plugin_settings
+  route_name: mcp_server.resource_provider_settings
   base_route: mcp_server_ui.settings
   title: 'Resources'
   weight: 0

@@ -10,12 +10,16 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
- * Interface for Resource Template plugins.
+ * Interface for Resource Template Provider plugins.
  *
- * Resource templates provide MCP resources through a plugin system, allowing
- * different types of Drupal data to be exposed as MCP resources.
+ * Resource template provider plugins enumerate parameterized URI templates
+ * and supply content for matching URIs. They are registered via
+ * `Builder::addResourceTemplate()` and surface through
+ * `resources/templates/list`, in contrast with Resource Provider plugins
+ * which enumerate fully qualified URIs registered via
+ * `Builder::addResource()`.
  */
-interface ResourceTemplateInterface extends PluginInspectionInterface {
+interface ResourceTemplateProviderInterface extends PluginInspectionInterface {
 
   /**
    * Returns the resource template type identifier.
@@ -29,7 +33,7 @@ interface ResourceTemplateInterface extends PluginInspectionInterface {
    * Returns the human-readable title.
    *
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup
-   *   The title of this resource template.
+   *   The title of this resource template provider.
    */
   public function getTitle(): TranslatableMarkup;
 
@@ -37,7 +41,7 @@ interface ResourceTemplateInterface extends PluginInspectionInterface {
    * Returns the description.
    *
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup|null
-   *   The description of this resource template, or NULL if none.
+   *   The description of this resource template provider, or NULL if none.
    */
   public function getDescription(): ?TranslatableMarkup;
 

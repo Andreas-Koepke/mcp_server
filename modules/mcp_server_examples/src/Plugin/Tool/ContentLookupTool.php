@@ -86,6 +86,7 @@ final class ContentLookupTool extends ToolPluginBase {
       [
         'id' => 'content_lookup',
         'name' => 'content_lookup',
+        'title' => (string) $this->t('Content Lookup'),
         'description' => (string) $this->t('Looks up a Drupal node by ID and returns its title and body.'),
         'inputSchema' => [
           'type' => 'object',

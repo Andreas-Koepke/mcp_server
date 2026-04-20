@@ -97,8 +97,9 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
    * Asserts example plugins are discovered.
    */
   private function assertPluginDiscovery(): void {
-    // Verify resource template plugin manager discovers content_entity.
-    $rt_manager = \Drupal::service('plugin.manager.mcp_server.resource_template');
+    // Verify resource template provider plugin manager discovers
+    // content_entity.
+    $rt_manager = \Drupal::service('plugin.manager.mcp_server.resource_template_provider');
     $rt_definitions = $rt_manager->getDefinitions();
     $this->assertArrayHasKey('content_entity', $rt_definitions);
 

@@ -38,10 +38,18 @@ entity.mcp_prompt_config.delete_form:
   requirements:
     _permission: 'administer mcp prompt configurations'
 
-mcp_server.resource_plugin_settings:
+mcp_server.resource_template_provider_settings:
+  path: '/admin/config/services/mcp-server/resource-templates'
+  defaults:
+    _form: '\Drupal\mcp_server_ui\Form\ResourceTemplateProviderSettingsForm'
+    _title: 'MCP Resource Template Settings'
+  requirements:
+    _permission: 'administer mcp server'
+
+mcp_server.resource_provider_settings:
   path: '/admin/config/services/mcp-server/resources'
   defaults:
-    _form: '\Drupal\mcp_server_ui\Form\ResourcePluginSettingsForm'
+    _form: '\Drupal\mcp_server_ui\Form\ResourceProviderSettingsForm'
     _title: 'MCP Resource Settings'
   requirements:
     _permission: 'administer mcp server'
