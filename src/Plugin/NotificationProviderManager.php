@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -17,6 +16,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * plugins that declare which MCP notifications can be emitted.
  */
 final class NotificationProviderManager extends DefaultPluginManager {
+
+  use DotDerivativeSeparatorTrait;
 
   /**
    * Constructs a NotificationProviderManager object.
@@ -42,13 +43,6 @@ final class NotificationProviderManager extends DefaultPluginManager {
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\NotificationProviderInterface',
-      'Drupal\mcp_server\Attribute\Notification'
-    );
-
-    // Use attribute-based discovery for PHP 8 attributes.
-    $this->discovery = new AttributeClassDiscovery(
-      $this->subdir,
-      $namespaces,
       'Drupal\mcp_server\Attribute\Notification'
     );
 

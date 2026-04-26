@@ -27,6 +27,11 @@ abstract class ResourceProviderBase extends PluginBase implements ResourceProvid
   use StringTranslationTrait;
 
   /**
+   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = '.';
+
+  /**
    * Constructs a ResourceProviderBase object.
    *
    * @param array $configuration

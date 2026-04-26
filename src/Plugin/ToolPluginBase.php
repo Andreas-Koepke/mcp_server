@@ -26,6 +26,15 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
   use StringTranslationTrait;
 
   /**
+   * The MCP-compatible derivative separator.
+   *
+   * Overrides PluginBase::DERIVATIVE_SEPARATOR so getBaseId() and
+   * getDerivativeId() recognize derivative IDs encoded with `.` by
+   * DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = '.';
+
+  /**
    * The current user service.
    */
   protected AccountProxyInterface $currentUser;

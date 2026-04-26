@@ -27,6 +27,11 @@ abstract class ResourceTemplateProviderBase extends PluginBase implements Resour
   use StringTranslationTrait;
 
   /**
+   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = '.';
+
+  /**
    * Constructs a ResourceTemplateProviderBase object.
    *
    * @param array $configuration

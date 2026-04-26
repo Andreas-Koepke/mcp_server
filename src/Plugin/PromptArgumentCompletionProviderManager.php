@@ -7,13 +7,14 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Manages Prompt Argument Completion Provider plugins.
  */
 final class PromptArgumentCompletionProviderManager extends DefaultPluginManager {
+
+  use DotDerivativeSeparatorTrait;
 
   /**
    * Constructs a PromptArgumentCompletionProviderManager object.
@@ -39,13 +40,6 @@ final class PromptArgumentCompletionProviderManager extends DefaultPluginManager
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderInterface',
-      'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
-    );
-
-    // Use attribute-based discovery for PHP 8 attributes.
-    $this->discovery = new AttributeClassDiscovery(
-      $this->subdir,
-      $namespaces,
       'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
     );
 

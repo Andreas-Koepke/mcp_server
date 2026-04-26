@@ -18,6 +18,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  */
 final class ToolPluginManager extends DefaultPluginManager {
 
+  use DotDerivativeSeparatorTrait;
+
   /**
    * Constructs a ToolPluginManager object.
    *

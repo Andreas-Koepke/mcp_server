@@ -15,6 +15,11 @@ use Drupal\Core\Plugin\PluginBase;
 abstract class NotificationProviderBase extends PluginBase implements NotificationProviderInterface {
 
   /**
+   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = '.';
+
+  /**
    * {@inheritdoc}
    */
   public function getNotifications(): iterable {

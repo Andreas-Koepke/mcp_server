@@ -16,6 +16,11 @@ abstract class PromptArgumentCompletionProviderBase extends PluginBase implement
   use StringTranslationTrait;
 
   /**
+   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = '.';
+
+  /**
    * {@inheritdoc}
    */
   public function defaultConfiguration() {
