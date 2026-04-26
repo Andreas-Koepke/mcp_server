@@ -12,7 +12,7 @@ owns:
 - `Drupal\mcp_server_tool_bridge\Entity\McpToolConfig` -- config entity that
   pairs one Tool API tool with an MCP-facing name/description
 - `Drupal\mcp_server_tool_bridge\Plugin\Derivative\McpToolConfigDeriver` -- emits
-  one `tool_api:<entity_id>` derivative per enabled `McpToolConfig`
+  one `tool_api.<entity_id>` derivative per enabled `McpToolConfig`
 - `Drupal\mcp_server_tool_bridge\Plugin\Tool\ToolApi` -- the `#[Tool]` plugin
   whose derivatives carry the derivative-specific `mcp_tool_name`, `tool_id`,
   and `description` in their plugin definitions
@@ -22,7 +22,7 @@ owns:
 
 1. An editor saves an enabled `McpToolConfig` (e.g. entity id `search_nodes`,
    `tool_id = tool_api:node___search`).
-2. `McpToolConfigDeriver` emits `tool_api:search_nodes` as a plugin derivative
+2. `McpToolConfigDeriver` emits `tool_api.search_nodes` as a plugin derivative
    whose definition carries the bound Tool API tool id.
 3. `ToolPluginManager::getRegistrations()` iterates every discovered plugin
    (derivatives included) and yields a `ToolRegistration` per enabled plugin.
@@ -49,3 +49,6 @@ owns:
   the deriver feeds it
 - [tool-configuration.md](tool-configuration.md) -- `McpToolConfig` entity and
   admin UI (now in `mcp_server_tool_bridge`)
+
+See also [../conventions.md](../conventions.md) for the `.`-vs-`:` derivative
+plugin ID separator that applies across every `mcp_server` plugin manager.
