@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server_tool_bridge\Kernel;
 
-use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Event\McpAuthorizeCallEvent;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
-use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Server\Session\SessionInterface;
@@ -81,7 +79,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
     $response = $handler->handle($request, $session);
 
     $this->assertNotNull($response);
-    $this->assertNotNull($response->result ?? NULL);
+    $this->assertNotNull($response->result);
     $this->assertCount(1, $dispatched);
     /** @var \Drupal\mcp_server\Event\McpAuthorizeCallEvent $dispatched_event */
     $dispatched_event = $dispatched[0];
@@ -166,9 +164,9 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
 
     $response = $handler->handle($request, $session);
     $this->assertNotNull($response);
-    $result = $response->result ?? NULL;
+    $result = $response->result;
     $this->assertNotNull($result);
-    $this->assertTrue($result->isError ?? FALSE);
+    $this->assertTrue($result->isError);
   }
 
   /**

@@ -34,7 +34,7 @@ final class ResourceContentCache {
    *
    * @param \Drupal\Core\Cache\CacheBackendInterface $cache
    *   The default cache backend.
-   * @param \Drupal\Core\Cache\CacheContextsManager $cacheContextsManager
+   * @param \Drupal\Core\Cache\Context\CacheContextsManager $cacheContextsManager
    *   The cache contexts manager for resolving context tokens to keys.
    */
   public function __construct(

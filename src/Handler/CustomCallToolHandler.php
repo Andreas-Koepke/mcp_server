@@ -13,7 +13,6 @@ use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Plugin\ToolRegistration;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Server\ClientGateway;
-use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CallToolRequest;
@@ -65,7 +64,7 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
   public function handle(
     Request $request,
     SessionInterface $session,
-  ): Response|Error {
+  ): Response {
     assert($request instanceof CallToolRequest);
 
     $tool_name = $request->name;
@@ -96,9 +95,7 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
         $gateway,
       );
 
-      if (!$result instanceof CallToolResult) {
-        $result = new CallToolResult($this->formatResult($result));
-      }
+      $result = new CallToolResult($this->formatResult($result));
 
       return new Response($request->getId(), $result);
     }

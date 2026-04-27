@@ -477,12 +477,15 @@ final class ToolApi extends ToolPluginBase {
   protected function createHandleTokenForEntity(ContentEntityInterface $entity): string {
     $tempstore = $this->tempStoreFactory->get('ai_tool_artifacts');
 
-    if (!isset($entity->ai_hash)) {
-      $hash = substr(md5(serialize($entity)), 0, 6);
-      $entity->ai_hash = $hash;
+    static $hashCache = NULL;
+    if ($hashCache === NULL) {
+      $hashCache = new \WeakMap();
     }
-
-    $artifact_key = "{{entity:{$entity->ai_hash}}}";
+    if (!isset($hashCache[$entity])) {
+      $hashCache[$entity] = substr(md5(serialize($entity)), 0, 6);
+    }
+    $hash = $hashCache[$entity];
+    $artifact_key = "{{entity:{$hash}}}";
     $output = "Entity object handle token: {$artifact_key}. Entity metadata: "
       . json_encode($this->getEntityMetadata($entity));
 
