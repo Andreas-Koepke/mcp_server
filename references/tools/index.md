@@ -50,5 +50,5 @@ owns:
 - [tool-configuration.md](tool-configuration.md) -- `McpToolConfig` entity and
   admin UI (now in `mcp_server_tool_bridge`)
 
-See also [../conventions.md](../conventions.md) for the `.`-vs-`:` derivative
-plugin ID separator that applies across every `mcp_server` plugin manager.
+See also [../conventions.md](../conventions.md) for cross-cutting conventions
+that apply across `mcp_server` plugin managers.

@@ -22,11 +22,16 @@ use Drupal\Core\Plugin\Discovery\ContainerDerivativeDiscoveryDecorator;
 final class DotDerivativeDiscoveryDecorator extends ContainerDerivativeDiscoveryDecorator {
 
   /**
+   * Wire-name-safe separator between base plugin id and derivative id.
+   */
+  public const SEPARATOR = '.';
+
+  /**
    * {@inheritdoc}
    */
   protected function encodePluginId($base_plugin_id, $derivative_id) {
     if ($derivative_id) {
-      return "$base_plugin_id.$derivative_id";
+      return $base_plugin_id . self::SEPARATOR . $derivative_id;
     }
     return $base_plugin_id;
   }
@@ -35,8 +40,8 @@ final class DotDerivativeDiscoveryDecorator extends ContainerDerivativeDiscovery
    * {@inheritdoc}
    */
   protected function decodePluginId($plugin_id) {
-    if (strpos($plugin_id, '.')) {
-      return explode('.', $plugin_id, 2);
+    if (strpos($plugin_id, self::SEPARATOR)) {
+      return explode(self::SEPARATOR, $plugin_id, 2);
     }
     return [$plugin_id, ''];
   }
