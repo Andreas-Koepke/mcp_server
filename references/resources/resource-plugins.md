@@ -49,7 +49,7 @@ Resource content is cached automatically by the MCP server layer. Plugins
 declare cacheability by returning a `CacheableResourceContent` DTO from
 `getResourceContent()`.
 
-### Default behaviour
+### Default behavior
 
 When `CacheableResourceContent::fromArray($content)` is called without a
 `CacheableMetadata` argument, the content is stored with `CACHE_PERMANENT`

@@ -61,7 +61,18 @@
     "varchar",
     "tempstore",
     "upcasting",
-    "upcasted"
+    "upcasted",
+    "ungranted",
+    "dedup",
+    "undeny",
+    "drupalorg",
+    "glab",
+    "unlabel",
+    "rtbc",
+    "RTBC",
+    "fieldsets",
+    "FQCN",
+    "Subclassing"
   ],
   "ignorePaths": [
     "node_modules/**",
@@ -71,7 +82,9 @@
     "ci-artifacts/**",
     "playwright-report/**",
     "test-results/**",
-    "tests/modules/mcp_server_test/config/install/**"
+    "tests/modules/mcp_server_test/config/install/**",
+    "modules/mcp_server_examples/config/install/mcp_server.mcp_prompt_config.serve_technique.yml",
+    "modules/mcp_server_examples/config/install/mcp_server.mcp_prompt_config.comprehensive_lesson.yml"
   ],
   "overrides": []
 }
