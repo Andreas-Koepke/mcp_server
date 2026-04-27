@@ -83,7 +83,9 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
     $this->assertNotNull($response);
     $this->assertNotNull($response->result ?? NULL);
     $this->assertCount(1, $dispatched);
-    $this->assertSame('Example Test Tool', $dispatched[0]->operation->name);
+    /** @var \Drupal\mcp_server\Event\McpAuthorizeCallEvent $dispatched_event */
+    $dispatched_event = $dispatched[0];
+    $this->assertSame('Example Test Tool', $dispatched_event->operation->name);
   }
 
   /**
@@ -104,8 +106,8 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
     $request = $this->buildCallToolRequest('Example Test Tool');
     $handler->handle($request, $session);
 
+    /** @var \Drupal\mcp_server\Event\McpAuthorizeCallEvent $event */
     $event = $captured[0];
-    assert($event instanceof McpAuthorizeCallEvent);
     $this->assertSame(
       McpAuthorizeCallEvent::OPERATION_TYPE_TOOL,
       $event->operation->type,
@@ -136,8 +138,8 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
 
     };
 
+    /** @var \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $dispatcher */
     $dispatcher = $this->container->get('event_dispatcher');
-    assert($dispatcher instanceof EventDispatcherInterface);
     $dispatcher->addSubscriber($subscriber);
 
     try {
@@ -173,8 +175,8 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
    * Builds a CustomCallToolHandler from the container.
    */
   private function buildHandler(): CustomCallToolHandler {
+    /** @var \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $dispatcher */
     $dispatcher = $this->container->get('event_dispatcher');
-    assert($dispatcher instanceof EventDispatcherInterface);
     return $this->buildHandlerWithDispatcher($dispatcher);
   }
 
@@ -184,19 +186,17 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
   private function buildHandlerWithDispatcher(
     EventDispatcherInterface $dispatcher,
   ): CustomCallToolHandler {
+    /** @var \Drupal\mcp_server\Plugin\ToolPluginManager $tool_manager */
     $tool_manager = $this->container->get('plugin.manager.mcp_server.tool');
-    assert($tool_manager instanceof ToolPluginManager);
     $logger = $this->container->get('logger.channel.mcp_server');
+    /** @var \Drupal\Core\Session\AccountProxyInterface $current_user */
     $current_user = $this->container->get('current_user');
-    assert($current_user instanceof AccountProxyInterface);
-    $request_stack = $this->container->get('request_stack');
 
     return new CustomCallToolHandler(
       $tool_manager,
       $dispatcher,
       $logger,
       $current_user,
-      $request_stack,
     );
   }
 

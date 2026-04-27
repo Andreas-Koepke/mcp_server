@@ -43,11 +43,9 @@ services:
       - '@plugin.manager.mcp_server.resource_provider'
       - '@plugin.manager.mcp_server.resource_template_provider'
       - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
-      - '@plugin.manager.mcp_server.notification'
       - '@entity_type.manager'
       - '@event_dispatcher'
       - '@current_user'
-      - '@request_stack'
       - '@service_container'
       - '@mcp_server.resource_content_cache'
 

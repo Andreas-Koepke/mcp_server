@@ -9,7 +9,6 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
-use Drupal\mcp_server\Plugin\NotificationProviderManager;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
@@ -21,7 +20,6 @@ use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
 
 /**
@@ -53,16 +51,12 @@ final class McpServerFactory {
    *   The resource template provider plugin manager.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
-   * @param \Drupal\mcp_server\Plugin\NotificationProviderManager $notificationManager
-   *   The notification provider plugin manager.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
    * @param \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $symfonyDispatcher
    *   The Symfony event dispatcher.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
-   *   The request stack.
    * @param \Psr\Container\ContainerInterface $container
    *   The service container.
    * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
@@ -77,11 +71,9 @@ final class McpServerFactory {
     private readonly ResourceProviderManager $resourceProviderManager,
     private readonly ResourceTemplateProviderManager $resourceTemplateProviderManager,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
-    private readonly NotificationProviderManager $notificationManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly SymfonyEventDispatcherInterface $symfonyDispatcher,
     private readonly AccountProxyInterface $currentUser,
-    private readonly RequestStack $requestStack,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
   ) {}
@@ -113,7 +105,6 @@ final class McpServerFactory {
       $this->symfonyDispatcher,
       $this->logger,
       $this->currentUser,
-      $this->requestStack,
     );
     $builder->addRequestHandler($custom_handler);
 

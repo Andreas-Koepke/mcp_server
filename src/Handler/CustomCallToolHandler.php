@@ -21,7 +21,6 @@ use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -45,15 +44,12 @@ final class CustomCallToolHandler implements RequestHandlerInterface {
    *   The logger.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
-   *   The request stack.
    */
   public function __construct(
     private readonly ToolPluginManager $toolManager,
     private readonly EventDispatcherInterface $dispatcher,
     private readonly LoggerInterface $logger,
     private readonly AccountProxyInterface $currentUser,
-    private readonly RequestStack $requestStack,
   ) {}
 
   /**

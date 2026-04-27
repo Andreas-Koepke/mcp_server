@@ -51,8 +51,8 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
    * Exercises the discovery service aggregation contract end-to-end.
    */
   public function testScopeDiscovery(): void {
+    /** @var \Drupal\mcp_server_oauth\Service\OAuthScopeDiscoveryService $service */
     $service = $this->container->get('mcp_server_oauth.scope_discovery');
-    assert($service instanceof OAuthScopeDiscoveryService);
 
     $this->assertEmptyWhenNoConfigs($service);
     $this->assertAggregatesAndDeduplicatesSortedScopes($service);

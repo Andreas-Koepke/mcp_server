@@ -14,7 +14,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
-use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,7 +32,6 @@ final class McpServerController extends ControllerBase {
    */
   public function __construct(
     private readonly Server $mcpServer,
-    private readonly HttpMessageFactoryInterface $httpMessageFactory,
     private readonly HttpFoundationFactoryInterface $httpFoundationFactory,
     private readonly ResponseFactoryInterface $responseFactory,
     private readonly StreamFactoryInterface $streamFactory,
@@ -46,7 +44,6 @@ final class McpServerController extends ControllerBase {
   public static function create(ContainerInterface $container): static {
     return new static(
       $container->get('mcp_server.server'),
-      $container->get('psr7.http_message_factory'),
       $container->get('psr7.http_foundation_factory'),
       $container->get('mcp_server.psr17_factory'),
       $container->get('mcp_server.psr17_factory'),

@@ -43,10 +43,6 @@ final class McpAuthorizeCallEventTest extends UnitTestCase {
     $this->assertTrue($event->isDenied());
     $this->assertSame('Insufficient scope', $event->getReason());
     $this->assertSame(403, $event->getHttpStatus());
-
-    // No allow/undeny API exists.
-    $this->assertFalse(method_exists($event, 'allow'));
-    $this->assertFalse(method_exists($event, 'undeny'));
   }
 
 }

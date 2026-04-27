@@ -38,8 +38,8 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
 
+    /** @var \Drupal\mcp_server\Plugin\ToolPluginManager $manager */
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
-    assert($manager instanceof ToolPluginManager);
     $this->toolPluginManager = $manager;
   }
 
