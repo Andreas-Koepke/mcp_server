@@ -1,0 +1,32 @@
+<?php
+
+namespace Drupal\Core\Plugin;
+
+use Drupal\Core\Extension\ModuleHandlerInterface;
+
+/**
+ * Stub for DefaultPluginManager with corrected nullable property types.
+ *
+ * Core's @var string PHPDoc for $pluginDefinitionAnnotationName and
+ * $pluginDefinitionAttributeName is incorrect: both are assigned null when
+ * using attribute-only or annotation-only discovery respectively. This stub
+ * gives PHPStan the accurate nullable types so isset() guards in traits that
+ * extend DefaultPluginManager are not flagged as tautological.
+ */
+class DefaultPluginManager {
+
+  /**
+   * The name of the annotation that contains the plugin definition.
+   *
+   * @var string|null
+   */
+  protected $pluginDefinitionAnnotationName;
+
+  /**
+   * The name of the attribute that contains the plugin definition.
+   *
+   * @var string|null
+   */
+  protected $pluginDefinitionAttributeName;
+
+}

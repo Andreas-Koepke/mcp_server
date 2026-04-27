@@ -1,6 +1,9 @@
 parameters:
   level: 5
   reportUnmatchedIgnoredErrors: false
+  stubFiles:
+    - phpstan/stubs/PluginManagerBase.stub
+    - phpstan/stubs/DefaultPluginManager.stub
   paths:
     - src/
     - tests/

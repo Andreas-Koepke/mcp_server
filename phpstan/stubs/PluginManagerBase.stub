@@ -1,0 +1,20 @@
+<?php
+
+namespace Drupal\Component\Plugin;
+
+/**
+ * Stub for PluginManagerBase with corrected nullable $discovery type.
+ *
+ * Core's @var DiscoveryInterface PHPDoc treats $discovery as non-nullable,
+ * but the property is lazily initialised and starts as null. Declaring it
+ * as nullable here lets PHPStan correctly type-check the null guard in
+ * DotDerivativeSeparatorTrait::getDiscovery() without false positives.
+ */
+class PluginManagerBase {
+
+  // Declare $discovery as mixed so PHPStan treats it as potentially null,
+  // matching its actual runtime behaviour before getDiscovery() is called.
+  /** @var mixed */
+  protected $discovery;
+
+}
