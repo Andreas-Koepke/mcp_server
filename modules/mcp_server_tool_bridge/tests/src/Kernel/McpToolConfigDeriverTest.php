@@ -53,7 +53,7 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
   }
 
   /**
-   * An enabled McpToolConfig yields a tool_api:<id> derivative definition.
+   * An enabled McpToolConfig yields a tool_api.<id> derivative definition.
    */
   private function assertDerivativeEmittedForEnabledConfig(): void {
     McpToolConfig::create([
@@ -66,10 +66,10 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
     $this->toolPluginManager->clearCachedDefinitions();
     $definitions = $this->toolPluginManager->getDefinitions();
 
-    $this->assertArrayHasKey('tool_api:derive_me', $definitions);
+    $this->assertArrayHasKey('tool_api.derive_me', $definitions);
     $this->assertSame(
       'tool_api:mcp_server_test___example',
-      $definitions['tool_api:derive_me']['tool_id'] ?? NULL,
+      $definitions['tool_api.derive_me']['tool_id'] ?? NULL,
     );
   }
 
@@ -88,7 +88,7 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
     $this->toolPluginManager->clearCachedDefinitions();
     $definitions = $this->toolPluginManager->getDefinitions();
 
-    $this->assertArrayNotHasKey('tool_api:dormant', $definitions);
+    $this->assertArrayNotHasKey('tool_api.dormant', $definitions);
   }
 
   /**
@@ -103,7 +103,7 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
     $this->toolPluginManager->clearCachedDefinitions();
     $definitions = $this->toolPluginManager->getDefinitions();
 
-    $this->assertArrayNotHasKey('tool_api:derive_me', $definitions);
+    $this->assertArrayNotHasKey('tool_api.derive_me', $definitions);
   }
 
 }

@@ -37,7 +37,7 @@ which drops the `ToolPluginManager`'s cached derivative definitions.
 ## Registration resolution
 
 `McpToolConfigDeriver` loads enabled `McpToolConfig` entities and emits one
-`tool_api:<entity_id>` derivative per entity. Each derivative definition carries the
+`tool_api.<entity_id>` derivative per entity. Each derivative definition carries the
 bound Tool API `tool_id`, `mcp_tool_name`, and `description`. `ToolPluginManager`
 iterates all plugins (derivatives included) and yields a `ToolRegistration` per
 enabled plugin. See [tool-registration.md](tool-registration.md) and

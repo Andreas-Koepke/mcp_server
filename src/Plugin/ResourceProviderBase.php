@@ -14,6 +14,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Plugin\Discovery\DotDerivativeDiscoveryDecorator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -25,6 +26,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 abstract class ResourceProviderBase extends PluginBase implements ResourceProviderInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;
+
+  /**
+   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = DotDerivativeDiscoveryDecorator::SEPARATOR;
 
   /**
    * Constructs a ResourceProviderBase object.

@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -17,6 +16,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * MCP resources (fully-qualified URIs) via the MCP protocol.
  */
 final class ResourceProviderManager extends DefaultPluginManager {
+
+  use DotDerivativeSeparatorTrait;
 
   /**
    * Constructs a ResourceProviderManager object.
@@ -42,13 +43,6 @@ final class ResourceProviderManager extends DefaultPluginManager {
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\ResourceProviderInterface',
-      'Drupal\mcp_server\Attribute\ResourceProvider'
-    );
-
-    // Use attribute-based discovery for PHP 8 attributes.
-    $this->discovery = new AttributeClassDiscovery(
-      $this->subdir,
-      $namespaces,
       'Drupal\mcp_server\Attribute\ResourceProvider'
     );
 

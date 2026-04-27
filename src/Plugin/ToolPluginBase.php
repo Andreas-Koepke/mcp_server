@@ -13,6 +13,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Plugin\Discovery\DotDerivativeDiscoveryDecorator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -24,6 +25,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;
+
+  /**
+   * The MCP-compatible derivative separator.
+   *
+   * Overrides PluginBase::DERIVATIVE_SEPARATOR so getBaseId() and
+   * getDerivativeId() recognize derivative IDs encoded with `.` by
+   * DotDerivativeDiscoveryDecorator.
+   */
+  public const DERIVATIVE_SEPARATOR = DotDerivativeDiscoveryDecorator::SEPARATOR;
 
   /**
    * The current user service.
