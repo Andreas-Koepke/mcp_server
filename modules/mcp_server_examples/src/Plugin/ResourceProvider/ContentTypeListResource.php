@@ -6,10 +6,12 @@ namespace Drupal\mcp_server_examples\Plugin\ResourceProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\ResourceProvider;
 use Drupal\mcp_server\Plugin\ResourceProviderBase;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Drupal\node\Entity\NodeType;
 
 /**
@@ -44,8 +46,11 @@ final class ContentTypeListResource extends ResourceProviderBase {
 
   /**
    * {@inheritdoc}
+   *
+   * @return \Drupal\mcp_server\Resource\CacheableResourceContent|null
+   *   The resource content or NULL.
    */
-  public function getResourceContent(string $uri): ?array {
+  public function getResourceContent(string $uri): ?CacheableResourceContent {
     if ($uri !== self::URI) {
       return NULL;
     }
@@ -64,7 +69,7 @@ final class ContentTypeListResource extends ResourceProviderBase {
       static fn(array $a, array $b): int => strcmp($a['id'], $b['id']),
     );
 
-    return [
+    $content = [
       'uri' => self::URI,
       'mimeType' => 'application/json',
       'text' => json_encode(
@@ -72,6 +77,12 @@ final class ContentTypeListResource extends ResourceProviderBase {
         JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
       ),
     ];
+    return CacheableResourceContent::fromArray(
+      $content,
+      (new CacheableMetadata())
+        ->addCacheTags(['node_type_list'])
+        ->addCacheContexts(['user.permissions']),
+    );
   }
 
   /**

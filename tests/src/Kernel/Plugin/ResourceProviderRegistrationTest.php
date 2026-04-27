@@ -55,6 +55,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $this->assertAllowedHandlerReturnsContent();
     $this->assertForbiddenHandlerThrowsAuthorization();
     $this->assertMissingHandlerThrowsRuntime();
+    $this->assertCacheHitShortCircuitsGeneration();
+    $this->assertMaxAgeZeroSkipsCaching();
   }
 
   /**
@@ -123,6 +125,10 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
    * A NULL getResourceContent() surfaces as a RuntimeException.
    */
   private function assertMissingHandlerThrowsRuntime(): void {
+    // The previous assertion may have cached content for this URI; clear it so
+    // the handler actually invokes getResourceContent() rather than short-
+    // circuiting via a cache hit.
+    $this->container->get('cache.default')->deleteAll();
     $this->setProviderConfiguration(['forbid' => FALSE, 'missing' => TRUE]);
     $server = $this->buildServer();
     $registry = $this->extractRegistry($server);
@@ -139,6 +145,63 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     catch (\RuntimeException $exception) {
       $this->assertStringContainsString('Resource not found', $exception->getMessage());
     }
+  }
+
+  /**
+   * Cache-hit: second handler invocation returns stored content, no re-gen.
+   */
+  private function assertCacheHitShortCircuitsGeneration(): void {
+    $this->container->get('state')
+      ->set('test_resource.get_content_call_count', 0);
+
+    $this->setProviderConfiguration([
+      'forbid' => FALSE,
+      'missing' => FALSE,
+      'max_age' => NULL,
+    ]);
+    $server = $this->buildServer();
+    $registry = $this->extractRegistry($server);
+    $reference = $registry->getResource('test://hello', FALSE);
+    assert($reference instanceof ResourceReference);
+
+    $first = ($reference->handler)();
+    $second = ($reference->handler)();
+
+    $this->assertIsArray($first);
+    $this->assertSame($first, $second);
+
+    $count = $this->container->get('state')
+      ->get('test_resource.get_content_call_count', 0);
+    $this->assertSame(1, $count,
+      'getResourceContent() called exactly once; second was a cache hit.');
+  }
+
+  /**
+   * Max-age 0: content generated on every call, never cached.
+   */
+  private function assertMaxAgeZeroSkipsCaching(): void {
+    // Clear cached entries from previous assertions so max-age=0 is exercised.
+    $this->container->get('cache.default')->deleteAll();
+    $this->container->get('state')
+      ->set('test_resource.get_content_call_count', 0);
+
+    $this->setProviderConfiguration([
+      'forbid' => FALSE,
+      'missing' => FALSE,
+      'max_age' => 0,
+    ]);
+    $server = $this->buildServer();
+    $registry = $this->extractRegistry($server);
+    $reference = $registry->getResource('test://hello', FALSE);
+    assert($reference instanceof ResourceReference);
+
+    ($reference->handler)();
+    ($reference->handler)();
+
+    $count = $this->container->get('state')
+      ->get('test_resource.get_content_call_count', 0);
+    $this->assertSame(2, $count,
+      'getResourceContent() called twice; max-age:0 skips caching.');
   }
 
   /**

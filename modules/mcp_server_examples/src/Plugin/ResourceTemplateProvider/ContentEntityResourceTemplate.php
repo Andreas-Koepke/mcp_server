@@ -6,6 +6,7 @@ namespace Drupal\mcp_server_examples\Plugin\ResourceTemplateProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\ContentEntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
@@ -18,9 +19,11 @@ use Drupal\jsonapi\JsonApiResource\LinkCollection;
 use Drupal\jsonapi\JsonApiResource\NullIncludedData;
 use Drupal\jsonapi\JsonApiResource\ResourceObject;
 use Drupal\jsonapi\JsonApiResource\ResourceObjectData;
+use Drupal\jsonapi\Normalizer\Value\CacheableNormalization;
 use Drupal\jsonapi\ResourceType\ResourceTypeRepositoryInterface;
 use Drupal\mcp_server\Attribute\ResourceTemplateProvider;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderBase;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -206,8 +209,11 @@ final class ContentEntityResourceTemplate extends ResourceTemplateProviderBase i
 
   /**
    * {@inheritdoc}
+   *
+   * @return \Drupal\mcp_server\Resource\CacheableResourceContent|null
+   *   The resource content or NULL.
    */
-  public function getResourceContent(string $uri): ?array {
+  public function getResourceContent(string $uri): ?CacheableResourceContent {
     $parsed = $this->parseUri($uri);
     if ($parsed === NULL) {
       return NULL;
@@ -277,13 +283,24 @@ final class ContentEntityResourceTemplate extends ResourceTemplateProviderBase i
         ? $this->serializer->normalize($document, 'api_json')
         : [];
 
-      // JSON:API normalizer may return a CacheableNormalization object.
-      // Call getNormalization() if available, otherwise use as-is.
-      if (is_object($normalized) && method_exists($normalized, 'getNormalization')) {
+      // Capture CacheableNormalization metadata before unwrapping.
+      $cacheMetadata = new CacheableMetadata();
+      if ($normalized instanceof CacheableNormalization) {
+        $cacheMetadata->addCacheableDependency($normalized);
         $normalized = $normalized->getNormalization();
       }
 
-      return is_array($normalized) ? $normalized : NULL;
+      if (!is_array($normalized)) {
+        return NULL;
+      }
+
+      $payload = [
+        'uri' => $uri,
+        'mimeType' => 'application/vnd.api+json',
+        'text' => json_encode($normalized, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+      ];
+      return CacheableResourceContent::fromArray($payload, $cacheMetadata)
+        ->addCacheableDependency($entity);
     }
     catch (\Exception $e) {
       return NULL;

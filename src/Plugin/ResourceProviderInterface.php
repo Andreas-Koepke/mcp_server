@@ -9,6 +9,7 @@ use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
 
 /**
  * Interface for Resource Provider plugins.
@@ -72,11 +73,14 @@ interface ResourceProviderInterface extends PluginInspectionInterface {
    * @param string $uri
    *   One of the URIs enumerated by getResources().
    *
-   * @return array|null
-   *   Resource content array with keys `uri`, `mimeType`, and either `text`
-   *   or `blob`, or NULL if the URI is not known to this plugin.
+   * @return \Drupal\mcp_server\Resource\CacheableResourceContent|null
+   *   The resource content DTO, or NULL if the URI is not handled by this
+   *   plugin. The DTO is cached with CACHE_PERMANENT max-age by default.
+   *   To opt out of caching, attach a CacheableMetadata with
+   *   setCacheMaxAge(0). The cache key is derived from the URI and the
+   *   resolved cache contexts declared in the DTO's metadata.
    */
-  public function getResourceContent(string $uri): ?array;
+  public function getResourceContent(string $uri): ?CacheableResourceContent;
 
   /**
    * Checks access for a specific resource URI.
