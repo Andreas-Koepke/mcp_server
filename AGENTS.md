@@ -113,3 +113,53 @@ Expensive test setup (database, HTTP stack, full bootstrap) should be minimized:
 - Prefer helper methods over additional test methods when they share expensive setup
 - Only allow ONE Functional and FunctionalJavaScript test per module.
 - Only allow ONE test function for each Functional and FunctionalJavaScript test classes. Use helper methods inside.
+
+# Project management
+This is a Drupal module that uses the new GitLab Issues and GitLab MRs. Do not use `drupalorg-cli` to get issue information for this module (mcp_server), instead use the `glab` cli.
+
+## Issue label management
+
+Drupal.org migrated issue metadata from dedicated fields to GitLab scoped labels.
+Each issue should carry exactly one label per scope (`category::`, `priority::`,
+`state::`, version) when the scope applies. Use `glab issue edit <id> --label
+"<label>" --unlabel "<old-label>"` to transition an issue between states.
+
+Scoped labels in use on this project:
+
+- **`category::`** — issue type. One of `bug`, `feature`, `plan`, `support`, `task`.
+- **`priority::`** — one of `critical`, `major`, `normal`, `minor`.
+- **`state::`** — workflow state. One of `accepted`, `needsWork`, `needsReview`,
+  `rtbc`, `fixed`, `closed`, `postponed`, `toBePorted`.
+- **`why::`** — closure reason when applicable. One of `duplicate`, `needsInfo`,
+  `cannotReproduce`.
+- **Version** — target branch: `v1.x-dev`, `v2.x-dev`.
+
+Workflow conventions that no longer have dedicated fields:
+
+- **Needs Work / Needs Review** are signalled primarily by the merge request's
+  draft vs. ready state, not by labels. Apply `state::needsWork` or
+  `state::needsReview` on the issue only when the discussion has stalled outside
+  the MR (e.g. design questions raised in issue comments).
+- **RTBC** has no native equivalent. Apply `state::rtbc` once the MR has the
+  required approvals and is ready for a maintainer to merge.
+- **Fixed / Closed** — set `state::fixed` when the MR merges; the issue auto-closes
+  if the MR description uses `Closes #<id>`.
+
+Cross-references:
+
+- Inside this GitLab project: `#123` for issues, `!45` for MRs.
+- From Drupal.org to GitLab (or vice versa): use the full URL.
+- The legacy `[#123]` syntax only resolves on Drupal.org pages; do not use it in
+  GitLab issues, MRs, or commit messages.
+
+## Commit messages
+Use the new commit message format. This is the typical 50/72 conventional commit message with a credit byline. Example:
+
+```
+feat: #3585864 Ensure plugin IDs are compliant with MCP
+
+Restrict the dot derivative separator to plugin types whose IDs
+reach the MCP wire
+
+By: e0ipso
+```
