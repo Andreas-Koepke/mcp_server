@@ -8,13 +8,13 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server\Plugin\NotificationProviderManager;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Drupal\mcp_server\Resource\ResourceContentCache;
 use Mcp\Server;
 use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionStoreInterface;
@@ -65,6 +65,8 @@ final class McpServerFactory {
    *   The request stack.
    * @param \Psr\Container\ContainerInterface $container
    *   The service container.
+   * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
+   *   The resource content cache service.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -81,6 +83,7 @@ final class McpServerFactory {
     private readonly AccountProxyInterface $currentUser,
     private readonly RequestStack $requestStack,
     private readonly ContainerInterface $container,
+    private readonly ResourceContentCache $resourceContentCache,
   ) {}
 
   /**
@@ -209,8 +212,11 @@ final class McpServerFactory {
 
       foreach ($plugin->getResources() as $resource_data) {
         $builder->addResourceTemplate(
-          handler: fn(string $uri) => $plugin
-            ->getResourceContent($uri),
+          handler: fn(string $uri) => $this->resourceContentCache->generate(
+            $uri,
+            fn() => $plugin->checkAccess($uri, $this->currentUser),
+            fn() => $plugin->getResourceContent($uri),
+          ),
           uriTemplate: $resource_data['uri'],
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',
@@ -272,26 +278,14 @@ final class McpServerFactory {
         $plugin_id,
         $configuration,
       );
-      $current_user = $this->currentUser;
-
       foreach ($plugin->getResources() as $resource_data) {
         $uri = $resource_data['uri'];
         $builder->addResource(
-          handler: static function () use ($plugin, $uri, $current_user) {
-            $access = $plugin->checkAccess($uri, $current_user);
-            if (!$access->isAllowed()) {
-              throw new McpAuthorizationDeniedException(
-                sprintf('Access denied for resource "%s"', $uri)
-              );
-            }
-            $content = $plugin->getResourceContent($uri);
-            if ($content === NULL) {
-              throw new \RuntimeException(
-                sprintf('Resource not found: %s', $uri)
-              );
-            }
-            return $content;
-          },
+          handler: fn() => $this->resourceContentCache->generate(
+            $uri,
+            fn() => $plugin->checkAccess($uri, $this->currentUser),
+            fn() => $plugin->getResourceContent($uri),
+          ),
           uri: $uri,
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',

@@ -36,3 +36,7 @@ mcp_server.resource_provider.test_resource:
     missing:
       type: boolean
       label: 'Force getResourceContent() to return NULL'
+    max_age:
+      type: integer
+      label: 'Cache max-age in seconds'
+      nullable: true

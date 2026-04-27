@@ -19,6 +19,15 @@ services:
       - '@config.factory'
       - '@logger.channel.mcp_server'
 
+  # Resource content cache service.
+  # Wraps getResourceContent() calls with a variation-cache layer keyed by
+  # URI and resolved cache contexts. Access checks are never cached.
+  mcp_server.resource_content_cache:
+    class: Drupal\mcp_server\Resource\ResourceContentCache
+    arguments:
+      - '@cache.default'
+      - '@cache_contexts_manager'
+
   # MCP Server Factory.
   # This factory creates fully configured MCP Server instances with custom
   # request handler that intercepts tool calls. Tools are registered for
@@ -40,6 +49,7 @@ services:
       - '@current_user'
       - '@request_stack'
       - '@service_container'
+      - '@mcp_server.resource_content_cache'
 
   # MCP Server.
   # The main server instance created by the factory.

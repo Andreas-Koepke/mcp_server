@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server_examples\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\user\Entity\Role;
@@ -262,10 +263,20 @@ final class ResourceTemplateProviderSystemTest extends KernelTestBase {
       "drupal://entity/node/{$node->id()}",
     );
 
-    $this->assertIsArray($content, 'Resource content is array');
-    $this->assertArrayHasKey('data', $content, 'JSON:API has data key');
+    $this->assertInstanceOf(CacheableResourceContent::class, $content);
+    $this->assertNotEmpty($content->metadata->getCacheTags(),
+      'Entity cache tags are present in DTO metadata');
 
-    $data = $content['data'];
+    $rawContent = $content->toResourceContents();
+    $this->assertArrayHasKey('text', $rawContent);
+    $parsed = json_decode(
+      $rawContent['text'],
+      TRUE,
+      flags: JSON_THROW_ON_ERROR,
+    );
+    $this->assertArrayHasKey('data', $parsed, 'JSON:API has data key');
+
+    $data = $parsed['data'];
     $this->assertArrayHasKey('type', $data);
     $this->assertArrayHasKey('id', $data);
     $this->assertArrayHasKey('attributes', $data);

@@ -6,10 +6,16 @@ namespace Drupal\mcp_server_test\Plugin\ResourceProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\State\StateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\ResourceProvider;
 use Drupal\mcp_server\Plugin\ResourceProviderBase;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Fixed test resource provider used by ResourceProviderRegistrationTest.
@@ -32,6 +38,58 @@ final class TestResourceProvider extends ResourceProviderBase {
   public const URI = 'test://hello';
 
   /**
+   * Constructs a TestResourceProvider.
+   *
+   * @param array $configuration
+   *   Plugin configuration.
+   * @param string $plugin_id
+   *   The plugin ID.
+   * @param mixed $plugin_definition
+   *   The plugin definition.
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+   *   The entity type manager.
+   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
+   *   The current user.
+   * @param \Drupal\Core\State\StateInterface $state
+   *   The state service for call-count tracking.
+   */
+  public function __construct(
+    array $configuration,
+    string $plugin_id,
+    mixed $plugin_definition,
+    EntityTypeManagerInterface $entityTypeManager,
+    AccountProxyInterface $currentUser,
+    private readonly StateInterface $state,
+  ) {
+    parent::__construct(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $entityTypeManager,
+      $currentUser,
+    );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function create(
+    ContainerInterface $container,
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+  ): static {
+    return new static(
+      $configuration,
+      $plugin_id,
+      $plugin_definition,
+      $container->get('entity_type.manager'),
+      $container->get('current_user'),
+      $container->get('state'),
+    );
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function getResources(): array {
@@ -48,18 +106,42 @@ final class TestResourceProvider extends ResourceProviderBase {
   /**
    * {@inheritdoc}
    */
-  public function getResourceContent(string $uri): ?array {
+  public function defaultConfiguration(): array {
+    return parent::defaultConfiguration() + [
+      'forbid' => FALSE,
+      'missing' => FALSE,
+      'max_age' => NULL,
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * @return \Drupal\mcp_server\Resource\CacheableResourceContent|null
+   *   The resource content or NULL.
+   */
+  public function getResourceContent(string $uri): ?CacheableResourceContent {
     if ($uri !== self::URI) {
       return NULL;
     }
     if (!empty($this->configuration['missing'])) {
       return NULL;
     }
-    return [
+    $this->state->set(
+      'test_resource.get_content_call_count',
+      ($this->state->get('test_resource.get_content_call_count', 0)) + 1,
+    );
+    $content = [
       'uri' => $uri,
       'mimeType' => 'application/json',
       'text' => '{"hello":"world"}',
     ];
+    $metadata = new CacheableMetadata();
+    $maxAge = $this->configuration['max_age'] ?? NULL;
+    if ($maxAge !== NULL) {
+      $metadata->setCacheMaxAge((int) $maxAge);
+    }
+    return CacheableResourceContent::fromArray($content, $metadata);
   }
 
   /**

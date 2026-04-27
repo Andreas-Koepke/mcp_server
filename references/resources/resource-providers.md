@@ -18,7 +18,7 @@ Resource **Providers** enumerate fully-qualified URIs that are registered with
 interface ResourceProviderInterface {
   getResourceType(): string;
   getResources(): array;       // each: uri, name, description?, mimeType?, size?
-  getResourceContent(string $uri): ?array;
+  getResourceContent(string $uri): ?CacheableResourceContent;
   checkAccess(string $uri, AccountInterface $account): AccessResultInterface;
   isEnabled(): bool;
 }
@@ -29,9 +29,9 @@ enumerate many concrete resources (e.g. one per vocabulary). Each entry in the
 returned array is registered as a separate concrete resource with its own
 handler closure.
 
-`getResourceContent()` returns an array with keys `uri`, `mimeType`, and either
-`text` (UTF-8 string) or `blob` (binary string), aligned with the SDK's
-`ResourceContents` wire shape.
+`getResourceContent()` returns a `CacheableResourceContent` DTO wrapping an
+array with keys `uri`, `mimeType`, and either `text` (UTF-8 string) or `blob`
+(binary string), aligned with the SDK's `ResourceContents` wire shape.
 
 ## Configuration
 
@@ -62,6 +62,61 @@ generation to `getResourceContent()`.
 > Enable it with `drush en mcp_server_examples`.
 
 **ContentTypeListResource** (`Drupal\mcp_server_examples\Plugin\ResourceProvider\ContentTypeListResource`) — Exposes a single concrete resource at `drupal://content-types` returning a JSON list of `{id, label, description}` for each node content type defined on the site. Requires the `access content` permission.
+
+## Caching
+
+Resource content is cached automatically by the MCP server layer. Plugins
+declare cacheability by returning a `CacheableResourceContent` DTO from
+`getResourceContent()`.
+
+### Default behaviour
+
+When `CacheableResourceContent::fromArray($content)` is called without a
+`CacheableMetadata` argument, the content is stored with `CACHE_PERMANENT`
+max-age and no cache contexts or tags. This is appropriate for content that
+never changes.
+
+### Declaring cache variance
+
+```php
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
+
+public function getResourceContent(string $uri): ?CacheableResourceContent {
+  $content = $this->buildContent($uri);
+  if ($content === NULL) {
+    return NULL;
+  }
+  $metadata = (new CacheableMetadata())
+    ->addCacheTags(['my_entity_list'])
+    ->addCacheContexts(['user.permissions']);
+  return CacheableResourceContent::fromArray($content, $metadata);
+}
+```
+
+### Opting out of caching
+
+Return a DTO with `max-age: 0` to disable caching entirely:
+
+```php
+return CacheableResourceContent::fromArray(
+  $content,
+  (new CacheableMetadata())->setCacheMaxAge(0),
+);
+```
+
+### Access metadata merge
+
+The server layer evaluates `checkAccess()` on every request and merges its
+cacheability metadata into the stored cache entry automatically. Plugins do
+not need to repeat access-result cache contexts or tags in the DTO.
+
+### Per-URI caching
+
+The cache key is derived from the expanded URI
+(e.g. `drupal://entity/node/42`) and the resolved cache contexts. A single
+plugin instance may serve thousands of distinct URIs, each cached
+independently.
 
 ## Caveats
 

@@ -8,6 +8,7 @@ use Drupal\Component\Plugin\PluginInspectionInterface;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
 
 /**
  * Interface for Resource Template Provider plugins.
@@ -79,10 +80,14 @@ interface ResourceTemplateProviderInterface extends PluginInspectionInterface {
    * @param string $uri
    *   The resource URI.
    *
-   * @return array|null
-   *   Resource content array, or NULL if not found.
+   * @return \Drupal\mcp_server\Resource\CacheableResourceContent|null
+   *   The resource content DTO, or NULL if the URI is not handled by this
+   *   plugin. The DTO is cached with CACHE_PERMANENT max-age by default.
+   *   To opt out of caching, attach a CacheableMetadata with
+   *   setCacheMaxAge(0). The cache key is derived from the URI and the
+   *   resolved cache contexts declared in the DTO's metadata.
    */
-  public function getResourceContent(string $uri): ?array;
+  public function getResourceContent(string $uri): ?CacheableResourceContent;
 
   /**
    * Checks access for a specific resource URI.
