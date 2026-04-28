@@ -15,11 +15,9 @@ use Drupal\mcp_server\Plugin\ToolPluginBase;
 use Drupal\mcp_server\Plugin\ToolRegistration;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use Drupal\mcp_server_tool_bridge\Plugin\Derivative\McpToolConfigDeriver;
-use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolInterface;
 use Drupal\tool\Tool\ToolManager;
 use Drupal\tool\TypedData\InputDefinitionInterface;
-use Drupal\tool\TypedData\InputDefinitionRefinerInterface;
 use Drupal\tool\TypedData\ListInputDefinition;
 use Drupal\tool\TypedData\MapInputDefinition;
 use Mcp\Server\ClientGateway;
@@ -92,101 +90,27 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * {@inheritdoc}
+   *
+   * Overrides the base implementation to hydrate configEntity from the
+   * derivative definition key injected by McpToolConfigDeriver.
    */
-  public function getTools(): array {
-    $mcp_tool_name = $this->pluginDefinition['mcp_tool_name'] ?? NULL;
-    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
-    if ($mcp_tool_name === NULL || $tool_id === NULL) {
-      return [];
+  public function getRegistration(): ToolRegistration {
+    $registration = parent::getRegistration();
+    $config_id = $this->pluginDefinition['mcp_tool_config_id'] ?? NULL;
+    if ($config_id === NULL) {
+      return $registration;
     }
-
-    try {
-      $definition = $this->toolManager->getDefinition(
-        $this->resolveToolApiId($tool_id),
-        FALSE,
-      );
-    }
-    catch (\Exception $e) {
-      $this->logger->error('Failed to load Tool API definition @id: @message', [
-        '@id' => $tool_id,
-        '@message' => $e->getMessage(),
-      ]);
-      return [];
-    }
-
-    if (!$definition instanceof ToolDefinition) {
-      return [];
-    }
-
-    $description = $this->pluginDefinition['description']
-      ?? (string) $definition->getDescription();
-
-    return [
-      [
-        'id' => $mcp_tool_name,
-        'name' => $mcp_tool_name,
-        'description' => $description,
-        'inputSchema' => $this->convertToMcpSchema($definition),
-        'destructive' => $definition->isDestructive(),
-        'readOnly' => FALSE,
-        'idempotent' => FALSE,
-        'openWorld' => TRUE,
-      ],
-    ];
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getRegistrations(): iterable {
-    $mcp_tool_name = $this->pluginDefinition['mcp_tool_name'] ?? NULL;
-    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
-    $derivative_id = $this->getDerivativeId();
-    if ($mcp_tool_name === NULL || $tool_id === NULL || $derivative_id === NULL) {
-      return;
-    }
-
-    try {
-      $definition = $this->toolManager->getDefinition(
-        $this->resolveToolApiId($tool_id),
-        FALSE,
-      );
-    }
-    catch (\Exception $e) {
-      $this->logger->warning(
-        'MCP tool config @id references missing Tool API tool @tool: @message',
-        [
-          '@id' => $derivative_id,
-          '@tool' => $tool_id,
-          '@message' => $e->getMessage(),
-        ],
-      );
-      return;
-    }
-
-    if (!$definition instanceof ToolDefinition) {
-      return;
-    }
-
-    $description = $this->pluginDefinition['description']
-      ?? (string) $definition->getDescription();
-
-    $config_entity = NULL;
-    try {
-      $config_entity = $this->entityTypeManager
-        ->getStorage('mcp_tool_config')
-        ->load($derivative_id);
-    }
-    catch (\Exception) {
-      // Best-effort: registration proceeds without the config entity.
-    }
-
-    yield new ToolRegistration(
-      mcpName: $mcp_tool_name,
-      description: $description,
-      inputSchema: $this->convertToMcpSchema($definition),
-      pluginId: $this->getPluginId(),
-      configEntity: $config_entity instanceof McpToolConfig ? $config_entity : NULL,
+    $entity = $this->entityTypeManager
+      ->getStorage('mcp_tool_config')
+      ->load($config_id);
+    return new ToolRegistration(
+      mcpName: $registration->mcpName,
+      description: $registration->description,
+      inputSchema: $registration->inputSchema,
+      pluginId: $registration->pluginId,
+      configEntity: $entity instanceof McpToolConfig ? $entity : NULL,
+      outputSchema: $registration->outputSchema,
+      annotations: $registration->annotations,
     );
   }
 
@@ -194,10 +118,9 @@ final class ToolApi extends ToolPluginBase {
    * {@inheritdoc}
    */
   public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
-    $tool_id = $this->pluginDefinition['tool_id']
-      ?? ($registration?->configEntity instanceof McpToolConfig
-        ? $registration->configEntity->getToolId()
-        : $toolId);
+    $tool_id = $registration?->configEntity instanceof McpToolConfig
+      ? $registration->configEntity->getToolId()
+      : ($this->pluginDefinition['tool_id'] ?? $toolId);
     $plugin_id = $this->resolveToolApiId($tool_id);
 
     try {
@@ -249,11 +172,6 @@ final class ToolApi extends ToolPluginBase {
     catch (\Exception $e) {
       $error_message = 'Tool plugin execution failed: ' . $e->getMessage();
 
-      if (isset($tool) && $tool instanceof InputDefinitionRefinerInterface) {
-        $input_schema = $this->convertToMcpSchemaFromDefinitions($tool->getInputDefinitions());
-        $error_message .= "\nThe tool input schema should match: " . json_encode($input_schema);
-      }
-
       $this->logger->error('Tool execution failed for @tool: @message', [
         '@tool' => $plugin_id,
         '@message' => $e->getMessage(),
@@ -270,157 +188,11 @@ final class ToolApi extends ToolPluginBase {
   /**
    * Resolves a stored tool_id to a Tool API plugin ID.
    *
-   * Historically stored IDs use the "plugin_id___tool_name" form; the legacy
-   * "tool_api:" prefix and triple-underscore separator are still accepted so
-   * previously-stored configs keep resolving.
+   * Replace triple-underscore encoding for historical IDs stored with that
+   * separator before the wire-format change.
    */
-  private function resolveToolApiId(string $stored_id): string {
-    $prefix = 'tool_api:';
-    if (str_starts_with($stored_id, $prefix)) {
-      $stored_id = substr($stored_id, strlen($prefix));
-    }
-    return str_replace('___', ':', $stored_id);
-  }
-
-  /**
-   * Converts Tool API schema to MCP parameter schema.
-   */
-  protected function convertToMcpSchema(ToolDefinition $definition): array {
-    return $this->convertToMcpSchemaFromDefinitions($definition->getInputDefinitions());
-  }
-
-  /**
-   * Converts input definitions to MCP schema.
-   */
-  protected function convertToMcpSchemaFromDefinitions(array $input_definitions): array {
-    $properties = [];
-    $required = [];
-
-    foreach ($input_definitions as $name => $input_definition) {
-      $property_schema = $this->convertInputDefinitionToSchema($input_definition);
-      $properties[$name] = $property_schema;
-
-      if ($input_definition->isRequired()) {
-        $required[] = $name;
-      }
-    }
-
-    $schema = [
-      'type' => 'object',
-      'properties' => $properties,
-    ];
-
-    if (!empty($required)) {
-      $schema['required'] = $required;
-    }
-
-    return $schema;
-  }
-
-  /**
-   * Converts an InputDefinition to a JSON Schema property.
-   */
-  protected function convertInputDefinitionToSchema(InputDefinitionInterface $definition): array {
-    $data_type = $definition->getDataType();
-    $schema = [];
-
-    $type_map = [
-      'string' => 'string',
-      'integer' => 'integer',
-      'float' => 'number',
-      'boolean' => 'boolean',
-      'email' => 'string',
-      'uri' => 'string',
-      'datetime_iso8601' => 'string',
-      'timestamp' => 'integer',
-      'list' => 'array',
-      'map' => 'object',
-    ];
-
-    if (str_starts_with($data_type, 'entity:') ||
-        str_starts_with($data_type, 'entity_reference:') ||
-        $data_type === 'entity') {
-      $schema['type'] = 'string';
-      $schema['description'] = 'Entity objects should be passed using an artifact token (e.g. {{entity:*}}) provided by a previous tool call.';
-    }
-    elseif (isset($type_map[$data_type])) {
-      $schema['type'] = $type_map[$data_type];
-    }
-    else {
-      $schema['type'] = 'string';
-      $this->logger->warning('Unknown data type @type mapped to string', ['@type' => $data_type]);
-    }
-
-    $description = $definition->getDescription();
-    if ($description) {
-      $existing = $schema['description'] ?? '';
-      $schema['description'] = $existing ? $existing . ' ' . (string) $description : (string) $description;
-    }
-
-    $constraints = $definition->getConstraints();
-    foreach ($constraints as $constraint_name => $constraint_config) {
-      match ($constraint_name) {
-        'Length' => $this->addLengthConstraints($schema, $constraint_config),
-        'Range' => $this->addRangeConstraints($schema, $constraint_config),
-        'Regex' => $this->addRegexConstraint($schema, $constraint_config),
-        'AllowedValues' => $this->addEnumConstraint($schema, $constraint_config),
-        default => NULL,
-      };
-    }
-
-    return $schema;
-  }
-
-  /**
-   * Adds length constraints to schema.
-   */
-  protected function addLengthConstraints(array &$schema, array|object $constraint): void {
-    $min = is_array($constraint) ? ($constraint['min'] ?? NULL) : ($constraint->min ?? NULL);
-    $max = is_array($constraint) ? ($constraint['max'] ?? NULL) : ($constraint->max ?? NULL);
-
-    if ($min !== NULL) {
-      $schema['minLength'] = $min;
-    }
-    if ($max !== NULL) {
-      $schema['maxLength'] = $max;
-    }
-  }
-
-  /**
-   * Adds range constraints to schema.
-   */
-  protected function addRangeConstraints(array &$schema, array|object $constraint): void {
-    $min = is_array($constraint) ? ($constraint['min'] ?? NULL) : ($constraint->min ?? NULL);
-    $max = is_array($constraint) ? ($constraint['max'] ?? NULL) : ($constraint->max ?? NULL);
-
-    if ($min !== NULL) {
-      $schema['minimum'] = $min;
-    }
-    if ($max !== NULL) {
-      $schema['maximum'] = $max;
-    }
-  }
-
-  /**
-   * Adds regex pattern constraint to schema.
-   */
-  protected function addRegexConstraint(array &$schema, array|object $constraint): void {
-    $pattern = is_array($constraint) ? ($constraint['pattern'] ?? NULL) : ($constraint->pattern ?? NULL);
-
-    if ($pattern !== NULL) {
-      $schema['pattern'] = $pattern;
-    }
-  }
-
-  /**
-   * Adds enum constraint to schema.
-   */
-  protected function addEnumConstraint(array &$schema, array|object $constraint): void {
-    $choices = is_array($constraint) ? ($constraint['choices'] ?? NULL) : ($constraint->choices ?? NULL);
-
-    if (is_array($choices) && !empty($choices)) {
-      $schema['enum'] = array_values($choices);
-    }
+  private function resolveToolApiId(string $tool_id): string {
+    return str_replace('___', ':', $tool_id);
   }
 
   /**

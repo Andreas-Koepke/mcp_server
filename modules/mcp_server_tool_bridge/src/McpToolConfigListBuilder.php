@@ -16,7 +16,7 @@ final class McpToolConfigListBuilder extends ConfigEntityListBuilder {
    * {@inheritdoc}
    */
   public function buildHeader(): array {
-    $header['label'] = $this->t('MCP Tool Name');
+    $header['wire_name'] = $this->t('MCP Wire Name');
     $header['tool_id'] = $this->t('Tool ID');
     $header['status'] = $this->t('Status');
     return $header + parent::buildHeader();
@@ -27,7 +27,7 @@ final class McpToolConfigListBuilder extends ConfigEntityListBuilder {
    */
   public function buildRow(EntityInterface $entity): array {
     /** @var \Drupal\mcp_server_tool_bridge\Entity\McpToolConfig $entity */
-    $row['label'] = $entity->label();
+    $row['wire_name'] = 'tool_api.' . $entity->id();
     $row['tool_id'] = $entity->getToolId();
     $row['status'] = $entity->status() ? $this->t('Enabled') : $this->t('Disabled');
     return $row + parent::buildRow($entity);

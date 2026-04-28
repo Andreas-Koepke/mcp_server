@@ -43,33 +43,17 @@ interface ToolPluginInterface extends PluginInspectionInterface {
   public function getDependencies(): array;
 
   /**
-   * Returns all tools provided by this plugin.
+   * Returns the single tool registration for this plugin/derivative.
    *
-   * @return array
-   *   Array of tool definitions. Each tool is an array with keys:
-   *   - id: string - Tool ID within plugin
-   *   - name: string - MCP tool name
-   *   - description: string - Tool description
-   *   - inputSchema: array - JSON Schema for input parameters
-   *   - outputSchema: array|null - JSON Schema for output (optional)
-   *   - destructive: bool - Whether tool modifies data destructively
-   *   - readOnly: bool - Whether tool only reads data
-   *   - idempotent: bool - Whether repeated calls have no additional effect
-   *   - openWorld: bool - Whether tool interacts with external entities
+   * Reads metadata from the resolved plugin definition (populated by
+   * the #[Tool] attribute for static plugins, by the deriver for
+   * dynamic plugins). The MCP wire name is the encoded plugin ID
+   * returned by getPluginId().
+   *
+   * @return \Drupal\mcp_server\Plugin\ToolRegistration
+   *   The tool registration DTO.
    */
-  public function getTools(): array;
-
-  /**
-   * Returns structured registrations for all tools in this plugin.
-   *
-   * Each registration is a self-contained descriptor that the MCP
-   * server uses to build the tool catalogue. Multi-tool plugins
-   * yield one registration per tool.
-   *
-   * @return iterable<\Drupal\mcp_server\Plugin\ToolRegistration>
-   *   Zero or more tool registrations.
-   */
-  public function getRegistrations(): iterable;
+  public function getRegistration(): ToolRegistration;
 
   /**
    * Executes a tool and returns the result.

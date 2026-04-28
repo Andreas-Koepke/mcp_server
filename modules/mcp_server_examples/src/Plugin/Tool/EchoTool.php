@@ -17,6 +17,34 @@ use Mcp\Server\ClientGateway;
   id: 'echo',
   label: new TranslatableMarkup('Echo'),
   description: new TranslatableMarkup('Echoes back the input message, optionally with a prefix.'),
+  inputSchema: [
+    'type' => 'object',
+    'properties' => [
+      'message' => [
+        'type' => 'string',
+        'description' => 'The message to echo back.',
+      ],
+      'prefix' => [
+        'type' => 'string',
+        'description' => 'Optional prefix prepended to the echoed message.',
+      ],
+    ],
+    'required' => ['message'],
+  ],
+  outputSchema: [
+    'type' => 'object',
+    'properties' => [
+      'echo' => [
+        'type' => 'string',
+        'description' => 'The echoed message, with optional prefix applied.',
+      ],
+    ],
+    'required' => ['echo'],
+  ],
+  readOnly: TRUE,
+  destructive: FALSE,
+  idempotent: TRUE,
+  openWorld: FALSE,
 )]
 final class EchoTool extends ToolPluginBase {
 
@@ -29,38 +57,6 @@ final class EchoTool extends ToolPluginBase {
   protected function defaultConfiguration(): array {
     return [
       'enabled' => TRUE,
-    ];
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getTools(): array {
-    return [
-      [
-        'id' => 'echo',
-        'name' => 'echo',
-        'title' => $this->t('Echo'),
-        'description' => (string) $this->t('Echoes back the input message, optionally with a prefix.'),
-        'inputSchema' => [
-          'type' => 'object',
-          'properties' => [
-            'message' => [
-              'type' => 'string',
-              'description' => (string) $this->t('The message to echo back.'),
-            ],
-            'prefix' => [
-              'type' => 'string',
-              'description' => (string) $this->t('Optional prefix prepended to the echoed message.'),
-            ],
-          ],
-          'required' => ['message'],
-        ],
-        'readOnly' => TRUE,
-        'destructive' => FALSE,
-        'idempotent' => TRUE,
-        'openWorld' => FALSE,
-      ],
     ];
   }
 

@@ -7,7 +7,6 @@ namespace Drupal\mcp_server_tool_bridge\Form;
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
-use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -20,7 +19,6 @@ final class McpToolConfigForm extends EntityForm {
    * Constructs an McpToolConfigForm.
    */
   public function __construct(
-    private readonly ToolPluginManager $toolPluginManager,
     EntityTypeManagerInterface $entityTypeManager,
   ) {
     $this->entityTypeManager = $entityTypeManager;
@@ -31,7 +29,6 @@ final class McpToolConfigForm extends EntityForm {
    */
   public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get('plugin.manager.mcp_server.tool'),
       $container->get('entity_type.manager'),
     );
   }
@@ -46,23 +43,18 @@ final class McpToolConfigForm extends EntityForm {
       return $form;
     }
 
-    $form['mcp_tool_name'] = [
-      '#type' => 'textfield',
-      '#title' => $this->t('MCP Tool Name'),
-      '#maxlength' => 255,
-      '#default_value' => $entity->label(),
-      '#description' => $this->t('The name of this tool as exposed to MCP clients. Also serves as the administrative label.'),
-      '#required' => TRUE,
-    ];
-
     $form['id'] = [
       '#type' => 'machine_name',
       '#default_value' => $entity->id(),
       '#machine_name' => [
         'exists' => [$this, 'exist'],
-        'source' => ['mcp_tool_name'],
       ],
       '#disabled' => !$entity->isNew(),
+      '#description' => $this->t(
+        'Unique machine name. Becomes the MCP wire name as %prefix<machine_name>.',
+        ['%prefix' => 'tool_api.'],
+      ),
+      '#element_validate' => [[$this, 'validateMachineName']],
     ];
 
     $form['tool_id'] = [
@@ -88,38 +80,7 @@ final class McpToolConfigForm extends EntityForm {
       '#description' => $this->t('When enabled, this tool will be exposed to MCP clients.'),
     ];
 
-    if (!$entity->isNew() && $entity->get('tool_id')) {
-      $toolDef = $this->toolPluginManager->getTool($entity->get('tool_id'));
-      if ($toolDef) {
-        $form['schema_preview'] = [
-          '#type' => 'details',
-          '#title' => $this->t('Tool Schema'),
-          '#open' => FALSE,
-          'content' => [
-            '#markup' => '<pre>' . htmlspecialchars(print_r($toolDef, TRUE)) . '</pre>',
-          ],
-        ];
-      }
-    }
-
     return $form;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function validateForm(array &$form, FormStateInterface $form_state): void {
-    parent::validateForm($form, $form_state);
-
-    $toolId = $form_state->getValue('tool_id');
-    if ($toolId) {
-      $toolDef = $this->toolPluginManager->getTool($toolId);
-      if (!$toolDef) {
-        $form_state->setErrorByName('tool_id', $this->t('Tool ID "@tool" not found.', [
-          '@tool' => $toolId,
-        ]));
-      }
-    }
   }
 
   /**
@@ -137,6 +98,29 @@ final class McpToolConfigForm extends EntityForm {
 
     $form_state->setRedirectUrl($entity->toUrl('collection'));
     return $result;
+  }
+
+  /**
+   * Validates the machine name against MCP NameValidator rules.
+   *
+   * @param array $element
+   *   The form element.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   */
+  public function validateMachineName(
+    array &$element,
+    FormStateInterface $form_state,
+  ): void {
+    $value = $element['#value'] ?? '';
+    if ($value !== '' && !preg_match('/^[a-zA-Z0-9_\-]{1,64}$/', (string) $value)) {
+      $form_state->setError(
+        $element,
+        $this->t('The machine name must match %pattern.', [
+          '%pattern' => '^[a-zA-Z0-9_-]{1,64}$',
+        ]),
+      );
+    }
   }
 
   /**

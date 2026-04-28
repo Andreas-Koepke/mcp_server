@@ -30,12 +30,15 @@ depend on `simple_oauth`; OAuth concerns live in a separate submodule.
 ## McpToolConfig Data Shape
 
 ```yaml
-id: string               # machine name
-mcp_tool_name: string    # tool name exposed to MCP clients
+id: string               # machine name; becomes the MCP wire-name suffix
 tool_id: string          # Tool API tool plugin ID
 description: string|null # optional description override
 status: boolean          # enabled
 ```
+
+The entity machine name doubles as the MCP wire-name suffix: a config
+entity with `id: my_tool` is exposed as `tool_api.my_tool` on the MCP
+`tools/list` endpoint. No separate `mcp_tool_name` field exists.
 
 The entity intentionally knows nothing about authentication or
 OAuth scopes. Those concerns are layered on top via third-party

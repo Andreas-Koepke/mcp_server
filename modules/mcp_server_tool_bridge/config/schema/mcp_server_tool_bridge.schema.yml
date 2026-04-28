@@ -12,15 +12,6 @@ mcp_server_tool_bridge.mcp_tool_config.*:
         Regex:
           pattern: '/^[a-z0-9_]+$/'
           message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
-    mcp_tool_name:
-      type: label
-      label: 'MCP Tool Name'
-      constraints:
-        NotBlank:
-          message: 'The MCP Tool Name field is required.'
-        Length:
-          max: 255
-          maxMessage: 'The MCP Tool Name cannot be longer than 255 characters.'
     tool_id:
       type: string
       label: 'Tool API Tool ID'

@@ -89,7 +89,6 @@ final class McpServerOAuthTest extends BrowserTestBase {
   private function helperSetupToolWithOauthRequired(): void {
     $config = McpToolConfig::create([
       'id' => 'protected_tool',
-      'mcp_tool_name' => 'Protected Tool',
       'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);
@@ -160,7 +159,6 @@ final class McpServerOAuthTest extends BrowserTestBase {
   private function helperAssertConfigExportCleanWithoutOauth(): void {
     $clean = McpToolConfig::create([
       'id' => 'unprotected_tool',
-      'mcp_tool_name' => 'Unprotected Tool',
       'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);

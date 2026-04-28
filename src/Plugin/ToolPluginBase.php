@@ -119,16 +119,23 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
   /**
    * {@inheritdoc}
    */
-  public function getRegistrations(): iterable {
-    $tools = $this->getTools();
-    foreach ($tools as $tool) {
-      yield new ToolRegistration(
-        mcpName: $this->getPluginId() . ':' . $tool['id'],
-        description: $tool['description'] ?? '',
-        inputSchema: $tool['inputSchema'] ?? [],
-        pluginId: $this->getPluginId(),
-      );
-    }
+  public function getRegistration(): ToolRegistration {
+    $definition = $this->getPluginDefinition();
+
+    return new ToolRegistration(
+      mcpName: $this->getPluginId(),
+      description: (string) ($definition['description'] ?? ''),
+      inputSchema: $definition['inputSchema'] ?? [],
+      pluginId: $this->getBaseId(),
+      configEntity: NULL,
+      outputSchema: $definition['outputSchema'] ?? NULL,
+      annotations: [
+        'readOnly' => $definition['readOnly'] ?? FALSE,
+        'destructive' => $definition['destructive'] ?? TRUE,
+        'idempotent' => $definition['idempotent'] ?? FALSE,
+        'openWorld' => $definition['openWorld'] ?? TRUE,
+      ],
+    );
   }
 
   /**

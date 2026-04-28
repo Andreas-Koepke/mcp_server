@@ -243,4 +243,3 @@ mcp_server.resource_provider.*:
     enabled:
       type: boolean
       label: 'Enabled'
-

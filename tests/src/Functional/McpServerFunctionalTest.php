@@ -122,7 +122,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $echo_tool = NULL;
     foreach ($body['result']['tools'] as $tool) {
-      if ($tool['name'] === 'echo:echo') {
+      if ($tool['name'] === 'echo') {
         $echo_tool = $tool;
         break;
       }

@@ -9,49 +9,61 @@ describes a single MCP tool for SDK registration.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `mcpName` | `string` | MCP-visible tool name (e.g., `tool_api:my_tool`) |
+| `mcpName` | `string` | MCP wire tool name — the encoded plugin ID (e.g. `tool_api.my_tool`) |
 | `description` | `string` | Human-readable tool description |
 | `inputSchema` | `array` | JSON Schema describing input parameters |
+| `outputSchema` | `array` | JSON Schema describing the structured output (empty = unspecified) |
+| `annotations` | `array` | MCP annotations: `readOnly`, `destructive`, `idempotent`, `openWorld` |
 | `pluginId` | `string` | The owning tool plugin ID |
 | `configEntity` | `?ConfigEntityInterface` | Optional backing config entity |
 
-## ToolPluginInterface::getRegistrations()
+## ToolPluginInterface::getRegistration()
 
-Each tool plugin implements `getRegistrations(): iterable<ToolRegistration>`. Multi-tool
-plugins yield one registration per tool. The registrations carry all metadata needed for
-SDK registration and authorization (including the optional config entity reference).
+Each tool plugin (or derivative) implements `getRegistration(): ToolRegistration`.
+One plugin/derivative instance maps to exactly one registration. The registration
+carries all metadata needed for SDK registration and authorization (including the
+optional config entity reference).
+
+`getRegistrations()` (plural) has been removed. `ToolPluginManager` calls
+`getRegistration()` on each discovered plugin instance to aggregate the catalogue.
 
 ## ToolPluginBase default implementation
 
-The base class provides a default `getRegistrations()` that iterates `getTools()` and
-yields a `ToolRegistration` for each, using `pluginId:toolId` as the `mcpName`:
+The base class provides a default `getRegistration()` that builds a `ToolRegistration`
+from the plugin's `#[Tool]` attribute metadata, using the encoded plugin ID as
+`mcpName`:
 
 ```php
-public function getRegistrations(): iterable {
-    foreach ($this->getTools() as $tool) {
-        yield new ToolRegistration(
-            mcpName: $this->getPluginId() . ':' . $tool['id'],
-            description: $tool['description'] ?? '',
-            inputSchema: $tool['inputSchema'] ?? [],
-            pluginId: $this->getPluginId(),
-        );
-    }
+public function getRegistration(): ToolRegistration {
+    $definition = $this->getPluginDefinition();
+    return new ToolRegistration(
+        mcpName: $this->getPluginId(),
+        description: (string) ($definition['description'] ?? ''),
+        inputSchema: $definition['inputSchema'] ?? [],
+        outputSchema: $definition['outputSchema'] ?? [],
+        annotations: [
+            'readOnly'    => $definition['readOnly'] ?? FALSE,
+            'destructive' => $definition['destructive'] ?? TRUE,
+            'idempotent'  => $definition['idempotent'] ?? FALSE,
+            'openWorld'   => $definition['openWorld'] ?? TRUE,
+        ],
+        pluginId: $this->getPluginId(),
+    );
 }
 ```
 
-## ToolPluginManager::getRegistrations()
+## ToolPluginManager aggregation
 
-The manager aggregates registrations from all enabled plugins via
-`getRegistrations(): iterable<ToolRegistration>`. It iterates all plugin definitions,
-instantiates each, checks `isEnabled()`, and yields their registrations. Duplicate
-`mcpName` values are deduplicated: the first registration wins and a warning is logged
-for collisions.
+`ToolPluginManager` iterates all enabled plugin/derivative instances, calls
+`getRegistration()` on each, and yields the results. Duplicate `mcpName` values are
+deduplicated: the first registration wins and a warning is logged for collisions.
 
 ## ToolApi as canonical derivative example
 
 `ToolApi` (`modules/mcp_server_tool_bridge/src/Plugin/Tool/ToolApi.php`) is the bridge's
 single plugin; `McpToolConfigDeriver` emits one derivative per enabled `McpToolConfig`
-and each derivative carries its own `mcp_tool_name`, `tool_id`, and `description` in
-its plugin definition. `getRegistrations()` reads those fields from the derivative's
-plugin definition and attaches the backing `McpToolConfig` entity so authorization
-subscribers have access to it through `McpOperationDescriptor::configEntity`.
+and each derivative carries its own `tool_id` and `description` in its plugin definition.
+`getRegistration()` reads those fields from the derivative's plugin definition, sets
+`mcpName` to the encoded derivative plugin ID (e.g. `tool_api.search_nodes`), and
+attaches the backing `McpToolConfig` entity so authorization subscribers have access
+to it through `McpOperationDescriptor::configEntity`.

@@ -14,6 +14,7 @@ use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
+use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionStoreInterface;
@@ -136,11 +137,22 @@ final class McpServerFactory {
    */
   private function registerTools(Builder $builder): void {
     foreach ($this->toolPluginManager->getRegistrations() as $registration) {
+      // Translate PHP-ergonomic annotation keys to MCP SDK names.
+      // ToolAnnotations uses *Hint suffix per MCP v1 spec.
+      $annotations = new ToolAnnotations(
+        readOnlyHint: $registration->annotations['readOnly'] ?? FALSE,
+        destructiveHint: $registration->annotations['destructive'] ?? TRUE,
+        idempotentHint: $registration->annotations['idempotent'] ?? FALSE,
+        openWorldHint: $registration->annotations['openWorld'] ?? TRUE,
+      );
+
       $builder->addTool(
         handler: static fn() => NULL,
         name: $registration->mcpName,
         description: $registration->description,
         inputSchema: $registration->inputSchema,
+        outputSchema: $registration->outputSchema,
+        annotations: $annotations,
       );
     }
   }

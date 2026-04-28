@@ -46,6 +46,7 @@ persisted, or how the SDK's classes are used, **then** read
 (`mcp_server`). The `drupal/tool` bridge (`ToolApi` plugin, `McpToolConfig`
 entity, `McpToolConfigDeriver`) lives in the `mcp_server_tool_bridge` submodule
 at `modules/mcp_server_tool_bridge/`; core has no dependency on `drupal/tool`.
+The `#[Tool]` attribute is the canonical authoring surface for static tool metadata.
 **Then** read [references/tools/index.md](references/tools/index.md).
 
 **When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic

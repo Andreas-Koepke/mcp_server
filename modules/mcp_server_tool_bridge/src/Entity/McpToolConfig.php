@@ -28,7 +28,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
   admin_permission: 'administer mcp tool configurations',
   entity_keys: [
     'id' => 'id',
-    'label' => 'mcp_tool_name',
+    'label' => 'id',
     'status' => 'status',
   ],
   handlers: [
@@ -52,7 +52,6 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
   ],
   config_export: [
     'id',
-    'mcp_tool_name',
     'tool_id',
     'description',
     'status',
@@ -64,11 +63,6 @@ final class McpToolConfig extends ConfigEntityBase {
    * Reference to the Tool API tool ID.
    */
   protected string $tool_id = '';
-
-  /**
-   * The MCP tool name.
-   */
-  protected string $mcp_tool_name = '';
 
   /**
    * Override for the tool description.
@@ -103,10 +97,6 @@ final class McpToolConfig extends ConfigEntityBase {
 
     if (empty($this->tool_id)) {
       throw new \InvalidArgumentException('The tool_id field is required.');
-    }
-
-    if (empty($this->mcp_tool_name)) {
-      throw new \InvalidArgumentException('The mcp_tool_name field is required.');
     }
   }
 

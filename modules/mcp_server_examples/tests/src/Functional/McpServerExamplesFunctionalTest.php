@@ -89,8 +89,8 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
     $this->assertArrayHasKey('tools', $body['result']);
 
     $tool_names = array_column($body['result']['tools'], 'name');
-    $this->assertContains('echo:echo', $tool_names);
-    $this->assertContains('content_lookup:content_lookup', $tool_names);
+    $this->assertContains('echo', $tool_names);
+    $this->assertContains('content_lookup', $tool_names);
   }
 
   /**

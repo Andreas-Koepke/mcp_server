@@ -11,6 +11,7 @@ use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Server\Session\SessionInterface;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -20,6 +21,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * @group mcp_server_tool_bridge
  */
+#[RunTestsInSeparateProcesses]
 final class CustomCallToolHandlerTest extends KernelTestBase {
 
   /**
@@ -42,8 +44,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
 
     McpToolConfig::create([
       'id' => 'example_test',
-      'mcp_tool_name' => 'Example Test Tool',
-      'tool_id' => 'tool_api:mcp_server_test___example',
+      'tool_id' => 'mcp_server_test:example',
       'description' => 'A test tool that echoes a message',
       'status' => TRUE,
     ])->save();
@@ -75,7 +76,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
 
     $handler = $this->buildHandlerWithDispatcher($dispatcher);
     $session = $this->createMock(SessionInterface::class);
-    $request = $this->buildCallToolRequest('Example Test Tool');
+    $request = $this->buildCallToolRequest('tool_api.example_test');
     $response = $handler->handle($request, $session);
 
     $this->assertNotNull($response);
@@ -83,7 +84,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
     $this->assertCount(1, $dispatched);
     /** @var \Drupal\mcp_server\Event\McpAuthorizeCallEvent $dispatched_event */
     $dispatched_event = $dispatched[0];
-    $this->assertSame('Example Test Tool', $dispatched_event->operation->name);
+    $this->assertSame('tool_api.example_test', $dispatched_event->operation->name);
   }
 
   /**
@@ -101,7 +102,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
 
     $handler = $this->buildHandlerWithDispatcher($dispatcher);
     $session = $this->createMock(SessionInterface::class);
-    $request = $this->buildCallToolRequest('Example Test Tool');
+    $request = $this->buildCallToolRequest('tool_api.example_test');
     $handler->handle($request, $session);
 
     /** @var \Drupal\mcp_server\Event\McpAuthorizeCallEvent $event */
@@ -143,7 +144,7 @@ final class CustomCallToolHandlerTest extends KernelTestBase {
     try {
       $handler = $this->buildHandler();
       $session = $this->createMock(SessionInterface::class);
-      $request = $this->buildCallToolRequest('Example Test Tool');
+      $request = $this->buildCallToolRequest('tool_api.example_test');
 
       $this->expectException(McpAuthorizationDeniedException::class);
       $this->expectExceptionMessage('Test denial');

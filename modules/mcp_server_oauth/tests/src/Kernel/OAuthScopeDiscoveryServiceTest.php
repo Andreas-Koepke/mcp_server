@@ -76,7 +76,6 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
   ): void {
     $tool_a = McpToolConfig::create([
       'id' => 'tool_a',
-      'mcp_tool_name' => 'Tool A',
       'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);
@@ -91,7 +90,6 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
     // Intentional overlap with tool_a on `content:read` to exercise dedup.
     $tool_b = McpToolConfig::create([
       'id' => 'tool_b',
-      'mcp_tool_name' => 'Tool B',
       'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => TRUE,
     ]);
@@ -117,7 +115,6 @@ final class OAuthScopeDiscoveryServiceTest extends KernelTestBase {
   ): void {
     $dormant = McpToolConfig::create([
       'id' => 'tool_dormant',
-      'mcp_tool_name' => 'Dormant',
       'tool_id' => 'tool_api:mcp_server_test___example',
       'status' => FALSE,
     ]);

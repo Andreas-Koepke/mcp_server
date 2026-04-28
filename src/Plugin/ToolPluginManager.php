@@ -92,13 +92,16 @@ final class ToolPluginManager extends DefaultPluginManager {
    * Yields deduplicated registrations from all enabled plugins.
    *
    * When two plugins register the same mcpName the first one wins
-   * and a warning is logged for the collision.
+   * and a warning is logged for the collision. Names not matching
+   * the MCP NameValidator pattern are also skipped with a warning.
    *
    * @return iterable<\Drupal\mcp_server\Plugin\ToolRegistration>
    *   Tool registrations from all enabled plugins.
    */
   public function getRegistrations(): iterable {
     $seen = [];
+    // Pattern for valid MCP tool names per NameValidator.
+    $valid_pattern = '/^[a-zA-Z0-9_.\-]{1,64}$/';
 
     foreach ($this->getDefinitions() as $plugin_id => $definition) {
       try {
@@ -111,26 +114,37 @@ final class ToolPluginManager extends DefaultPluginManager {
           continue;
         }
 
-        foreach ($plugin->getRegistrations() as $registration) {
-          if (isset($seen[$registration->mcpName])) {
-            $this->logger->warning(
-              'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
-              [
-                '@name' => $registration->mcpName,
-                '@new' => $plugin_id,
-                '@existing' => $seen[$registration->mcpName],
-              ]
-            );
-            continue;
-          }
+        $registration = $plugin->getRegistration();
 
-          $seen[$registration->mcpName] = $plugin_id;
-          yield $registration;
+        if (!preg_match($valid_pattern, $registration->mcpName)) {
+          $this->logger->warning(
+            'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
+            [
+              '@name' => $registration->mcpName,
+              '@id' => $plugin_id,
+            ]
+          );
+          continue;
         }
+
+        if (isset($seen[$registration->mcpName])) {
+          $this->logger->warning(
+            'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
+            [
+              '@name' => $registration->mcpName,
+              '@new' => $plugin_id,
+              '@existing' => $seen[$registration->mcpName],
+            ]
+          );
+          continue;
+        }
+
+        $seen[$registration->mcpName] = $plugin_id;
+        yield $registration;
       }
       catch (\Exception $e) {
         $this->logger->error(
-          'Failed to get registrations from plugin "@id": @message',
+          'Failed to get registration from plugin "@id": @message',
           [
             '@id' => $plugin_id,
             '@message' => $e->getMessage(),
@@ -141,76 +155,21 @@ final class ToolPluginManager extends DefaultPluginManager {
   }
 
   /**
-   * Gets all tools from all plugins.
+   * Gets a specific tool registration by MCP wire name.
    *
-   * @return array
-   *   Array of tool definitions keyed by full tool ID
-   *   (plugin_id:tool_id). Each entry includes the tool definition
-   *   plus:
-   *   - plugin_id: string - The plugin ID
-   *   - full_id: string - Full tool ID (plugin_id:tool_id)
+   * @param string $mcpName
+   *   The MCP wire name of the tool (encoded plugin ID).
+   *
+   * @return \Drupal\mcp_server\Plugin\ToolRegistration|null
+   *   The tool registration, or NULL if not found.
    */
-  public function getAllTools(): array {
-    $all_tools = [];
-
-    foreach ($this->getDefinitions() as $plugin_id => $definition) {
-      try {
-        $plugin = $this->createInstance($plugin_id);
-        if (!$plugin instanceof ToolPluginInterface) {
-          continue;
-        }
-
-        foreach ($plugin->getTools() as $tool) {
-          $tool_id = $tool['id'] ?? '';
-          $full_id = $plugin_id . ':' . $tool_id;
-          $all_tools[$full_id] = $tool + [
-            'plugin_id' => $plugin_id,
-            'full_id' => $full_id,
-          ];
-        }
-      }
-      catch (\Exception) {
-        // Skip plugins that fail to instantiate.
-        continue;
+  public function getTool(string $mcpName): ?ToolRegistration {
+    foreach ($this->getRegistrations() as $registration) {
+      if ($registration->mcpName === $mcpName) {
+        return $registration;
       }
     }
-
-    return $all_tools;
-  }
-
-  /**
-   * Gets a specific tool by full ID.
-   *
-   * @param string $fullToolId
-   *   Full tool ID in format plugin_id:tool_id.
-   *
-   * @return array|null
-   *   Tool definition array, or NULL if not found.
-   */
-  public function getTool(string $fullToolId): ?array {
-    $all_tools = $this->getAllTools();
-    return $all_tools[$fullToolId] ?? NULL;
-  }
-
-  /**
-   * Parses a full tool ID into plugin ID and tool ID.
-   *
-   * @param string $fullToolId
-   *   Full tool ID in format plugin_id:tool_id.
-   *
-   * @return array{plugin_id: string, tool_id: string}|null
-   *   Array with plugin_id and tool_id, or NULL if invalid format.
-   */
-  public function parseToolId(string $fullToolId): ?array {
-    $parts = explode(':', $fullToolId, 2);
-    if (count($parts) !== 2) {
-      return NULL;
-    }
-
-    return [
-      'plugin_id' => $parts[0],
-      'tool_id' => $parts[1],
-    ];
+    return NULL;
   }
 
 }

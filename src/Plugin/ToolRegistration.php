@@ -9,8 +9,8 @@ use Drupal\Core\Config\Entity\ConfigEntityInterface;
 /**
  * Immutable data object describing a single MCP tool registration.
  *
- * Each tool plugin may yield one or more registrations. The MCP
- * server uses these to build the tool catalogue exposed to clients.
+ * Each plugin instance represents exactly one tool. The MCP server
+ * uses these to build the tool catalogue exposed to clients.
  */
 final readonly class ToolRegistration {
 
@@ -18,7 +18,7 @@ final readonly class ToolRegistration {
    * Constructs a ToolRegistration object.
    *
    * @param string $mcpName
-   *   The MCP-visible tool name (e.g. "tool_api:my_tool").
+   *   The MCP-visible tool name (e.g. "echo", "tool_api.my_tool").
    * @param string $description
    *   Human-readable description of the tool.
    * @param array $inputSchema
@@ -27,6 +27,12 @@ final readonly class ToolRegistration {
    *   The tool plugin ID that owns this registration.
    * @param \Drupal\Core\Config\Entity\ConfigEntityInterface|null $configEntity
    *   Optional config entity backing this registration.
+   * @param array|null $outputSchema
+   *   Optional JSON Schema for the tool's output. NULL means no schema
+   *   declared.
+   * @param array $annotations
+   *   MCP annotations keyed by PHP-ergonomic names: readOnly,
+   *   destructive, idempotent, openWorld.
    */
   public function __construct(
     public string $mcpName,
@@ -34,6 +40,8 @@ final readonly class ToolRegistration {
     public array $inputSchema,
     public string $pluginId,
     public ?ConfigEntityInterface $configEntity = NULL,
+    public ?array $outputSchema = NULL,
+    public array $annotations = [],
   ) {}
 
 }

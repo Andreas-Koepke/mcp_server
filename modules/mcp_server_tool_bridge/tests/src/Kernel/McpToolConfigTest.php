@@ -6,12 +6,14 @@ namespace Drupal\Tests\mcp_server_tool_bridge\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests McpToolConfig entity CRUD and preSave validation.
  *
  * @group mcp_server_tool_bridge
  */
+#[RunTestsInSeparateProcesses]
 final class McpToolConfigTest extends KernelTestBase {
 
   /**
@@ -29,22 +31,21 @@ final class McpToolConfigTest extends KernelTestBase {
    * Tests entity behavior relevant to the bridge.
    */
   public function testConfigEntity(): void {
-    $this->assertLabelReturnsMcpToolName();
+    $this->assertLabelReturnsId();
     $this->assertToolIdRequired();
   }
 
   /**
-   * Label delegates to the mcp_tool_name field.
+   * Label delegates to the id field.
    */
-  private function assertLabelReturnsMcpToolName(): void {
+  private function assertLabelReturnsId(): void {
     $config = McpToolConfig::create([
       'id' => 'label_check',
-      'mcp_tool_name' => 'Custom Tool Name',
       'tool_id' => 'tool_api:module___tool',
       'status' => TRUE,
     ]);
 
-    $this->assertSame('Custom Tool Name', (string) $config->label());
+    $this->assertSame('label_check', (string) $config->label());
     $this->assertSame('tool_api:module___tool', $config->getToolId());
   }
 
@@ -54,7 +55,6 @@ final class McpToolConfigTest extends KernelTestBase {
   private function assertToolIdRequired(): void {
     $config = McpToolConfig::create([
       'id' => 'invalid_tool',
-      'mcp_tool_name' => 'Invalid',
       'status' => TRUE,
     ]);
 

@@ -24,9 +24,11 @@ owns:
    `tool_id = tool_api:node___search`).
 2. `McpToolConfigDeriver` emits `tool_api.search_nodes` as a plugin derivative
    whose definition carries the bound Tool API tool id.
-3. `ToolPluginManager::getRegistrations()` iterates every discovered plugin
-   (derivatives included) and yields a `ToolRegistration` per enabled plugin.
-4. `CustomCallToolHandler` looks up the registration by MCP tool name and calls
+3. `ToolPluginManager` iterates every discovered plugin (derivatives included)
+   and calls `getRegistration()` on each enabled plugin to collect one
+   `ToolRegistration` per plugin/derivative instance.
+4. `CustomCallToolHandler` looks up the registration by MCP tool name (the
+   encoded plugin ID, e.g. `tool_api.search_nodes`) and calls
    `ToolApi::executeTool()` on that derivative, which resolves the Tool API
    plugin id and delegates execution.
 

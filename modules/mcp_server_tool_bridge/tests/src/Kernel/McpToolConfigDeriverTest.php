@@ -7,12 +7,14 @@ namespace Drupal\Tests\mcp_server_tool_bridge\Kernel;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that McpToolConfigDeriver emits ToolApi derivatives per config entity.
  *
  * @group mcp_server_tool_bridge
  */
+#[RunTestsInSeparateProcesses]
 final class McpToolConfigDeriverTest extends KernelTestBase {
 
   /**
@@ -58,8 +60,7 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
   private function assertDerivativeEmittedForEnabledConfig(): void {
     McpToolConfig::create([
       'id' => 'derive_me',
-      'mcp_tool_name' => 'Derive Me',
-      'tool_id' => 'tool_api:mcp_server_test___example',
+      'tool_id' => 'mcp_server_test:example',
       'status' => TRUE,
     ])->save();
 
@@ -67,10 +68,12 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
     $definitions = $this->toolPluginManager->getDefinitions();
 
     $this->assertArrayHasKey('tool_api.derive_me', $definitions);
-    $this->assertSame(
-      'tool_api:mcp_server_test___example',
-      $definitions['tool_api.derive_me']['tool_id'] ?? NULL,
-    );
+    $def = $definitions['tool_api.derive_me'];
+    $this->assertSame('mcp_server_test:example', $def['tool_id'] ?? NULL);
+    $this->assertSame('derive_me', $def['mcp_tool_config_id'] ?? NULL);
+    $this->assertNotEmpty($def['inputSchema'] ?? []);
+    $this->assertArrayHasKey('readOnly', $def);
+    $this->assertArrayHasKey('destructive', $def);
   }
 
   /**
@@ -79,8 +82,7 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
   private function assertDisabledConfigHasNoDerivative(): void {
     $config = McpToolConfig::create([
       'id' => 'dormant',
-      'mcp_tool_name' => 'Dormant',
-      'tool_id' => 'tool_api:mcp_server_test___example',
+      'tool_id' => 'mcp_server_test:example',
       'status' => FALSE,
     ]);
     $config->save();

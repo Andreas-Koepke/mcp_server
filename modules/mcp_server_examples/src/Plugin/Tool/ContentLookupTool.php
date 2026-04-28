@@ -25,6 +25,20 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   label: new TranslatableMarkup('Content Lookup'),
   description: new TranslatableMarkup('Looks up a Drupal node by ID and returns its title and body.'),
   module_dependencies: ['node'],
+  inputSchema: [
+    'type' => 'object',
+    'properties' => [
+      'node_id' => [
+        'type' => 'integer',
+        'description' => 'The ID of the node to look up.',
+      ],
+    ],
+    'required' => ['node_id'],
+  ],
+  readOnly: TRUE,
+  destructive: FALSE,
+  idempotent: TRUE,
+  openWorld: FALSE,
 )]
 final class ContentLookupTool extends ToolPluginBase {
 
@@ -76,34 +90,6 @@ final class ContentLookupTool extends ToolPluginBase {
    */
   public function checkAccess(AccountInterface $account): AccessResultInterface {
     return AccessResult::allowedIfHasPermission($account, 'access content');
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getTools(): array {
-    return [
-      [
-        'id' => 'content_lookup',
-        'name' => 'content_lookup',
-        'title' => (string) $this->t('Content Lookup'),
-        'description' => (string) $this->t('Looks up a Drupal node by ID and returns its title and body.'),
-        'inputSchema' => [
-          'type' => 'object',
-          'properties' => [
-            'node_id' => [
-              'type' => 'integer',
-              'description' => (string) $this->t('The ID of the node to look up.'),
-            ],
-          ],
-          'required' => ['node_id'],
-        ],
-        'readOnly' => TRUE,
-        'destructive' => FALSE,
-        'idempotent' => TRUE,
-        'openWorld' => FALSE,
-      ],
-    ];
   }
 
   /**

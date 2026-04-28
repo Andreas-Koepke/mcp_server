@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server_tool_bridge\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Drupal\tool\Tool\ToolManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +19,7 @@ final class ToolAutocompleteController extends ControllerBase {
    * Constructs a ToolAutocompleteController.
    */
   public function __construct(
-    private readonly ToolPluginManager $toolPluginManager,
+    private readonly ToolManager $toolManager,
   ) {}
 
   /**
@@ -27,7 +27,7 @@ final class ToolAutocompleteController extends ControllerBase {
    */
   public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get('plugin.manager.mcp_server.tool')
+      $container->get('plugin.manager.tool')
     );
   }
 
@@ -49,17 +49,17 @@ final class ToolAutocompleteController extends ControllerBase {
     }
 
     $query = strtolower($query);
-    $allTools = $this->toolPluginManager->getAllTools();
+    $definitions = $this->toolManager->getDefinitions();
 
-    foreach ($allTools as $fullToolId => $toolDef) {
-      $name = $toolDef['name'] ?? $fullToolId;
-      $description = $toolDef['description'] ?? '';
-      $searchableText = strtolower($fullToolId . ' ' . $name . ' ' . $description);
+    foreach ($definitions as $plugin_id => $definition) {
+      $label = isset($definition['label']) ? (string) $definition['label'] : $plugin_id;
+      $description = isset($definition['description']) ? (string) $definition['description'] : '';
+      $searchable_text = strtolower($plugin_id . ' ' . $label . ' ' . $description);
 
-      if (str_contains($searchableText, $query)) {
+      if (str_contains($searchable_text, $query)) {
         $matches[] = [
-          'value' => $fullToolId,
-          'label' => sprintf('%s (%s)', $name, $fullToolId),
+          'value' => $plugin_id,
+          'label' => sprintf('%s (%s)', $label, $plugin_id),
         ];
 
         if (count($matches) >= 10) {
