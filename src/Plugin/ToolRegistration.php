@@ -25,6 +25,8 @@ final readonly class ToolRegistration {
    *   JSON Schema describing the tool's input parameters.
    * @param string $pluginId
    *   The tool plugin ID that owns this registration.
+   * @param string|null $title
+   *   Optional human-readable title for display in UI clients.
    * @param \Drupal\Core\Config\Entity\ConfigEntityInterface|null $configEntity
    *   Optional config entity backing this registration.
    * @param array|null $outputSchema
@@ -39,6 +41,7 @@ final readonly class ToolRegistration {
     public string $description,
     public array $inputSchema,
     public string $pluginId,
+    public ?string $title = NULL,
     public ?ConfigEntityInterface $configEntity = NULL,
     public ?array $outputSchema = NULL,
     public array $annotations = [],

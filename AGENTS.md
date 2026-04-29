@@ -65,11 +65,12 @@ configuration, **then** read
 `ContentEntityResourceTemplate` and `ContentTypeListResource` both live in
 `modules/mcp_server_examples/`.
 
-**When** working with authentication or authorization — `McpAuthorizeCallEvent`,
-`McpOperationDescriptor`, `McpAuthorizationDeniedException`, the optional
-`mcp_server_oauth` submodule (per-tool OAuth2 modes `required`/`disabled`,
-`scopes` as third-party settings), scope validation, how auth failures become
-HTTP 401/403, or RFC 9728 metadata discovery, **then** read
+**When** working with authentication or authorization — the SDK's
+`Mcp\Event\RequestEvent` (the per-call authorization extension point),
+`McpAuthorizationDeniedException`, the optional `mcp_server_oauth` submodule
+(per-tool OAuth2 modes `required`/`disabled`, `scopes` as third-party
+settings), scope validation, how auth failures become HTTP 401/403, or
+RFC 9728 metadata discovery, **then** read
 [references/auth/index.md](references/auth/index.md).
 
 **When** working with admin forms — prompt CRUD, resource plugin settings, or server

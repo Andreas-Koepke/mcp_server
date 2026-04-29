@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server_oauth\Functional;
 
-use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\Tests\BrowserTestBase;
-use Drupal\mcp_server\Event\McpAuthorizeCallEvent;
-use Drupal\mcp_server\Event\McpOperationDescriptor;
+use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
+use Mcp\Event\RequestEvent;
+use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Server\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -25,13 +26,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  *
  * Full simple_oauth token issuance is deliberately skipped: it exercises
  * framework plumbing (consumer + scope + key material + grant flow) rather
- * than module-owned logic. End-to-end HTTP routing through the MCP SDK is
- * likewise not asserted because the SDK's Protocol catches our
- * McpAuthorizationDeniedException before the controller can translate it to
- * HTTP 401 — that is an architectural gap tracked outside this test.
- * Instead we exercise the subscriber's deny branch by dispatching
- * McpAuthorizeCallEvent directly against the fully booted container, which
- * is the contract the submodule actually owns.
+ * than module-owned logic. The subscriber's deny branch is exercised by
+ * dispatching the SDK's RequestEvent directly against the fully booted
+ * container, which is the contract the submodule actually owns.
  *
  * @group mcp_server_oauth
  */
@@ -180,12 +177,13 @@ final class McpServerOAuthTest extends BrowserTestBase {
   }
 
   /**
-   * The subscriber denies an authorize event for a required-OAuth tool.
+   * The subscriber denies a CallToolRequest for a required-OAuth tool.
    *
-   * Dispatched against the live container so that the route-altered
-   * MCP endpoint's actual subscriber registration is exercised. With no
-   * Bearer token in the request stack the validator returns empty scopes
-   * and the subscriber must call $event->deny('authentication_required', 401).
+   * Dispatched against the live container so the registered subscriber on
+   * Mcp\Event\RequestEvent fires. With no Bearer token in the request stack
+   * the validator returns empty scopes, so the subscriber must throw
+   * McpAuthorizationDeniedException with HTTP 401 and reason
+   * `authentication_required`.
    */
   private function helperAssertSubscriberDeniesWithoutToken(): void {
     $config = McpToolConfig::load('protected_tool');
@@ -198,54 +196,48 @@ final class McpServerOAuthTest extends BrowserTestBase {
       $config->getThirdPartySetting('mcp_server_oauth', 'authentication_mode'),
     );
 
-    $event = new McpAuthorizeCallEvent(
-      new McpOperationDescriptor(
-        type: McpAuthorizeCallEvent::OPERATION_TYPE_TOOL,
-        name: 'Protected Tool',
-        pluginId: 'tool_api:protected_tool',
-        configEntity: $config,
-      ),
-      new AnonymousUserSession(),
+    $event = new RequestEvent(
+      new CallToolRequest('tool_api.protected_tool', []),
+      $this->createMock(SessionInterface::class),
     );
 
     $dispatcher = $this->container->get('event_dispatcher');
-    $dispatcher->dispatch($event, McpAuthorizeCallEvent::EVENT_NAME);
 
-    $this->assertTrue(
-      $event->isDenied(),
-      'Subscriber must deny when OAuth is required and no token is present.',
-    );
-    $this->assertSame(401, $event->getHttpStatus());
-    $this->assertSame('authentication_required', $event->getReason());
+    try {
+      $dispatcher->dispatch($event);
+      $this->fail(
+        'Subscriber must throw McpAuthorizationDeniedException when OAuth '
+        . 'is required and no token is present.',
+      );
+    }
+    catch (McpAuthorizationDeniedException $e) {
+      $this->assertSame(401, $e->httpStatus);
+      $this->assertSame('authentication_required', $e->getMessage());
+    }
   }
 
   /**
-   * Tools with authentication_mode disabled pass through the subscriber.
+   * Tools without OAuth opt-in pass through the subscriber.
    *
-   * This pins down the opt-in semantics: the submodule must not block tools
-   * that have not enrolled in OAuth, regardless of whether other tools have.
+   * Pins down the opt-in semantics: the submodule must not block tools that
+   * have not enrolled in OAuth, regardless of whether other tools have.
    */
   private function helperAssertSubscriberAllowsDisabledMode(): void {
     $config = McpToolConfig::load('unprotected_tool');
     $this->assertInstanceOf(McpToolConfig::class, $config);
 
-    $event = new McpAuthorizeCallEvent(
-      new McpOperationDescriptor(
-        type: McpAuthorizeCallEvent::OPERATION_TYPE_TOOL,
-        name: 'Unprotected Tool',
-        pluginId: 'tool_api:unprotected_tool',
-        configEntity: $config,
-      ),
-      new AnonymousUserSession(),
+    $event = new RequestEvent(
+      new CallToolRequest('tool_api.unprotected_tool', []),
+      $this->createMock(SessionInterface::class),
     );
 
     $dispatcher = $this->container->get('event_dispatcher');
-    $dispatcher->dispatch($event, McpAuthorizeCallEvent::EVENT_NAME);
 
-    $this->assertFalse(
-      $event->isDenied(),
-      'Subscriber must not deny tools that did not opt into OAuth.',
-    );
+    // No exception should leave the dispatch — the subscriber must short-
+    // circuit on `authentication_mode === 'disabled'` (the default).
+    $dispatcher->dispatch($event);
+
+    $this->assertTrue(TRUE, 'Dispatch returned without denial.');
   }
 
 }

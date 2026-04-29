@@ -38,9 +38,11 @@ The factory takes plugin managers directly (no intermediate bridge services):
 
 During build, four capability types are registered:
 
-**Tools** -- `ToolPluginManager::getRegistrations()` yields `ToolRegistration` DTOs.
-Each is registered via `$builder->addTool()` with a noop handler, because
-`CustomCallToolHandler` intercepts all `CallToolRequest` before SDK dispatch
+**Tools** -- `ToolPluginManager::getRegistrations()` yields
+`[ToolRegistration, ToolPluginInterface]` tuples. Each plugin satisfies
+`Mcp\Server\Handler\RuntimeToolHandlerInterface` and is registered via
+`$builder->addTool(handler: $plugin, …)`, so the SDK's
+`ReferenceHandler` dispatches `CallToolRequest` directly to the plugin
 (see [tool-dispatch.md](tool-dispatch.md)).
 
 **Prompts** -- `PromptConfigLoader` loads enabled `McpPromptConfig` entities via

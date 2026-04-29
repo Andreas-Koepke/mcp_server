@@ -2,34 +2,35 @@
 
 How a `tools/call` JSON-RPC request reaches a Drupal tool plugin.
 
-The SDK's native tool dispatch (parameter-name-matching) is bypassed because tools are
-defined dynamically via config entities, not static code. Instead,
-`CustomCallToolHandler` (`src/Handler/CustomCallToolHandler.php`) implements the SDK's
-`RequestHandlerInterface` and intercepts all `tools/call` requests.
+`McpServerFactory::registerTools()` registers each enabled tool plugin
+with the SDK builder via `Builder::addTool(handler: $plugin, …)`. The
+plugin satisfies `Mcp\Server\Handler\RuntimeToolHandlerInterface`, so
+the SDK's `ReferenceHandler` dispatches `CallToolRequest` straight to
+the plugin's `execute()` method — no custom request handler in this
+module.
 
 ## Flow
 
 ```
 Client sends tools/call
-  -> CustomCallToolHandler::handle()
-    -> findRegistration() via ToolPluginManager::getRegistrations()
-    -> authorize() dispatches McpAuthorizeCallEvent
-      -> Subscribers may deny (site-provided or mcp_server_oauth once it lands)
-      -> Denial throws McpAuthorizationDeniedException
-    -> ToolPluginManager::createInstance($pluginId)
-      -> ToolPluginInterface::executeTool() runs the logic
+  -> SDK Protocol::handleRequest()
+    -> dispatches Mcp\Event\RequestEvent
+      -> subscribers may throw McpAuthorizationDeniedException to deny
+    -> SDK ReferenceHandler matches the registered tool by name
+      -> Calls $plugin->execute($arguments, $gateway)
         -> Result returned as JSON-RPC response
 ```
 
 ## Authorization
 
-Before execution, `CustomCallToolHandler` builds an `McpOperationDescriptor` from the
-`ToolRegistration` and dispatches `McpAuthorizeCallEvent`. If any subscriber denies the
-event, an `McpAuthorizationDeniedException` is thrown with an HTTP status hint. See
-[../auth/index.md](../auth/index.md) for details.
+Authorization runs ahead of dispatch via `Mcp\Event\RequestEvent`.
+Subscribers (e.g. `mcp_server_oauth`'s `McpAuthorizeOAuthSubscriber`)
+inspect the request, look up any backing config entity, and throw
+`McpAuthorizationDeniedException` with an HTTP status hint to deny.
+See [../auth/index.md](../auth/index.md) for details.
 
 ## Error markers
 
-On auth failure, `McpAuthorizationDeniedException` propagates up to the controller,
-which translates it to the appropriate HTTP status code (see
+On auth failure, `McpAuthorizationDeniedException` propagates up to the
+controller, which translates it to the appropriate HTTP status code (see
 [../auth/error-handling.md](../auth/error-handling.md)).

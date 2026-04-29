@@ -10,6 +10,7 @@ use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests the MCP Resource Template Provider system integration.
@@ -19,6 +20,7 @@ use Drupal\user\Entity\User;
  *
  * @group mcp_server_examples
  */
+#[RunTestsInSeparateProcesses]
 final class ResourceTemplateProviderSystemTest extends KernelTestBase {
 
   /**
@@ -70,7 +72,6 @@ final class ResourceTemplateProviderSystemTest extends KernelTestBase {
     $this->installEntitySchema('oauth2_scope');
     $this->installEntitySchema('oauth2_token');
     $this->installSchema('node', ['node_access']);
-    $this->installSchema('system', ['sequences']);
     $this->installConfig([
       'node',
       'jsonapi',

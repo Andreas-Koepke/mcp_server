@@ -108,6 +108,7 @@ final class ToolApi extends ToolPluginBase {
       description: $registration->description,
       inputSchema: $registration->inputSchema,
       pluginId: $registration->pluginId,
+      title: $registration->title,
       configEntity: $entity instanceof McpToolConfig ? $entity : NULL,
       outputSchema: $registration->outputSchema,
       annotations: $registration->annotations,
@@ -117,10 +118,15 @@ final class ToolApi extends ToolPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
-    $tool_id = $registration?->configEntity instanceof McpToolConfig
-      ? $registration->configEntity->getToolId()
-      : ($this->pluginDefinition['tool_id'] ?? $toolId);
+  public function execute(array $arguments, ClientGateway $gateway): mixed {
+    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
+    if ($tool_id === NULL) {
+      return [
+        'success' => FALSE,
+        'message' => 'ToolApi derivative is missing its tool_id definition; the deriver must populate it.',
+        'data' => [],
+      ];
+    }
     $plugin_id = $this->resolveToolApiId($tool_id);
 
     try {

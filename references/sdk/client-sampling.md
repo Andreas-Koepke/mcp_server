@@ -22,5 +22,5 @@ final class MyTool extends ToolPluginBase implements ClientGatewayAwareInterface
 `sample()` accepts a message (string, array, or `Content`), `max_tokens`, `timeout`, and
 `options`. Returns `CreateSamplingMessageResult`.
 
-`CustomCallToolHandler` passes the SDK's `ClientGateway` to sampling-aware tools
-automatically.
+The SDK's `ReferenceHandler` passes a `ClientGateway` into `execute()` on
+every tool invocation, so sampling-aware tools receive it automatically.

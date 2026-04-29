@@ -74,10 +74,10 @@ final class ToolApiRegistrationTest extends KernelTestBase {
   private function assertRegistrationIsHydrated(): void {
     /** @var \Drupal\mcp_server\Plugin\ToolPluginManager $manager */
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
-    $registrations = iterator_to_array($manager->getRegistrations(), FALSE);
+    $bindings = iterator_to_array($manager->getRegistrations(), FALSE);
 
     $found = NULL;
-    foreach ($registrations as $reg) {
+    foreach ($bindings as [$reg]) {
       if ($reg->mcpName === 'tool_api.my_tool') {
         $found = $reg;
         break;

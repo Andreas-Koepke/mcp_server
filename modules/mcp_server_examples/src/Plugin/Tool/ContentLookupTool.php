@@ -12,7 +12,6 @@ use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
-use Drupal\mcp_server\Plugin\ToolRegistration;
 use Drupal\node\NodeInterface;
 use Mcp\Server\ClientGateway;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -95,7 +94,7 @@ final class ContentLookupTool extends ToolPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
+  public function execute(array $arguments, ClientGateway $gateway): mixed {
     $node = $this->entityTypeManager
       ->getStorage('node')
       ->load($arguments['node_id'] ?? NULL);

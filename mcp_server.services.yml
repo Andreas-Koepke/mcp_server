@@ -29,9 +29,9 @@ services:
       - '@cache_contexts_manager'
 
   # MCP Server Factory.
-  # This factory creates fully configured MCP Server instances with custom
-  # request handler that intercepts tool calls. Tools are registered for
-  # discovery only; execution is handled by CustomCallToolHandler.
+  # Builds configured MCP Server instances. Tool plugins implement
+  # RunTimeHandlerInterface and dispatch their own CallToolRequest via the
+  # SDK's ReferenceHandler.
   mcp_server.server.factory:
     class: Drupal\mcp_server\McpServerFactory
     arguments:
@@ -44,7 +44,6 @@ services:
       - '@plugin.manager.mcp_server.resource_template_provider'
       - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
       - '@entity_type.manager'
-      - '@event_dispatcher'
       - '@current_user'
       - '@service_container'
       - '@mcp_server.resource_content_cache'

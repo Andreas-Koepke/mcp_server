@@ -35,11 +35,12 @@ services:
     tags:
       - { name: event_subscriber }
 
-  # Enforces OAuth scope policy for MCP operations via authorize event.
+  # Enforces OAuth scope policy for MCP tool calls via the SDK request event.
   mcp_server_oauth.authorize_subscriber:
     class: Drupal\mcp_server_oauth\EventSubscriber\McpAuthorizeOAuthSubscriber
     arguments:
       - '@mcp_server_oauth.scope_validator'
+      - '@entity_type.manager'
     tags:
       - { name: event_subscriber }
 

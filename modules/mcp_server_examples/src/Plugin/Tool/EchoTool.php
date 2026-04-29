@@ -7,7 +7,6 @@ namespace Drupal\mcp_server_examples\Plugin\Tool;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
-use Drupal\mcp_server\Plugin\ToolRegistration;
 use Mcp\Server\ClientGateway;
 
 /**
@@ -63,7 +62,7 @@ final class EchoTool extends ToolPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array {
+  public function execute(array $arguments, ClientGateway $gateway): mixed {
     $message = $arguments['message'] ?? '';
     $prefix = $arguments['prefix'] ?? '';
     $result = $prefix !== '' ? "$prefix: $message" : $message;

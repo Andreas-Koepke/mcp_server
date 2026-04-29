@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
+use Drupal\mcp_server\Attribute\Tool;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -47,8 +48,8 @@ final class ToolPluginManager extends DefaultPluginManager {
       'Plugin/Tool',
       $namespaces,
       $module_handler,
-      'Drupal\mcp_server\Plugin\ToolPluginInterface',
-      'Drupal\mcp_server\Attribute\Tool'
+      ToolPluginInterface::class,
+      Tool::class,
     );
 
     $this->alterInfo('mcp_server_tool');
@@ -64,18 +65,15 @@ final class ToolPluginManager extends DefaultPluginManager {
 
     // Use create() method if it exists for dependency injection.
     if (is_callable([$plugin_class, 'create'])) {
-      $instance = $plugin_class::create(
+      return $plugin_class::create(
         $this->container,
         $configuration,
         $plugin_id,
         $plugin_definition
       );
     }
-    else {
-      $instance = new $plugin_class($configuration, $plugin_id, $plugin_definition);
-    }
 
-    return $instance;
+    return new $plugin_class($configuration, $plugin_id, $plugin_definition);
   }
 
   /**
@@ -89,14 +87,18 @@ final class ToolPluginManager extends DefaultPluginManager {
   }
 
   /**
-   * Yields deduplicated registrations from all enabled plugins.
+   * Yields deduplicated bindings from all enabled plugins.
    *
    * When two plugins register the same mcpName the first one wins
    * and a warning is logged for the collision. Names not matching
    * the MCP NameValidator pattern are also skipped with a warning.
    *
-   * @return iterable<\Drupal\mcp_server\Plugin\ToolRegistration>
-   *   Tool registrations from all enabled plugins.
+   * Each yielded entry pairs the registration with the plugin instance
+   * that produced it, so callers (e.g. the server factory) can register
+   * the plugin as the SDK runtime handler without instantiating it again.
+   *
+   * @return iterable<array{0: \Drupal\mcp_server\Plugin\ToolRegistration, 1: \Drupal\mcp_server\Plugin\ToolPluginInterface}>
+   *   Tuples of [registration, plugin] from all enabled plugins.
    */
   public function getRegistrations(): iterable {
     $seen = [];
@@ -140,7 +142,7 @@ final class ToolPluginManager extends DefaultPluginManager {
         }
 
         $seen[$registration->mcpName] = $plugin_id;
-        yield $registration;
+        yield [$registration, $plugin];
       }
       catch (\Exception $e) {
         $this->logger->error(
@@ -164,7 +166,7 @@ final class ToolPluginManager extends DefaultPluginManager {
    *   The tool registration, or NULL if not found.
    */
   public function getTool(string $mcpName): ?ToolRegistration {
-    foreach ($this->getRegistrations() as $registration) {
+    foreach ($this->getRegistrations() as [$registration]) {
       if ($registration->mcpName === $mcpName) {
         return $registration;
       }

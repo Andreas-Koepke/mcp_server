@@ -1,6 +1,6 @@
 name: 'MCP Server OAuth'
 type: module
-description: 'Provides OAuth2 scope-based authorization for MCP Server tools via McpAuthorizeCallEvent.'
+description: 'Provides OAuth2 scope-based authorization for MCP Server tools by gating CallToolRequest on the SDK request event.'
 package: 'MCP'
 core_version_requirement: ^11
 dependencies:

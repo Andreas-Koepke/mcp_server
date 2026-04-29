@@ -167,10 +167,10 @@ you prefer to publish tools through your own `#[Tool]` plugin implementations.
 
 ### Authorization
 
-All per-call authorization flows through `McpAuthorizeCallEvent`. Core
-ships no OAuth-aware subscribers. Install the optional
-`mcp_server_oauth` sub-module for OAuth2 scope enforcement, or write a
-custom `McpAuthorizeCallEvent` subscriber for other policies (role
+Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core
+ships no OAuth-aware subscribers. Install the optional `mcp_server_oauth`
+sub-module for OAuth2 scope enforcement, or write a custom subscriber
+that throws `McpAuthorizationDeniedException` for other policies (role
 checks, allowlists, API keys, mTLS). See
 [references/auth/index.md](references/auth/index.md) for the contract
 and examples.

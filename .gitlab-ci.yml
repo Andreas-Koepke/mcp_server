@@ -34,6 +34,10 @@ variables:
   # Broaden test coverage.
   OPT_IN_TEST_NEXT_MINOR: 1
   OPT_IN_TEST_NEXT_MAJOR: 1
+  # Apply mcp/sdk patches required while upstream PRs are unmerged.
+  # Remove this variable (and the .gitlab-ci/patches/ directory) once the
+  # referenced PRs land in a tagged mcp/sdk release.
+  _COMPOSER_PATCHES_FILE: '.gitlab-ci/patches.json'
 
 composer (next major):
   variables:

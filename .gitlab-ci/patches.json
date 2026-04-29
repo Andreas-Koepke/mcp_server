@@ -1,0 +1,7 @@
+{
+    "patches": {
+        "mcp/sdk": {
+            "Add runtime-resolved element handlers (modelcontextprotocol/php-sdk PR #294)": ".gitlab-ci/patches/mcp-sdk-runtime-handlers.patch"
+        }
+    }
+}

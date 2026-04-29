@@ -8,11 +8,11 @@ OAuth submodule is enabled.
 
 ## How tools get authorized
 
-All per-call authorization flows through `McpAuthorizeCallEvent`.
-`CustomCallToolHandler` dispatches the event with an
-`McpOperationDescriptor` (including the backing `McpToolConfig`, if any)
-before running the tool. Any subscriber may call `$event->deny($reason,
-$http_status)` to block execution.
+Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. The
+SDK dispatches it before any handler runs. A subscriber may inspect the
+request, locate any backing `McpToolConfig` it needs, and throw
+`McpAuthorizationDeniedException($reason, $http_status)` to block
+execution.
 
 See [index.md](index.md) for the full event contract.
 
@@ -20,8 +20,11 @@ See [index.md](index.md) for the full event contract.
 
 When `mcp_server_oauth` is installed, `McpAuthorizeOAuthSubscriber`:
 
-1. Skips operations with no `configEntity` on the descriptor.
-2. Reads two third-party settings from the config entity under the
+1. Returns early when the request is not a `Mcp\Schema\Request\CallToolRequest`.
+2. Locates the matching `mcp_tool_config` entity by tool name. Tools
+   without a backing config entity (e.g. static plugins like `echo`)
+   short-circuit the check.
+3. Reads two third-party settings from the config entity under the
    `mcp_server_oauth` namespace:
 
    | Key | Type | Meaning |
@@ -29,10 +32,12 @@ When `mcp_server_oauth` is installed, `McpAuthorizeOAuthSubscriber`:
    | `authentication_mode` | string (`disabled` or `required`) | Whether to enforce OAuth2 on this tool |
    | `scopes` | array of strings | Required scope names when mode is `required` |
 
-3. Returns early when `authentication_mode !== 'required'`.
-4. Validates the Bearer token via `OAuthScopeValidator`:
-   - No token / invalid token → `$event->deny('authentication_required', 401)`.
-   - Token present, scopes missing → `$event->deny('insufficient_scope', 403)`.
+4. Returns early when `authentication_mode !== 'required'`.
+5. Validates the Bearer token via `OAuthScopeValidator`:
+   - No token / invalid token → throws
+     `McpAuthorizationDeniedException('authentication_required', 401)`.
+   - Token present, scopes missing → throws
+     `McpAuthorizationDeniedException('insufficient_scope', 403)`.
 
 Third-party settings round-trip with `drush config:export`/`:import` as
 usual. When the OAuth submodule is uninstalled the keys remain in config
@@ -64,8 +69,8 @@ strings).
 
 ## Alternatives to OAuth2
 
-The event contract (`McpAuthorizeCallEvent` +
-`McpAuthorizationDeniedException`) is stable and does not depend on
-OAuth2. Sites that need role checks, IP allowlists, or custom token
-schemes write their own subscriber in a custom module — see the
-"Writing a custom subscriber" section of [index.md](index.md).
+`Mcp\Event\RequestEvent` plus `McpAuthorizationDeniedException` is the
+contract for any per-call authorization scheme. Sites that need role
+checks, IP allowlists, or custom token schemes write their own
+subscriber in a custom module — see the "Writing a custom subscriber"
+section of [index.md](index.md).

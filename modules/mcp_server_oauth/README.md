@@ -2,12 +2,13 @@
 
 Opt-in OAuth2 scope-based authorization for MCP Server tools.
 
-This submodule subscribes to `McpAuthorizeCallEvent` (emitted by core
-when a tool is about to run) and denies the call when the caller's
-access token lacks the scopes configured for the tool. It also adds the
-`oauth2` authentication provider to the `/_mcp` route and enriches the
-RFC 9728 Protected Resource Metadata endpoint with the scopes the
-server supports.
+This submodule subscribes to the SDK's `Mcp\Event\RequestEvent`. For every
+incoming `CallToolRequest` it locates the matching `mcp_tool_config`
+entity, reads OAuth policy from its `mcp_server_oauth` third-party
+settings, and rejects the call when the caller's access token lacks the
+required scopes. It also adds the `oauth2` authentication provider to
+the `/_mcp` route and enriches the RFC 9728 Protected Resource Metadata
+endpoint with the scopes the server supports.
 
 Core `mcp_server` does not depend on OAuth. Enable this submodule only
 if you want OAuth2 gating; disable it to fall back to cookie-auth plus
@@ -19,9 +20,10 @@ Drupal permissions.
 - `simple_oauth` (`drupal/simple_oauth`) and `simple_oauth_21`
   (`e0ipso/simple_oauth_21`) — declared as dependencies; Drupal will
   enable them automatically.
-- `mcp_server_tool_bridge` — optional. The per-tool OAuth form surface
-  only shows up when the bridge provides the `McpToolConfig` entity.
-  The event subscriber and route alter work without the bridge.
+- `mcp_server_tool_bridge` — required for actual scope enforcement,
+  because the policy is read from `McpToolConfig` third-party settings.
+  The route alter and resource metadata enrichment work without the
+  bridge, but no tool will be gated.
 
 ## Installation
 
@@ -45,12 +47,15 @@ With `mcp_server_tool_bridge` enabled:
 
 ## How it works
 
-- `McpAuthorizeOAuthSubscriber` reads `authentication_mode` and
-  `scopes` from the operation's `McpToolConfig` third-party settings
-  (namespace `mcp_server_oauth`). When mode is `required`, it validates
-  the request's Bearer token via `OAuthScopeValidator` and denies the
-  event with HTTP 401 (`authentication_required`) or 403
-  (`insufficient_scope`) as appropriate.
+- `McpAuthorizeOAuthSubscriber` listens on `Mcp\Event\RequestEvent`. When
+  the request is a `CallToolRequest`, it scans enabled `mcp_tool_config`
+  entities for one whose ID matches the tool name's derivative segment.
+  If `authentication_mode` is `required`, it validates the request's
+  Bearer token via `OAuthScopeValidator` and throws
+  `McpAuthorizationDeniedException` with HTTP 401
+  (`authentication_required`) or 403 (`insufficient_scope`) as
+  appropriate. The controller catches the exception and translates it
+  into an HTTP error response.
 - `RouteSubscriber` appends `'oauth2'` to the `mcp_server.handle`
   route's `_auth` option so the route accepts Bearer tokens in addition
   to cookies.
@@ -75,6 +80,7 @@ Disabling the module also removes `'oauth2'` from the `/_mcp` route's
 ## Custom auth schemes
 
 For API keys, mTLS, or other non-OAuth2 policies, write a subscriber on
-`McpAuthorizeCallEvent` in a custom module. See
+`Mcp\Event\RequestEvent` in a custom module and throw
+`McpAuthorizationDeniedException` to deny a tool call. See
 [../../references/auth/index.md](../../references/auth/index.md) for
-the event contract and a minimal example.
+the full contract and a minimal example.

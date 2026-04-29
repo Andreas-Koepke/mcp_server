@@ -118,6 +118,26 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
 
   /**
    * {@inheritdoc}
+   *
+   * The factory supplies the input schema to the SDK builder via the
+   * `inputSchema:` keyword, which takes precedence over this accessor.
+   */
+  public function getInputSchema(): ?array {
+    return NULL;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * The factory supplies the output schema to the SDK builder via the
+   * `outputSchema:` keyword, which takes precedence over this accessor.
+   */
+  public function getOutputSchema(): ?array {
+    return NULL;
+  }
+
+  /**
+   * {@inheritdoc}
    */
   public function getRegistration(): ToolRegistration {
     $definition = $this->getPluginDefinition();
@@ -127,6 +147,7 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
       description: (string) ($definition['description'] ?? ''),
       inputSchema: $definition['inputSchema'] ?? [],
       pluginId: $this->getBaseId(),
+      title: isset($definition['label']) ? (string) $definition['label'] : NULL,
       configEntity: NULL,
       outputSchema: $definition['outputSchema'] ?? NULL,
       annotations: [

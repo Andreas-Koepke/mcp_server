@@ -8,7 +8,6 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
-use Drupal\mcp_server\Handler\CustomCallToolHandler;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
@@ -21,15 +20,13 @@ use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface as SymfonyEventDispatcherInterface;
 
 /**
  * Factory for building configured MCP Server instances.
  *
- * This factory creates fully configured MCP Server instances
- * with custom request handler that intercepts tool calls.
- * Tools are registered for discovery only; execution is handled
- * by CustomCallToolHandler.
+ * Tool plugins implement RuntimeToolHandlerInterface and are registered
+ * with the SDK builder as the handler for their tool, so the SDK's
+ * ReferenceHandler dispatches CallToolRequest directly to the plugin.
  */
 final class McpServerFactory {
 
@@ -54,8 +51,6 @@ final class McpServerFactory {
    *   The completion provider plugin manager.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
-   * @param \Symfony\Contracts\EventDispatcher\EventDispatcherInterface $symfonyDispatcher
-   *   The Symfony event dispatcher.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user.
    * @param \Psr\Container\ContainerInterface $container
@@ -73,7 +68,6 @@ final class McpServerFactory {
     private readonly ResourceTemplateProviderManager $resourceTemplateProviderManager,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly SymfonyEventDispatcherInterface $symfonyDispatcher,
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
@@ -101,14 +95,6 @@ final class McpServerFactory {
       ->setSession($this->sessionStore)
       ->setContainer($this->container);
 
-    $custom_handler = new CustomCallToolHandler(
-      $this->toolPluginManager,
-      $this->symfonyDispatcher,
-      $this->logger,
-      $this->currentUser,
-    );
-    $builder->addRequestHandler($custom_handler);
-
     $this->registerTools($builder);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
@@ -130,13 +116,13 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers tools from ToolPluginManager registrations.
+   * Registers tools from ToolPluginManager.
    *
-   * Tools use noop handlers because CustomCallToolHandler
-   * intercepts all CallToolRequest before SDK dispatch.
+   * Each tool plugin acts as its own RuntimeToolHandlerInterface, so the SDK's
+   * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
   private function registerTools(Builder $builder): void {
-    foreach ($this->toolPluginManager->getRegistrations() as $registration) {
+    foreach ($this->toolPluginManager->getRegistrations() as [$registration, $plugin]) {
       // Translate PHP-ergonomic annotation keys to MCP SDK names.
       // ToolAnnotations uses *Hint suffix per MCP v1 spec.
       $annotations = new ToolAnnotations(
@@ -147,8 +133,9 @@ final class McpServerFactory {
       );
 
       $builder->addTool(
-        handler: static fn() => NULL,
+        handler: $plugin,
         name: $registration->mcpName,
+        title: $registration->title,
         description: $registration->description,
         inputSchema: $registration->inputSchema,
         outputSchema: $registration->outputSchema,

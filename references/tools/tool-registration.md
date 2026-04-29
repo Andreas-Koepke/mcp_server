@@ -65,5 +65,5 @@ single plugin; `McpToolConfigDeriver` emits one derivative per enabled `McpToolC
 and each derivative carries its own `tool_id` and `description` in its plugin definition.
 `getRegistration()` reads those fields from the derivative's plugin definition, sets
 `mcpName` to the encoded derivative plugin ID (e.g. `tool_api.search_nodes`), and
-attaches the backing `McpToolConfig` entity so authorization subscribers have access
-to it through `McpOperationDescriptor::configEntity`.
+attaches the backing `McpToolConfig` entity so authorization subscribers can locate
+it when handling `Mcp\Event\RequestEvent`.

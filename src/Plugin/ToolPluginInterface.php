@@ -8,7 +8,7 @@ use Drupal\Component\Plugin\PluginInspectionInterface;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Mcp\Server\ClientGateway;
+use Mcp\Server\Handler\RuntimeToolHandlerInterface;
 
 /**
  * Interface for Tool plugins.
@@ -16,7 +16,7 @@ use Mcp\Server\ClientGateway;
  * Tool plugins expose functionality through the MCP protocol, allowing
  * AI clients to execute operations on the Drupal site.
  */
-interface ToolPluginInterface extends PluginInspectionInterface {
+interface ToolPluginInterface extends PluginInspectionInterface, RuntimeToolHandlerInterface {
 
   /**
    * Returns the human-readable title.
@@ -54,26 +54,6 @@ interface ToolPluginInterface extends PluginInspectionInterface {
    *   The tool registration DTO.
    */
   public function getRegistration(): ToolRegistration;
-
-  /**
-   * Executes a tool and returns the result.
-   *
-   * @param \Drupal\mcp_server\Plugin\ToolRegistration|null $registration
-   *   The registration that triggered this call, when available.
-   * @param string $toolId
-   *   The tool ID within this plugin.
-   * @param array $arguments
-   *   The tool arguments as key-value pairs.
-   * @param \Mcp\Server\ClientGateway|null $gateway
-   *   Optional client gateway for tools that support callbacks.
-   *
-   * @return array
-   *   Result array with keys:
-   *   - success: bool - Whether execution succeeded
-   *   - message: string - Human-readable message
-   *   - data: array - Result data
-   */
-  public function executeTool(?ToolRegistration $registration, string $toolId, array $arguments, ?ClientGateway $gateway = NULL): array;
 
   /**
    * Checks plugin-level access.
