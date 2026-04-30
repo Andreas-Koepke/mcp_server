@@ -137,9 +137,7 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
       mcpToolConfigId: $mcpToolConfigId ?? $this->mcpToolConfigId,
     );
     $clone->setClass($this->getClass());
-    if (isset($this->provider)) {
-      $clone->setProvider($this->provider);
-    }
+    $clone->setProvider($this->provider);
     return $clone;
   }
 
