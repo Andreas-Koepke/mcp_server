@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server_tool_bridge\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -52,8 +53,10 @@ final class ToolAutocompleteController extends ControllerBase {
     $definitions = $this->toolManager->getDefinitions();
 
     foreach ($definitions as $plugin_id => $definition) {
-      $label = isset($definition['label']) ? (string) $definition['label'] : $plugin_id;
-      $description = isset($definition['description']) ? (string) $definition['description'] : '';
+      assert($definition instanceof ToolDefinition);
+
+      $label = (string) $definition->getLabel();
+      $description = (string) $definition->getDescription();
       $searchable_text = strtolower($plugin_id . ' ' . $label . ' ' . $description);
 
       if (str_contains($searchable_text, $query)) {
