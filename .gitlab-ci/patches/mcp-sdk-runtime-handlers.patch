@@ -72,7 +72,7 @@ index 6425ba13..9d5c0f90 100644
      ) {
      }
 diff --git a/src/Capability/Registry/Loader/ArrayLoader.php b/src/Capability/Registry/Loader/ArrayLoader.php
-index 34055a2d..37696bed 100644
+index 34055a2d..e1be9d90 100644
 --- a/src/Capability/Registry/Loader/ArrayLoader.php
 +++ b/src/Capability/Registry/Loader/ArrayLoader.php
 @@ -31,6 +31,11 @@
@@ -103,45 +103,49 @@ index 34055a2d..37696bed 100644
       *     description: ?string,
       *     icons: ?Icon[],
       *     meta: ?array<string, mixed>
-@@ -98,6 +105,37 @@ public function load(RegistryInterface $registry): void
+@@ -98,66 +105,50 @@ public function load(RegistryInterface $registry): void
          // Register Tools
          foreach ($this->tools as $data) {
              try {
-+                if ($data['handler'] instanceof RuntimeToolHandlerInterface) {
-+                    if (null === $data['name']) {
-+                        throw new ConfigurationException(\sprintf('Runtime tool handler %s is missing a name; the Builder requires an explicit name for runtime handlers.', $data['handler']::class));
-+                    }
-+                    if (null === $data['description']) {
-+                        throw new ConfigurationException(\sprintf('Runtime tool handler %s is missing a description; the Builder requires an explicit description for runtime handlers.', $data['handler']::class));
-+                    }
-+
-+                    $inputSchema = $data['inputSchema'] ?? $data['handler']->getInputSchema();
-+                    if (null === $inputSchema) {
-+                        throw new ConfigurationException(\sprintf('Runtime tool handler %s did not provide an input schema (neither via the inputSchema named argument nor via getInputSchema()).', $data['handler']::class));
-+                    }
-+                    $outputSchema = $data['outputSchema'] ?? $data['handler']->getOutputSchema();
-+
-+                    $tool = new Tool(
-+                        name: $data['name'],
-+                        title: $data['title'] ?? null,
-+                        inputSchema: $inputSchema,
-+                        description: $data['description'],
-+                        annotations: $data['annotations'] ?? null,
-+                        icons: $data['icons'] ?? null,
-+                        meta: $data['meta'] ?? null,
-+                        outputSchema: $outputSchema,
-+                    );
-+                    $registry->registerTool($tool, $data['handler'], true);
-+
-+                    $handlerDesc = $this->getHandlerDescription($data['handler']);
-+                    $this->logger->debug("Registered manual runtime tool {$data['name']} from handler {$handlerDesc}");
-+                    continue;
-+                }
-+
-                 $reflection = HandlerResolver::resolve($data['handler']);
+-                $reflection = HandlerResolver::resolve($data['handler']);
+-
+-                if ($reflection instanceof \ReflectionFunction) {
+-                    $name = $data['name'] ?? 'closure_tool_'.spl_object_id($data['handler']);
+-                    $description = $data['description'] ?? null;
+-                } else {
+-                    $classShortName = $reflection->getDeclaringClass()->getShortName();
+-                    $methodName = $reflection->getName();
+-                    $docBlock = $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null);
+-
+-                    $name = $data['name'] ?? ('__invoke' === $methodName ? $classShortName : $methodName);
+-                    $description = $data['description'] ?? $docBlockParser->getDescription($docBlock) ?? null;
+-                }
+-
+-                $inputSchema = $data['inputSchema'] ?? $schemaGenerator->generate($reflection);
++                $handler = $data['handler'];
++                $prepared = $handler instanceof RuntimeToolHandlerInterface
++                    ? $this->prepareRuntimeTool($data, $handler)
++                    : $this->prepareReflectedTool($data, $handler, $schemaGenerator, $docBlockParser);
  
-                 if ($reflection instanceof \ReflectionFunction) {
-@@ -131,15 +169,44 @@ public function load(RegistryInterface $registry): void
+                 $tool = new Tool(
+-                    name: $name,
++                    name: $prepared['name'],
+                     title: $data['title'] ?? null,
+-                    inputSchema: $inputSchema,
+-                    description: $description,
++                    inputSchema: $prepared['inputSchema'],
++                    description: $prepared['description'],
+                     annotations: $data['annotations'] ?? null,
+                     icons: $data['icons'] ?? null,
+                     meta: $data['meta'] ?? null,
+-                    outputSchema: $data['outputSchema'] ?? null,
++                    outputSchema: $prepared['outputSchema'],
+                 );
+                 $registry->registerTool($tool, $data['handler'], true);
+ 
+                 $handlerDesc = $this->getHandlerDescription($data['handler']);
+-                $this->logger->debug("Registered manual tool {$name} from handler {$handlerDesc}");
++                $this->logger->debug("Registered manual {$prepared['kind']} {$prepared['name']} from handler {$handlerDesc}");
              } catch (\Throwable $e) {
                  $this->logger->error(
                      'Failed to register manual tool',
@@ -160,35 +164,39 @@ index 34055a2d..37696bed 100644
          // Register Resources
          foreach ($this->resources as $data) {
              try {
-+                if ($data['handler'] instanceof RuntimeResourceHandlerInterface) {
-+                    if (null === $data['name']) {
-+                        throw new ConfigurationException(\sprintf('Runtime resource handler %s is missing a name; the Builder requires an explicit name for runtime handlers.', $data['handler']::class));
-+                    }
-+                    if (null === $data['description']) {
-+                        throw new ConfigurationException(\sprintf('Runtime resource handler %s is missing a description; the Builder requires an explicit description for runtime handlers.', $data['handler']::class));
-+                    }
-+
-+                    $resource = new Resource(
-+                        uri: $data['uri'],
-+                        name: $data['name'],
-+                        description: $data['description'],
-+                        mimeType: $data['mimeType'] ?? null,
-+                        annotations: $data['annotations'] ?? null,
-+                        size: $data['size'] ?? null,
-+                        icons: $data['icons'] ?? null,
-+                        meta: $data['meta'] ?? null,
-+                    );
-+                    $registry->registerResource($resource, $data['handler'], true);
-+
-+                    $handlerDesc = $this->getHandlerDescription($data['handler']);
-+                    $this->logger->debug("Registered manual runtime resource {$data['name']} from handler {$handlerDesc}");
-+                    continue;
-+                }
-+
-                 $reflection = HandlerResolver::resolve($data['handler']);
+-                $reflection = HandlerResolver::resolve($data['handler']);
+-
+-                if ($reflection instanceof \ReflectionFunction) {
+-                    $name = $data['name'] ?? 'closure_resource_'.spl_object_id($data['handler']);
+-                    $description = $data['description'] ?? null;
+-                } else {
+-                    $classShortName = $reflection->getDeclaringClass()->getShortName();
+-                    $methodName = $reflection->getName();
+-                    $docBlock = $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null);
+-
+-                    $name = $data['name'] ?? ('__invoke' === $methodName ? $classShortName : $methodName);
+-                    $description = $data['description'] ?? $docBlockParser->getDescription($docBlock) ?? null;
+-                }
++                $handler = $data['handler'];
++                $prepared = $handler instanceof RuntimeResourceHandlerInterface
++                    ? $this->prepareRuntimeResource($data, $handler)
++                    : $this->prepareReflectedResource($data, $handler, $docBlockParser);
  
-                 if ($reflection instanceof \ReflectionFunction) {
-@@ -171,8 +238,11 @@ public function load(RegistryInterface $registry): void
+                 $resource = new Resource(
+                     uri: $data['uri'],
+-                    name: $name,
+-                    description: $description,
++                    name: $prepared['name'],
++                    description: $prepared['description'],
+                     mimeType: $data['mimeType'] ?? null,
+                     annotations: $data['annotations'] ?? null,
+                     size: $data['size'] ?? null,
+@@ -167,12 +158,15 @@ public function load(RegistryInterface $registry): void
+                 $registry->registerResource($resource, $data['handler'], true);
+ 
+                 $handlerDesc = $this->getHandlerDescription($data['handler']);
+-                $this->logger->debug("Registered manual resource {$name} from handler {$handlerDesc}");
++                $this->logger->debug("Registered manual {$prepared['kind']} {$prepared['name']} from handler {$handlerDesc}");
              } catch (\Throwable $e) {
                  $this->logger->error(
                      'Failed to register manual resource',
@@ -201,38 +209,45 @@ index 34055a2d..37696bed 100644
                  throw new ConfigurationException("Error registering manual resource '{$data['uri']}': {$e->getMessage()}", 0, $e);
              }
          }
-@@ -180,6 +250,30 @@ public function load(RegistryInterface $registry): void
+@@ -180,38 +174,31 @@ public function load(RegistryInterface $registry): void
          // Register Templates
          foreach ($this->resourceTemplates as $data) {
              try {
-+                if ($data['handler'] instanceof RuntimeResourceTemplateHandlerInterface) {
-+                    if (null === $data['name']) {
-+                        throw new ConfigurationException(\sprintf('Runtime resource template handler %s is missing a name; the Builder requires an explicit name for runtime handlers.', $data['handler']::class));
-+                    }
-+                    if (null === $data['description']) {
-+                        throw new ConfigurationException(\sprintf('Runtime resource template handler %s is missing a description; the Builder requires an explicit description for runtime handlers.', $data['handler']::class));
-+                    }
-+
-+                    $template = new ResourceTemplate(
-+                        uriTemplate: $data['uriTemplate'],
-+                        name: $data['name'],
-+                        description: $data['description'],
-+                        mimeType: $data['mimeType'] ?? null,
-+                        annotations: $data['annotations'] ?? null,
-+                        meta: $data['meta'] ?? null,
-+                    );
-+                    $completionProviders = $data['handler']->getCompletionProviders() ?? [];
-+                    $registry->registerResourceTemplate($template, $data['handler'], $completionProviders, true);
-+
-+                    $handlerDesc = $this->getHandlerDescription($data['handler']);
-+                    $this->logger->debug("Registered manual runtime template {$data['name']} from handler {$handlerDesc}");
-+                    continue;
-+                }
-+
-                 $reflection = HandlerResolver::resolve($data['handler']);
+-                $reflection = HandlerResolver::resolve($data['handler']);
+-
+-                if ($reflection instanceof \ReflectionFunction) {
+-                    $name = $data['name'] ?? 'closure_template_'.spl_object_id($data['handler']);
+-                    $description = $data['description'] ?? null;
+-                } else {
+-                    $classShortName = $reflection->getDeclaringClass()->getShortName();
+-                    $methodName = $reflection->getName();
+-                    $docBlock = $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null);
+-
+-                    $name = $data['name'] ?? ('__invoke' === $methodName ? $classShortName : $methodName);
+-                    $description = $data['description'] ?? $docBlockParser->getDescription($docBlock) ?? null;
+-                }
++                $handler = $data['handler'];
++                $prepared = $handler instanceof RuntimeResourceTemplateHandlerInterface
++                    ? $this->prepareRuntimeResourceTemplate($data, $handler)
++                    : $this->prepareReflectedResourceTemplate($data, $handler, $docBlockParser);
  
-                 if ($reflection instanceof \ReflectionFunction) {
-@@ -210,8 +304,11 @@ public function load(RegistryInterface $registry): void
+                 $template = new ResourceTemplate(
+                     uriTemplate: $data['uriTemplate'],
+-                    name: $name,
+-                    description: $description,
++                    name: $prepared['name'],
++                    description: $prepared['description'],
+                     mimeType: $data['mimeType'] ?? null,
+                     annotations: $data['annotations'] ?? null,
+                     meta: $data['meta'] ?? null,
+                 );
+-                $completionProviders = $this->getCompletionProviders($reflection);
+-                $registry->registerResourceTemplate($template, $data['handler'], $completionProviders, true);
++                $registry->registerResourceTemplate($template, $data['handler'], $prepared['completionProviders'], true);
+ 
+                 $handlerDesc = $this->getHandlerDescription($data['handler']);
+-                $this->logger->debug("Registered manual template {$name} from handler {$handlerDesc}");
++                $this->logger->debug("Registered manual {$prepared['kind']} {$prepared['name']} from handler {$handlerDesc}");
              } catch (\Throwable $e) {
                  $this->logger->error(
                      'Failed to register manual template',
@@ -245,40 +260,65 @@ index 34055a2d..37696bed 100644
                  throw new ConfigurationException("Error registering manual resource template '{$data['uriTemplate']}': {$e->getMessage()}", 0, $e);
              }
          }
-@@ -219,6 +316,32 @@ public function load(RegistryInterface $registry): void
+@@ -219,73 +206,260 @@ public function load(RegistryInterface $registry): void
          // Register Prompts
          foreach ($this->prompts as $data) {
              try {
-+                if ($data['handler'] instanceof RuntimePromptHandlerInterface) {
-+                    if (null === $data['name']) {
-+                        throw new ConfigurationException(\sprintf('Runtime prompt handler %s is missing a name; the Builder requires an explicit name for runtime handlers.', $data['handler']::class));
-+                    }
-+                    if (null === $data['description']) {
-+                        throw new ConfigurationException(\sprintf('Runtime prompt handler %s is missing a description; the Builder requires an explicit description for runtime handlers.', $data['handler']::class));
-+                    }
-+
-+                    $arguments = $data['handler']->getPromptArguments() ?? [];
-+                    $completionProviders = $data['handler']->getCompletionProviders() ?? [];
-+
-+                    $prompt = new Prompt(
-+                        name: $data['name'],
-+                        title: $data['title'] ?? null,
-+                        description: $data['description'],
-+                        arguments: $arguments,
-+                        icons: $data['icons'] ?? null,
-+                        meta: $data['meta'] ?? null
-+                    );
-+                    $registry->registerPrompt($prompt, $data['handler'], $completionProviders, true);
-+
-+                    $handlerDesc = $this->getHandlerDescription($data['handler']);
-+                    $this->logger->debug("Registered manual runtime prompt {$data['name']} from handler {$handlerDesc}");
-+                    continue;
-+                }
-+
-                 $reflection = HandlerResolver::resolve($data['handler']);
+-                $reflection = HandlerResolver::resolve($data['handler']);
+-
+-                if ($reflection instanceof \ReflectionFunction) {
+-                    $name = $data['name'] ?? 'closure_prompt_'.spl_object_id($data['handler']);
+-                    $description = $data['description'] ?? null;
+-                } else {
+-                    $classShortName = $reflection->getDeclaringClass()->getShortName();
+-                    $methodName = $reflection->getName();
+-                    $docBlock = $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null);
+-
+-                    $name = $data['name'] ?? ('__invoke' === $methodName ? $classShortName : $methodName);
+-                    $description = $data['description'] ?? $docBlockParser->getDescription($docBlock) ?? null;
+-                }
++                $handler = $data['handler'];
++                $prepared = $handler instanceof RuntimePromptHandlerInterface
++                    ? $this->prepareRuntimePrompt($data, $handler)
++                    : $this->prepareReflectedPrompt($data, $handler, $docBlockParser);
  
-                 if ($reflection instanceof \ReflectionFunction) {
-@@ -268,9 +391,13 @@ public function load(RegistryInterface $registry): void
+-                $arguments = [];
+-                $paramTags = $reflection instanceof \ReflectionMethod ? $docBlockParser->getParamTags(
+-                    $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null),
+-                ) : [];
+-                foreach ($reflection->getParameters() as $param) {
+-                    $reflectionType = $param->getType();
+-
+-                    // Basic DI check (heuristic)
+-                    if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
+-                        continue;
+-                    }
+-
+-                    $paramTag = $paramTags['$'.$param->getName()] ?? null;
+-                    $arguments[] = new PromptArgument(
+-                        $param->getName(),
+-                        $paramTag ? trim((string) $paramTag->getDescription()) : null,
+-                        !$param->isOptional() && !$param->isDefaultValueAvailable(),
+-                    );
+-                }
+                 $prompt = new Prompt(
+-                    name: $name,
++                    name: $prepared['name'],
+                     title: $data['title'] ?? null,
+-                    description: $description,
+-                    arguments: $arguments,
++                    description: $prepared['description'],
++                    arguments: $prepared['arguments'],
+                     icons: $data['icons'] ?? null,
+                     meta: $data['meta'] ?? null
+                 );
+-                $completionProviders = $this->getCompletionProviders($reflection);
+-                $registry->registerPrompt($prompt, $data['handler'], $completionProviders, true);
++                $registry->registerPrompt($prompt, $data['handler'], $prepared['completionProviders'], true);
+ 
+                 $handlerDesc = $this->getHandlerDescription($data['handler']);
+-                $this->logger->debug("Registered manual prompt {$name} from handler {$handlerDesc}");
++                $this->logger->debug("Registered manual {$prepared['kind']} {$prepared['name']} from handler {$handlerDesc}");
              } catch (\Throwable $e) {
                  $this->logger->error(
                      'Failed to register manual prompt',
@@ -294,7 +334,217 @@ index 34055a2d..37696bed 100644
              }
          }
  
-@@ -280,12 +407,16 @@ public function load(RegistryInterface $registry): void
+         $this->logger->debug('Manual element registration complete.');
+     }
+ 
++    /**
++     * @param array<string, mixed> $data
++     *
++     * @return array{name: string, description: string, inputSchema: array<string, mixed>, outputSchema: ?array<string, mixed>, kind: string}
++     */
++    private function prepareRuntimeTool(array $data, RuntimeToolHandlerInterface $handler): array
++    {
++        $this->assertRuntimeRequiredFields($data, $handler, 'tool');
++
++        return [
++            'name' => $data['name'],
++            'description' => $data['description'],
++            'inputSchema' => $data['inputSchema'] ?? $handler->getInputSchema(),
++            'outputSchema' => $data['outputSchema'] ?? $handler->getOutputSchema(),
++            'kind' => 'runtime tool',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed>                               $data
++     * @param \Closure|array{0: object|string, 1: string}|string $handler
++     *
++     * @return array{name: string, description: ?string, inputSchema: array<string, mixed>, outputSchema: ?array<string, mixed>, kind: string}
++     */
++    private function prepareReflectedTool(array $data, \Closure|array|string $handler, SchemaGeneratorInterface $schemaGenerator, DocBlockParser $docBlockParser): array
++    {
++        $reflection = HandlerResolver::resolve($handler);
++        $meta = $this->resolveReflectedNameAndDescription($data, $handler, $reflection, $docBlockParser, 'closure_tool_');
++
++        return [
++            'name' => $meta['name'],
++            'description' => $meta['description'],
++            'inputSchema' => $data['inputSchema'] ?? $schemaGenerator->generate($reflection),
++            'outputSchema' => $data['outputSchema'] ?? null,
++            'kind' => 'tool',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed> $data
++     *
++     * @return array{name: string, description: string, kind: string}
++     */
++    private function prepareRuntimeResource(array $data, RuntimeResourceHandlerInterface $handler): array
++    {
++        $this->assertRuntimeRequiredFields($data, $handler, 'resource');
++
++        return [
++            'name' => $data['name'],
++            'description' => $data['description'],
++            'kind' => 'runtime resource',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed>                               $data
++     * @param \Closure|array{0: object|string, 1: string}|string $handler
++     *
++     * @return array{name: string, description: ?string, kind: string}
++     */
++    private function prepareReflectedResource(array $data, \Closure|array|string $handler, DocBlockParser $docBlockParser): array
++    {
++        $reflection = HandlerResolver::resolve($handler);
++        $meta = $this->resolveReflectedNameAndDescription($data, $handler, $reflection, $docBlockParser, 'closure_resource_');
++
++        return [
++            'name' => $meta['name'],
++            'description' => $meta['description'],
++            'kind' => 'resource',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed> $data
++     *
++     * @return array{name: string, description: string, completionProviders: array<string, ProviderInterface|class-string>, kind: string}
++     */
++    private function prepareRuntimeResourceTemplate(array $data, RuntimeResourceTemplateHandlerInterface $handler): array
++    {
++        $this->assertRuntimeRequiredFields($data, $handler, 'resource template');
++
++        return [
++            'name' => $data['name'],
++            'description' => $data['description'],
++            'completionProviders' => $handler->getCompletionProviders(),
++            'kind' => 'runtime template',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed>                               $data
++     * @param \Closure|array{0: object|string, 1: string}|string $handler
++     *
++     * @return array{name: string, description: ?string, completionProviders: array<string, ProviderInterface|class-string>, kind: string}
++     */
++    private function prepareReflectedResourceTemplate(array $data, \Closure|array|string $handler, DocBlockParser $docBlockParser): array
++    {
++        $reflection = HandlerResolver::resolve($handler);
++        $meta = $this->resolveReflectedNameAndDescription($data, $handler, $reflection, $docBlockParser, 'closure_template_');
++
++        return [
++            'name' => $meta['name'],
++            'description' => $meta['description'],
++            'completionProviders' => $this->getCompletionProviders($reflection),
++            'kind' => 'template',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed> $data
++     *
++     * @return array{name: string, description: string, arguments: PromptArgument[], completionProviders: array<string, ProviderInterface|class-string>, kind: string}
++     */
++    private function prepareRuntimePrompt(array $data, RuntimePromptHandlerInterface $handler): array
++    {
++        $this->assertRuntimeRequiredFields($data, $handler, 'prompt');
++
++        return [
++            'name' => $data['name'],
++            'description' => $data['description'],
++            'arguments' => $handler->getPromptArguments(),
++            'completionProviders' => $handler->getCompletionProviders(),
++            'kind' => 'runtime prompt',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed>                               $data
++     * @param \Closure|array{0: object|string, 1: string}|string $handler
++     *
++     * @return array{name: string, description: ?string, arguments: PromptArgument[], completionProviders: array<string, ProviderInterface|class-string>, kind: string}
++     */
++    private function prepareReflectedPrompt(array $data, \Closure|array|string $handler, DocBlockParser $docBlockParser): array
++    {
++        $reflection = HandlerResolver::resolve($handler);
++        $meta = $this->resolveReflectedNameAndDescription($data, $handler, $reflection, $docBlockParser, 'closure_prompt_');
++
++        $arguments = [];
++        $paramTags = $reflection instanceof \ReflectionMethod ? $docBlockParser->getParamTags(
++            $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null),
++        ) : [];
++        foreach ($reflection->getParameters() as $param) {
++            $reflectionType = $param->getType();
++
++            // Basic DI check (heuristic)
++            if ($reflectionType instanceof \ReflectionNamedType && !$reflectionType->isBuiltin()) {
++                continue;
++            }
++
++            $paramTag = $paramTags['$'.$param->getName()] ?? null;
++            $arguments[] = new PromptArgument(
++                $param->getName(),
++                $paramTag ? trim((string) $paramTag->getDescription()) : null,
++                !$param->isOptional() && !$param->isDefaultValueAvailable(),
++            );
++        }
++
++        return [
++            'name' => $meta['name'],
++            'description' => $meta['description'],
++            'arguments' => $arguments,
++            'completionProviders' => $this->getCompletionProviders($reflection),
++            'kind' => 'prompt',
++        ];
++    }
++
++    /**
++     * @param array<string, mixed> $data
++     */
++    private function assertRuntimeRequiredFields(array $data, RuntimeHandlerInterface $handler, string $kindLabel): void
++    {
++        foreach (['name', 'description'] as $field) {
++            if (null === $data[$field]) {
++                throw new ConfigurationException(\sprintf('Runtime %s handler %s is missing a %s; the Builder requires an explicit %s for runtime handlers.', $kindLabel, $handler::class, $field, $field));
++            }
++        }
++    }
++
++    /**
++     * @param array<string, mixed>                               $data
++     * @param \Closure|array{0: object|string, 1: string}|string $handler
++     *
++     * @return array{name: string, description: ?string}
++     */
++    private function resolveReflectedNameAndDescription(
++        array $data,
++        \Closure|array|string $handler,
++        \ReflectionFunction|\ReflectionMethod $reflection,
++        DocBlockParser $docBlockParser,
++        string $closurePrefix,
++    ): array {
++        if ($reflection instanceof \ReflectionFunction) {
++            return [
++                'name' => $data['name'] ?? $closurePrefix.spl_object_id($handler),
++                'description' => $data['description'] ?? null,
++            ];
++        }
++
++        $classShortName = $reflection->getDeclaringClass()->getShortName();
++        $methodName = $reflection->getName();
++        $docBlock = $docBlockParser->parseDocBlock($reflection->getDocComment() ?? null);
++
++        return [
++            'name' => $data['name'] ?? ('__invoke' === $methodName ? $classShortName : $methodName),
++            'description' => $data['description'] ?? $docBlockParser->getDescription($docBlock) ?? null,
++        ];
++    }
++
      /**
       * @param Handler $handler
       */
@@ -312,6 +562,15 @@ index 34055a2d..37696bed 100644
          if (\is_array($handler)) {
              return \sprintf(
                  '%s::%s',
+@@ -298,7 +472,7 @@ private function getHandlerDescription(\Closure|array|string $handler): string
+     }
+ 
+     /**
+-     * @return array<string, ProviderInterface>
++     * @return array<string, ProviderInterface|class-string>
+      */
+     private function getCompletionProviders(\ReflectionMethod|\ReflectionFunction $reflection): array
+     {
 diff --git a/src/Capability/Registry/PromptReference.php b/src/Capability/Registry/PromptReference.php
 index 5de3a195..21fcf08f 100644
 --- a/src/Capability/Registry/PromptReference.php
@@ -575,10 +834,10 @@ index 953c4c2c..10fe73a4 100644
          ?string $description = null,
 diff --git a/src/Server/Handler/RuntimeHandlerInterface.php b/src/Server/Handler/RuntimeHandlerInterface.php
 new file mode 100644
-index 00000000..b85c98fb
+index 00000000..8d0ac000
 --- /dev/null
 +++ b/src/Server/Handler/RuntimeHandlerInterface.php
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,37 @@
 +<?php
 +
 +/*
@@ -595,25 +854,12 @@ index 00000000..b85c98fb
 +use Mcp\Server\ClientGateway;
 +
 +/**
-+ * Base contract for handlers that execute at runtime.
++ * Base contract for runtime handlers — stateful objects invoked per request.
 + *
-+ * Unlike string/array/Closure handlers, a runtime handler is a stateful object
-+ * registered with a reference. The reference handler invokes {@see self::execute()}
-+ * with the full argument map (including reserved keys such as `_session` and
-+ * `_request`) and a {@see ClientGateway} for client-side callbacks.
-+ *
-+ * Element-specific subtypes ({@see RuntimeToolHandlerInterface},
-+ * {@see RuntimePromptHandlerInterface}, {@see RuntimeResourceTemplateHandlerInterface},
-+ * {@see RuntimeResourceHandlerInterface}) declare only the metadata accessors
-+ * relevant to their element kind. Implementing the base interface alone is
-+ * supported for backwards-compatibility but new handlers should pick the
-+ * element-specific subtype that matches how they are registered.
-+ *
-+ * Note: arguments are forwarded to {@see self::execute()} as received from the
-+ * JSON-RPC request, without the type casting performed for reflection-based
-+ * handlers (string-to-int, string-to-bool, etc.). Runtime handlers are
-+ * responsible for validating and casting their own inputs, typically against
-+ * the schema they advertise.
++ * New handlers should implement the element-specific subtype matching how they
++ * are registered. Arguments are forwarded as received from JSON-RPC, without
++ * the casting performed for reflection-based handlers; implementations must
++ * validate and cast their own inputs.
 + *
 + * @author Mateu Aguiló Bosch <mateu.aguilo.bosch@gmail.com>
 + */
@@ -631,10 +877,10 @@ index 00000000..b85c98fb
 +}
 diff --git a/src/Server/Handler/RuntimePromptHandlerInterface.php b/src/Server/Handler/RuntimePromptHandlerInterface.php
 new file mode 100644
-index 00000000..01fee276
+index 00000000..493aa194
 --- /dev/null
 +++ b/src/Server/Handler/RuntimePromptHandlerInterface.php
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,37 @@
 +<?php
 +
 +/*
@@ -656,23 +902,21 @@ index 00000000..01fee276
 +interface RuntimePromptHandlerInterface extends RuntimeHandlerInterface
 +{
 +    /**
-+     * Returns the prompt arguments for this handler.
++     * Returns the prompt arguments for this handler, or an empty array when the prompt takes no arguments.
 +     *
-+     * Returns null when the prompt takes no arguments.
-+     *
-+     * @return list<\Mcp\Schema\PromptArgument>|null
++     * @return list<\Mcp\Schema\PromptArgument>
 +     */
-+    public function getPromptArguments(): ?array;
++    public function getPromptArguments(): array;
 +
 +    /**
 +     * Returns the completion providers for the prompt arguments.
 +     *
 +     * Map of argument name => provider class-string or provider instance.
-+     * Returns null when no completion providers apply.
++     * Returns an empty array when no completion providers apply.
 +     *
-+     * @return array<string, class-string|object>|null
++     * @return array<string, class-string|object>
 +     */
-+    public function getCompletionProviders(): ?array;
++    public function getCompletionProviders(): array;
 +}
 diff --git a/src/Server/Handler/RuntimeResourceHandlerInterface.php b/src/Server/Handler/RuntimeResourceHandlerInterface.php
 new file mode 100644
@@ -707,7 +951,7 @@ index 00000000..564b371f
 +}
 diff --git a/src/Server/Handler/RuntimeResourceTemplateHandlerInterface.php b/src/Server/Handler/RuntimeResourceTemplateHandlerInterface.php
 new file mode 100644
-index 00000000..9315f029
+index 00000000..e753a01b
 --- /dev/null
 +++ b/src/Server/Handler/RuntimeResourceTemplateHandlerInterface.php
 @@ -0,0 +1,30 @@
@@ -735,15 +979,15 @@ index 00000000..9315f029
 +     * Returns the completion providers for the URI template variables.
 +     *
 +     * Map of variable name => provider class-string or provider instance.
-+     * Returns null when no completion providers apply.
++     * Returns an empty array when no completion providers apply.
 +     *
-+     * @return array<string, class-string|object>|null
++     * @return array<string, class-string|object>
 +     */
-+    public function getCompletionProviders(): ?array;
++    public function getCompletionProviders(): array;
 +}
 diff --git a/src/Server/Handler/RuntimeToolHandlerInterface.php b/src/Server/Handler/RuntimeToolHandlerInterface.php
 new file mode 100644
-index 00000000..268ca065
+index 00000000..d815085b
 --- /dev/null
 +++ b/src/Server/Handler/RuntimeToolHandlerInterface.php
 @@ -0,0 +1,40 @@
@@ -770,12 +1014,12 @@ index 00000000..268ca065
 +    /**
 +     * Returns the JSON Schema describing tool inputs.
 +     *
-+     * Returns null when the Builder caller supplies the schema via the
-+     * `inputSchema:` named argument (the named argument takes precedence).
++     * The Builder's `inputSchema:` named argument, when supplied, takes precedence
++     * over this value.
 +     *
-+     * @return array<string, mixed>|null
++     * @return array<string, mixed>
 +     */
-+    public function getInputSchema(): ?array;
++    public function getInputSchema(): array;
 +
 +    /**
 +     * Returns the JSON Schema describing tool outputs.

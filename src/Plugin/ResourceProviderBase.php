@@ -33,14 +33,21 @@ abstract class ResourceProviderBase extends PluginBase implements ResourceProvid
   public const DERIVATIVE_SEPARATOR = DotDerivativeDiscoveryDecorator::SEPARATOR;
 
   /**
+   * The typed plugin definition.
+   *
+   * @var \Drupal\mcp_server\Definition\ResourceProviderDefinition
+   */
+  protected $pluginDefinition;
+
+  /**
    * Constructs a ResourceProviderBase object.
    *
    * @param array $configuration
    *   A configuration array containing information about the plugin instance.
    * @param string $plugin_id
    *   The plugin ID for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
+   * @param \Drupal\mcp_server\Definition\ResourceProviderDefinition $plugin_definition
+   *   The typed plugin definition.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager service.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
@@ -80,28 +87,28 @@ abstract class ResourceProviderBase extends PluginBase implements ResourceProvid
    * {@inheritdoc}
    */
   public function getResourceType(): string {
-    return $this->pluginDefinition['id'];
+    return $this->pluginDefinition->id();
   }
 
   /**
    * {@inheritdoc}
    */
   public function getTitle(): TranslatableMarkup {
-    return $this->pluginDefinition['label'];
+    return $this->pluginDefinition->label;
   }
 
   /**
    * {@inheritdoc}
    */
   public function getDescription(): ?TranslatableMarkup {
-    return $this->pluginDefinition['description'] ?? NULL;
+    return $this->pluginDefinition->description;
   }
 
   /**
    * {@inheritdoc}
    */
   public function getDependencies(): array {
-    return $this->pluginDefinition['module_dependencies'] ?? [];
+    return $this->pluginDefinition->module_dependencies;
   }
 
   /**

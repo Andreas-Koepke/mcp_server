@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Manages Resource Template Provider plugins.
@@ -22,22 +21,11 @@ final class ResourceTemplateProviderManager extends DefaultPluginManager {
 
   /**
    * Constructs a ResourceTemplateProviderManager object.
-   *
-   * @param \Traversable $namespaces
-   *   An object that implements \Traversable which contains the root paths
-   *   keyed by the corresponding namespace to look for plugin implementations.
-   * @param \Drupal\Core\Cache\CacheBackendInterface $cache_backend
-   *   Cache backend instance to use.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
-   *   The module handler.
-   * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
-   *   The service container for dependency injection.
    */
   public function __construct(
     \Traversable $namespaces,
     CacheBackendInterface $cache_backend,
     ModuleHandlerInterface $module_handler,
-    private readonly ContainerInterface $container,
   ) {
     parent::__construct(
       'Plugin/ResourceTemplateProvider',
@@ -49,29 +37,6 @@ final class ResourceTemplateProviderManager extends DefaultPluginManager {
 
     $this->alterInfo('mcp_server_resource_template_provider');
     $this->setCacheBackend($cache_backend, 'mcp_server_resource_template_provider_plugins', ['mcp_server:resource_templates']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function createInstance($plugin_id, array $configuration = []) {
-    $plugin_definition = $this->getDefinition($plugin_id);
-    $plugin_class = $plugin_definition['class'];
-
-    // Use create() method if it exists for dependency injection.
-    if (is_callable([$plugin_class, 'create'])) {
-      $instance = $plugin_class::create(
-        $this->container,
-        $configuration,
-        $plugin_id,
-        $plugin_definition
-      );
-    }
-    else {
-      $instance = new $plugin_class($configuration, $plugin_id, $plugin_definition);
-    }
-
-    return $instance;
   }
 
   /**

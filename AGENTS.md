@@ -12,7 +12,7 @@
 - **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
 
-## Code Style (PHP 8.3+)
+## Code Style
 
 - **Strict types**: Always use `declare(strict_types=1);`
 - **Classes**: Prefer `final` classes; use constructor property promotion with `readonly` where possible
@@ -30,24 +30,26 @@
 
 ## Architecture Reference
 
-This module bridges `mcp/sdk ^0.4.0` with Drupal's plugin system and config entities.
-The core module has no Drupal module dependencies (`mcp_server.info.yml` declares none)
-and only requires `php ^8.3` and `mcp/sdk ^0.4.0` at the Composer level. OAuth2 and
-other optional integrations live in sub-modules or as event subscribers. Detailed
-documentation lives in `references/` — load only the branch you need.
+This module bridges `mcp/sdk` with Drupal's plugin system and config entities.
+The core module has no Drupal module dependencies (`mcp_server.info.yml` declares
+none) and only requires `php` and `mcp/sdk` at the Composer level — see
+`composer.json` for the supported version constraints. OAuth2 and other optional
+integrations live in sub-modules or as event subscribers. Detailed documentation
+lives in `references/` — load only the branch you need.
 
 **When** working with how the MCP server is built, how requests are handled (HTTP at
 `/_mcp` or STDIO via Drush), how tool calls bypass SDK dispatch, how sessions are
 persisted, or how the SDK's classes are used, **then** read
 [references/sdk/index.md](references/sdk/index.md).
 
-**When** working with the tool system — the `#[Tool]` attribute, the
-`ToolPluginInterface` contract, or the `ToolPluginManager` — these live in core
-(`mcp_server`). The `drupal/tool` bridge (`ToolApi` plugin, `McpToolConfig`
-entity, `McpToolConfigDeriver`) lives in the `mcp_server_tool_bridge` submodule
-at `modules/mcp_server_tool_bridge/`; core has no dependency on `drupal/tool`.
-The `#[Tool]` attribute is the canonical authoring surface for static tool metadata.
-**Then** read [references/tools/index.md](references/tools/index.md).
+**When** working with the tool system — the `#[Tool]` attribute (authoring
+surface), the typed `ToolDefinition` it produces, `ToolPluginInterface`, or
+`ToolPluginManager` — these live in core (`mcp_server`). Derivers clone the
+base definition via `$base->withDerivative(...)` to emit derivative-only
+fields like `toolId`/`mcpToolConfigId`. The `drupal/tool` bridge lives in
+the `mcp_server_tool_bridge` submodule; core has no dependency on
+`drupal/tool`. **Then** read
+[references/tools/index.md](references/tools/index.md).
 
 **When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
 message templates (text/image/audio/resource), or completion provider plugins that supply

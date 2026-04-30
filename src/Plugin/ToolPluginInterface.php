@@ -43,19 +43,6 @@ interface ToolPluginInterface extends PluginInspectionInterface, RuntimeToolHand
   public function getDependencies(): array;
 
   /**
-   * Returns the single tool registration for this plugin/derivative.
-   *
-   * Reads metadata from the resolved plugin definition (populated by
-   * the #[Tool] attribute for static plugins, by the deriver for
-   * dynamic plugins). The MCP wire name is the encoded plugin ID
-   * returned by getPluginId().
-   *
-   * @return \Drupal\mcp_server\Plugin\ToolRegistration
-   *   The tool registration DTO.
-   */
-  public function getRegistration(): ToolRegistration;
-
-  /**
    * Checks plugin-level access.
    *
    * @param \Drupal\Core\Session\AccountInterface $account

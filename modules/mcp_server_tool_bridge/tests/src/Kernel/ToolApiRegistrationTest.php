@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server_tool_bridge\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
-use Drupal\mcp_server\Plugin\ToolRegistration;
+use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests ToolApi derivative registration via McpToolConfig entities.
  *
- * Verifies that the derivative definition carries the expected keys and that
- * the ToolRegistration produced by ToolApi::getRegistration() is correctly
- * hydrated from the McpToolConfig entity and the Tool API schema.
+ * Verifies that the derivative typed ToolDefinition carries the expected
+ * fields hydrated from the McpToolConfig entity and the Tool API schema.
  *
  * @group mcp_server_tool_bridge
  */
@@ -34,15 +33,15 @@ final class ToolApiRegistrationTest extends KernelTestBase {
   ];
 
   /**
-   * Tests derivative shape and ToolRegistration hydration from McpToolConfig.
+   * Tests derivative shape and typed-definition hydration from McpToolConfig.
    */
   public function testToolApiRegistration(): void {
     $this->assertDerivativeDefinitionShape();
-    $this->assertRegistrationIsHydrated();
+    $this->assertDerivativeDefinitionIsTyped();
   }
 
   /**
-   * The derivative definition carries mcp_tool_config_id and inputSchema.
+   * The derivative definition is typed and carries the expected fields.
    */
   private function assertDerivativeDefinitionShape(): void {
     McpToolConfig::create([
@@ -58,38 +57,27 @@ final class ToolApiRegistrationTest extends KernelTestBase {
 
     $this->assertArrayHasKey('tool_api.my_tool', $definitions);
     $def = $definitions['tool_api.my_tool'];
-
-    $this->assertSame('my_tool', $def['mcp_tool_config_id']);
-    $this->assertNotEmpty($def['inputSchema']);
-    // ExampleTool defines message (required), prefix, and count.
-    $this->assertArrayHasKey('properties', $def['inputSchema']);
-    $this->assertArrayHasKey('message', $def['inputSchema']['properties']);
-    $this->assertArrayHasKey('readOnly', $def);
-    $this->assertArrayHasKey('destructive', $def);
+    $this->assertInstanceOf(ToolDefinition::class, $def);
+    $this->assertSame('my_tool', $def->mcpToolConfigId);
+    $this->assertNotEmpty($def->inputSchema);
+    $this->assertArrayHasKey('properties', $def->inputSchema);
+    $this->assertArrayHasKey('message', $def->inputSchema['properties']);
   }
 
   /**
-   * ToolRegistration has correct mcpName, pluginId, and configEntity.
+   * The typed definition exposes toolId and mcpToolConfigId for the derivative.
    */
-  private function assertRegistrationIsHydrated(): void {
+  private function assertDerivativeDefinitionIsTyped(): void {
     /** @var \Drupal\mcp_server\Plugin\ToolPluginManager $manager */
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
-    $bindings = iterator_to_array($manager->getRegistrations(), FALSE);
+    $manager->clearCachedDefinitions();
+    $definitions = $manager->getDefinitions();
 
-    $found = NULL;
-    foreach ($bindings as [$reg]) {
-      if ($reg->mcpName === 'tool_api.my_tool') {
-        $found = $reg;
-        break;
-      }
-    }
-
-    $this->assertInstanceOf(ToolRegistration::class, $found,
-      'tool_api.my_tool registration must be yielded.');
-    $this->assertSame('tool_api', $found->pluginId);
-    $this->assertNotEmpty($found->inputSchema);
-    $this->assertInstanceOf(McpToolConfig::class, $found->configEntity);
-    $this->assertSame('my_tool', $found->configEntity->id());
+    $this->assertArrayHasKey('tool_api.my_tool', $definitions);
+    $def = $definitions['tool_api.my_tool'];
+    $this->assertInstanceOf(ToolDefinition::class, $def);
+    $this->assertSame('mcp_server_test:example', $def->toolId);
+    $this->assertSame('my_tool', $def->mcpToolConfigId);
   }
 
 }

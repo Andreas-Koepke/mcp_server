@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\SubformState;
 use Drupal\Core\Plugin\PluginFormInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\mcp_server\Definition\PromptArgumentCompletionProviderDefinition;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 
 /**
@@ -105,7 +106,8 @@ trait PluginSelectionFormTrait {
 
     // Build options array for checkboxes.
     $plugin_options = array_map(
-      static fn(array $definition): string => (string) ($definition['label'] ?? $definition['id']),
+      static fn(PromptArgumentCompletionProviderDefinition $definition): string
+        => (string) $definition->label,
       $definitions
     );
 
@@ -178,7 +180,7 @@ trait PluginSelectionFormTrait {
         $element['config_wrapper'],
         $element,
         $form_state,
-        (string) ($definitions[$plugin_id]['label'] ?? $plugin_id)
+        (string) $definitions[$plugin_id]->label
       );
     }
   }

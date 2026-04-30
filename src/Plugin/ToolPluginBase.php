@@ -41,14 +41,21 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
   protected AccountProxyInterface $currentUser;
 
   /**
+   * The typed plugin definition.
+   *
+   * @var \Drupal\mcp_server\Definition\ToolDefinition
+   */
+  protected $pluginDefinition;
+
+  /**
    * Constructs a ToolPluginBase object.
    *
    * @param array $configuration
    *   A configuration array containing information about the plugin instance.
    * @param string $plugin_id
    *   The plugin ID for the plugin instance.
-   * @param mixed $plugin_definition
-   *   The plugin implementation definition.
+   * @param \Drupal\mcp_server\Definition\ToolDefinition $plugin_definition
+   *   The typed plugin definition.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
    *   The current user service.
    */
@@ -85,21 +92,21 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
    * {@inheritdoc}
    */
   public function getTitle(): TranslatableMarkup {
-    return $this->pluginDefinition['label'];
+    return $this->pluginDefinition->label;
   }
 
   /**
    * {@inheritdoc}
    */
   public function getDescription(): ?TranslatableMarkup {
-    return $this->pluginDefinition['description'] ?? NULL;
+    return $this->pluginDefinition->description;
   }
 
   /**
    * {@inheritdoc}
    */
   public function getDependencies(): array {
-    return $this->pluginDefinition['module_dependencies'] ?? [];
+    return $this->pluginDefinition->module_dependencies;
   }
 
   /**
@@ -122,8 +129,8 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
    * The factory supplies the input schema to the SDK builder via the
    * `inputSchema:` keyword, which takes precedence over this accessor.
    */
-  public function getInputSchema(): ?array {
-    return NULL;
+  public function getInputSchema(): array {
+    return [];
   }
 
   /**
@@ -134,29 +141,6 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
    */
   public function getOutputSchema(): ?array {
     return NULL;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function getRegistration(): ToolRegistration {
-    $definition = $this->getPluginDefinition();
-
-    return new ToolRegistration(
-      mcpName: $this->getPluginId(),
-      description: (string) ($definition['description'] ?? ''),
-      inputSchema: $definition['inputSchema'] ?? [],
-      pluginId: $this->getBaseId(),
-      title: isset($definition['label']) ? (string) $definition['label'] : NULL,
-      configEntity: NULL,
-      outputSchema: $definition['outputSchema'] ?? NULL,
-      annotations: [
-        'readOnly' => $definition['readOnly'] ?? FALSE,
-        'destructive' => $definition['destructive'] ?? TRUE,
-        'idempotent' => $definition['idempotent'] ?? FALSE,
-        'openWorld' => $definition['openWorld'] ?? TRUE,
-      ],
-    );
   }
 
   /**

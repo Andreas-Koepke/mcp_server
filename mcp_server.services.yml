@@ -71,8 +71,6 @@ services:
   plugin.manager.mcp_server.prompt_argument_completion_provider:
     class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
     parent: default_plugin_manager
-    arguments:
-      - '@service_container'
 
   # Resource Template Provider plugin manager.
   # Manages resource template provider plugins that expose Drupal data as MCP
@@ -80,30 +78,21 @@ services:
   plugin.manager.mcp_server.resource_template_provider:
     class: Drupal\mcp_server\Plugin\ResourceTemplateProviderManager
     parent: default_plugin_manager
-    arguments:
-      - '@service_container'
 
   # Resource Provider plugin manager.
   # Manages resource provider plugins that enumerate concrete MCP resources.
   plugin.manager.mcp_server.resource_provider:
     class: Drupal\mcp_server\Plugin\ResourceProviderManager
     parent: default_plugin_manager
-    arguments:
-      - '@service_container'
 
   # Tool plugin manager.
   # Manages tool plugins that expose Drupal functionality as MCP tools.
   plugin.manager.mcp_server.tool:
     class: Drupal\mcp_server\Plugin\ToolPluginManager
     parent: default_plugin_manager
-    arguments:
-      - '@service_container'
-      - '@logger.channel.mcp_server'
 
   # Notification provider plugin manager.
   # Manages notification provider plugins that declare MCP notifications.
   plugin.manager.mcp_server.notification:
     class: Drupal\mcp_server\Plugin\NotificationProviderManager
     parent: default_plugin_manager
-    arguments:
-      - '@service_container'

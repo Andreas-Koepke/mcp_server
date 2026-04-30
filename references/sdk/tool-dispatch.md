@@ -9,6 +9,24 @@ the SDK's `ReferenceHandler` dispatches `CallToolRequest` straight to
 the plugin's `execute()` method — no custom request handler in this
 module.
 
+## Typed definition flow
+
+The metadata travels from attribute to SDK as a typed object, never as an
+array:
+
+1. `#[Tool]` is the authoring attribute. Its `get(): ToolDefinition`
+   constructs a typed `Drupal\mcp_server\Definition\ToolDefinition` (which
+   implements `DerivablePluginDefinitionInterface`). Attribute discovery
+   hands that runtime definition to the plugin manager.
+2. `ToolPluginManager::getDefinitions()` returns
+   `array<string, ToolDefinition>` (one per attribute plus one per
+   `withDerivative()` clone from any deriver).
+3. `McpServerFactory::registerTools()` reads the typed properties
+   (`->label`, `->description`, `->inputSchema`, `->outputSchema`,
+   `->readOnly`, `->destructive`, `->idempotent`, `->openWorld`) and calls
+   `Mcp\Server\Builder::addTool(...)`. There is no parallel registration
+   DTO and no array-keyed indirection.
+
 ## Flow
 
 ```

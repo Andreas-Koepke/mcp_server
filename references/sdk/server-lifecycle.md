@@ -38,10 +38,15 @@ The factory takes plugin managers directly (no intermediate bridge services):
 
 During build, four capability types are registered:
 
-**Tools** -- `ToolPluginManager::getRegistrations()` yields
-`[ToolRegistration, ToolPluginInterface]` tuples. Each plugin satisfies
-`Mcp\Server\Handler\RuntimeToolHandlerInterface` and is registered via
-`$builder->addTool(handler: $plugin, …)`, so the SDK's
+**Tools** -- `ToolPluginManager::getDefinitions()` returns typed
+`Drupal\mcp_server\Definition\ToolDefinition` instances built by
+`Tool::get()` (one per `#[Tool]` attribute), plus one per
+`withDerivative()` clone for derivers.
+`McpServerFactory::registerTools()` walks them, calls `createInstance()` for
+each enabled plugin, validates the wire name, and registers the plugin via
+`$builder->addTool(handler: $plugin, …)` reading typed properties
+(`->label`, `->description`, `->inputSchema`, `->readOnly`, …). Each plugin
+satisfies `Mcp\Server\Handler\RuntimeToolHandlerInterface`, so the SDK's
 `ReferenceHandler` dispatches `CallToolRequest` directly to the plugin
 (see [tool-dispatch.md](tool-dispatch.md)).
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server_examples\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Definition\ResourceTemplateProviderDefinition;
 use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
@@ -130,10 +131,13 @@ final class ResourceTemplateProviderSystemTest extends KernelTestBase {
     );
 
     $plugin_def = $definitions['content_entity'];
-    $this->assertSame('content_entity', $plugin_def['id']);
-    $this->assertArrayHasKey('label', $plugin_def);
-    $this->assertArrayHasKey('module_dependencies', $plugin_def);
-    $this->assertContains('jsonapi', $plugin_def['module_dependencies']);
+    $this->assertInstanceOf(
+      ResourceTemplateProviderDefinition::class,
+      $plugin_def,
+    );
+    $this->assertSame('content_entity', $plugin_def->id());
+    $this->assertNotEmpty((string) $plugin_def->label);
+    $this->assertContains('jsonapi', $plugin_def->module_dependencies);
 
     $plugin = $this->resourceTemplateProviderManager
       ->createInstance('content_entity');

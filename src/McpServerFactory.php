@@ -11,8 +11,10 @@ use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
+use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
+use Mcp\Capability\Tool\NameValidator;
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
@@ -122,25 +124,65 @@ final class McpServerFactory {
    * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
   private function registerTools(Builder $builder): void {
-    foreach ($this->toolPluginManager->getRegistrations() as [$registration, $plugin]) {
-      // Translate PHP-ergonomic annotation keys to MCP SDK names.
-      // ToolAnnotations uses *Hint suffix per MCP v1 spec.
-      $annotations = new ToolAnnotations(
-        readOnlyHint: $registration->annotations['readOnly'] ?? FALSE,
-        destructiveHint: $registration->annotations['destructive'] ?? TRUE,
-        idempotentHint: $registration->annotations['idempotent'] ?? FALSE,
-        openWorldHint: $registration->annotations['openWorld'] ?? TRUE,
-      );
+    $seen = [];
+    // The SDK rejects names that fail NameValidator at registration time.
+    // Skip them with a warning to avoid aborting the whole server build.
+    $name_validator = new NameValidator();
 
-      $builder->addTool(
-        handler: $plugin,
-        name: $registration->mcpName,
-        title: $registration->title,
-        description: $registration->description,
-        inputSchema: $registration->inputSchema,
-        outputSchema: $registration->outputSchema,
-        annotations: $annotations,
-      );
+    foreach ($this->toolPluginManager->getDefinitions() as $plugin_id => $definition) {
+      try {
+        $plugin = $this->toolPluginManager->createInstance($plugin_id);
+        if (!$plugin instanceof ToolPluginInterface) {
+          continue;
+        }
+        if (!$plugin->isEnabled()) {
+          continue;
+        }
+
+        $name = $definition->id();
+        if (!$name_validator->isValid($name)) {
+          $this->logger->warning(
+            'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
+            ['@name' => $name, '@id' => $plugin_id]
+          );
+          continue;
+        }
+        if (isset($seen[$name])) {
+          $this->logger->warning(
+            'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
+            [
+              '@name' => $name,
+              '@new' => $plugin_id,
+              '@existing' => $seen[$name],
+            ]
+          );
+          continue;
+        }
+        $seen[$name] = $plugin_id;
+
+        $annotations = new ToolAnnotations(
+          readOnlyHint: $definition->readOnly,
+          destructiveHint: $definition->destructive,
+          idempotentHint: $definition->idempotent,
+          openWorldHint: $definition->openWorld,
+        );
+
+        $builder->addTool(
+          handler: $plugin,
+          name: $name,
+          title: (string) $definition->label,
+          description: (string) $definition->description,
+          inputSchema: $definition->inputSchema,
+          outputSchema: $definition->outputSchema,
+          annotations: $annotations,
+        );
+      }
+      catch (\Exception $e) {
+        $this->logger->error(
+          'Failed to register tool "@id": @message',
+          ['@id' => $plugin_id, '@message' => $e->getMessage()]
+        );
+      }
     }
   }
 

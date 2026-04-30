@@ -67,7 +67,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
       ->get('plugin.manager.mcp_server.resource_provider');
     $definitions = $manager->getDefinitions();
     $this->assertArrayHasKey('test_resource', $definitions);
-    $this->assertSame('test_resource', $definitions['test_resource']['id']);
+    $this->assertSame('test_resource', $definitions['test_resource']->id());
   }
 
   /**

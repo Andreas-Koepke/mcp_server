@@ -5,15 +5,12 @@ declare(strict_types=1);
 namespace Drupal\mcp_server_tool_bridge\Plugin\Tool;
 
 use Drupal\Core\Entity\ContentEntityInterface;
-use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Plugin\ToolPluginBase;
-use Drupal\mcp_server\Plugin\ToolRegistration;
-use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use Drupal\mcp_server_tool_bridge\Plugin\Derivative\McpToolConfigDeriver;
 use Drupal\tool\Tool\ToolInterface;
 use Drupal\tool\Tool\ToolManager;
@@ -52,7 +49,6 @@ final class ToolApi extends ToolPluginBase {
     private readonly ToolManager $toolManager,
     private readonly LoggerChannelInterface $logger,
     private readonly PrivateTempStoreFactory $tempStoreFactory,
-    private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $currentUser);
   }
@@ -74,7 +70,6 @@ final class ToolApi extends ToolPluginBase {
       $container->get('plugin.manager.tool'),
       $container->get('logger.factory')->get('mcp_server_tool_bridge'),
       $container->get('tempstore.private'),
-      $container->get('entity_type.manager'),
     );
   }
 
@@ -90,36 +85,9 @@ final class ToolApi extends ToolPluginBase {
 
   /**
    * {@inheritdoc}
-   *
-   * Overrides the base implementation to hydrate configEntity from the
-   * derivative definition key injected by McpToolConfigDeriver.
-   */
-  public function getRegistration(): ToolRegistration {
-    $registration = parent::getRegistration();
-    $config_id = $this->pluginDefinition['mcp_tool_config_id'] ?? NULL;
-    if ($config_id === NULL) {
-      return $registration;
-    }
-    $entity = $this->entityTypeManager
-      ->getStorage('mcp_tool_config')
-      ->load($config_id);
-    return new ToolRegistration(
-      mcpName: $registration->mcpName,
-      description: $registration->description,
-      inputSchema: $registration->inputSchema,
-      pluginId: $registration->pluginId,
-      title: $registration->title,
-      configEntity: $entity instanceof McpToolConfig ? $entity : NULL,
-      outputSchema: $registration->outputSchema,
-      annotations: $registration->annotations,
-    );
-  }
-
-  /**
-   * {@inheritdoc}
    */
   public function execute(array $arguments, ClientGateway $gateway): mixed {
-    $tool_id = $this->pluginDefinition['tool_id'] ?? NULL;
+    $tool_id = $this->pluginDefinition->toolId;
     if ($tool_id === NULL) {
       return [
         'success' => FALSE,

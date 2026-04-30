@@ -107,14 +107,15 @@ abstract class ResourcePluginSettingsFormBase extends ConfigFormBase {
 
       $form['plugins'][$plugin_id] = [
         '#type' => 'details',
-        '#title' => $definition['label'],
+        '#title' => $definition->label,
         '#open' => $plugin_config['enabled'] ?? FALSE,
       ];
 
-      if (!empty($definition['description'])) {
+      $description = (string) $definition->description;
+      if ($description !== '') {
         $form['plugins'][$plugin_id]['description'] = [
           '#type' => 'markup',
-          '#markup' => '<p>' . $definition['description'] . '</p>',
+          '#markup' => '<p>' . $description . '</p>',
         ];
       }
 
@@ -125,7 +126,7 @@ abstract class ResourcePluginSettingsFormBase extends ConfigFormBase {
       ];
 
       // Check for module dependencies.
-      $dependencies = $definition['module_dependencies'] ?? [];
+      $dependencies = $definition->module_dependencies;
       if (!empty($dependencies)) {
         $missing_deps = array_filter(
           $dependencies,

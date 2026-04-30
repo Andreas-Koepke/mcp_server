@@ -7,6 +7,7 @@ namespace Drupal\mcp_server_tool_bridge\Plugin\Derivative;
 use Drupal\Component\Plugin\Derivative\DeriverBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\Discovery\ContainerDeriverInterface;
+use Drupal\mcp_server\Definition\ToolDefinition as McpToolDefinition;
 use Drupal\tool\Tool\ToolDefinition;
 use Drupal\tool\Tool\ToolManager;
 use Drupal\tool\TypedData\InputDefinitionInterface;
@@ -37,9 +38,19 @@ final class McpToolConfigDeriver extends DeriverBase implements ContainerDeriver
 
   /**
    * {@inheritdoc}
+   *
+   * @param array|\Drupal\Component\Plugin\Definition\PluginDefinitionInterface $base_plugin_definition
+   *   The base plugin definition. Typed McpToolDefinition is required for
+   *   this deriver to emit derivatives.
+   *
+   * @return array<string, \Drupal\mcp_server\Definition\ToolDefinition>
+   *   Derivative definitions keyed by derivative ID.
    */
   public function getDerivativeDefinitions($base_plugin_definition): array {
     $this->derivatives = [];
+    if (!$base_plugin_definition instanceof McpToolDefinition) {
+      return [];
+    }
     $storage = $this->entityTypeManager->getStorage('mcp_tool_config');
 
     foreach ($storage->loadMultiple() as $config) {
@@ -67,17 +78,14 @@ final class McpToolConfigDeriver extends DeriverBase implements ContainerDeriver
       $description = $config->getDescription()
         ?? (string) $tool_definition->getDescription();
 
-      $this->derivatives[$id] = [
-        'tool_id' => $tool_id,
-        'mcp_tool_config_id' => $id,
-        'description' => $description,
-        'inputSchema' => $this->convertToMcpSchema($tool_definition),
-        'outputSchema' => NULL,
-        'readOnly' => FALSE,
-        'destructive' => $tool_definition->isDestructive(),
-        'idempotent' => FALSE,
-        'openWorld' => TRUE,
-      ] + $base_plugin_definition;
+      $this->derivatives[$id] = $base_plugin_definition->withDerivative(
+        derivativeId: $id,
+        toolId: $tool_id,
+        mcpToolConfigId: $id,
+        description: $description,
+        inputSchema: $this->convertToMcpSchema($tool_definition),
+        destructive: $tool_definition->isDestructive(),
+      );
     }
 
     return $this->derivatives;

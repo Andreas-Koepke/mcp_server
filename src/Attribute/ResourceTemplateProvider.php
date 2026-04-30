@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Attribute;
 
-use Drupal\Component\Plugin\Attribute\AttributeBase;
+use Drupal\Component\Plugin\Attribute\Plugin;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Definition\ResourceTemplateProviderDefinition;
 
 /**
  * Defines a Resource Template Provider attribute.
@@ -14,7 +15,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
  * via parameterized URI templates with proper access control.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
-final class ResourceTemplateProvider extends AttributeBase {
+final class ResourceTemplateProvider extends Plugin {
 
   /**
    * Constructs a ResourceTemplateProvider attribute.
@@ -34,5 +35,22 @@ final class ResourceTemplateProvider extends AttributeBase {
     public readonly TranslatableMarkup $description,
     public readonly array $module_dependencies = [],
   ) {}
+
+  /**
+   * Builds the runtime ResourceTemplateProviderDefinition for this attribute.
+   */
+  public function get(): ResourceTemplateProviderDefinition {
+    $definition = new ResourceTemplateProviderDefinition(
+      id: $this->id,
+      label: $this->label,
+      description: $this->description,
+      module_dependencies: $this->module_dependencies,
+    );
+    $definition->setClass($this->getClass());
+    if ($this->getProvider() !== NULL) {
+      $definition->setProvider($this->getProvider());
+    }
+    return $definition;
+  }
 
 }

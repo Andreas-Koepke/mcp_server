@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server_tool_bridge\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server_tool_bridge\Entity\McpToolConfig;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -69,11 +70,12 @@ final class McpToolConfigDeriverTest extends KernelTestBase {
 
     $this->assertArrayHasKey('tool_api.derive_me', $definitions);
     $def = $definitions['tool_api.derive_me'];
-    $this->assertSame('mcp_server_test:example', $def['tool_id'] ?? NULL);
-    $this->assertSame('derive_me', $def['mcp_tool_config_id'] ?? NULL);
-    $this->assertNotEmpty($def['inputSchema'] ?? []);
-    $this->assertArrayHasKey('readOnly', $def);
-    $this->assertArrayHasKey('destructive', $def);
+    $this->assertInstanceOf(ToolDefinition::class, $def);
+    $this->assertSame('mcp_server_test:example', $def->toolId);
+    $this->assertSame('derive_me', $def->mcpToolConfigId);
+    $this->assertNotEmpty($def->inputSchema);
+    $this->assertFalse($def->readOnly);
+    $this->assertIsBool($def->destructive);
   }
 
   /**
