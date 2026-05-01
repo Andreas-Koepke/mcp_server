@@ -1,22 +1,13 @@
 services:
-  # Database-backed session store for MCP server.
-  # Provides persistent session storage using Drupal's database layer.
-  # Supports distributed deployments and handles large session data.
-  mcp_server.database_session_store:
-    class: Drupal\mcp_server\Session\DatabaseSessionStore
+  # SharedTempStore-backed session store for MCP server.
+  # Delegates all persistence to Drupal's expirable key-value store.
+  # TTL is the SharedTempStoreFactory default (1 week); not configurable.
+  # GC is handled automatically by system_cron() via keyvalue.expirable.
+  mcp_server.shared_tempstore_session_store:
+    class: Drupal\mcp_server\Session\SharedTempStoreSessionStore
     arguments:
-      - '@database'
-      - '@config.factory'
-      - '@logger.channel.mcp_server'
-
-  # Database session manager for MCP server.
-  # Manages session lifecycle including creation, validation, and expiry.
-  # Stores session metadata with filesystem roots and activity tracking.
-  mcp_server.db_session_manager:
-    class: Drupal\mcp_server\Session\DbSessionManager
-    arguments:
-      - '@database'
-      - '@config.factory'
+      - '@tempstore.shared'
+      - '@current_user'
       - '@logger.channel.mcp_server'
 
   # Resource content cache service.
@@ -38,7 +29,7 @@ services:
       - '@config.factory'
       - '@logger.channel.mcp_server'
       - '@event_dispatcher'
-      - '@mcp_server.database_session_store'
+      - '@mcp_server.shared_tempstore_session_store'
       - '@plugin.manager.mcp_server.tool'
       - '@plugin.manager.mcp_server.resource_provider'
       - '@plugin.manager.mcp_server.resource_template_provider'

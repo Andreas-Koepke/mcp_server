@@ -7,7 +7,7 @@ All `mcp/sdk ^0.4.0` classes and interfaces used by this module.
 | `Mcp\Server` | McpServerFactory | Core server instance |
 | `Mcp\Server\Builder` | McpServerFactory | Fluent server construction |
 | `Mcp\Server\Handler\RuntimeToolHandlerInterface` | ToolPluginInterface | Contract every tool plugin satisfies for SDK dispatch |
-| `Mcp\Server\Session\SessionStoreInterface` | DatabaseSessionStore | Session persistence |
+| `Mcp\Server\Session\SessionStoreInterface` | SharedTempStoreSessionStore | Session persistence |
 | `Mcp\Server\Session\SessionInterface` | RequestEvent subscribers | Session passed alongside requests |
 | `Mcp\Server\ClientGateway` | ToolPluginInterface, McpToolSamplingTrait, ClientGatewayAwareInterface | Client sampling / progress / notify |
 | `Mcp\Capability\Registry\Loader\LoaderInterface` | PromptConfigLoader | Register prompts |

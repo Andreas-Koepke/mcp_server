@@ -4,19 +4,21 @@ How MCP sessions are stored and managed.
 
 ## Storage
 
-`DatabaseSessionStore` (`src/Session/DatabaseSessionStore.php`) implements the SDK's
-`SessionStoreInterface`. Persists raw session data to the `mcp_session_queue` table.
+`SharedTempStoreSessionStore` (`src/Session/SharedTempStoreSessionStore.php`) implements
+the SDK's `SessionStoreInterface`. Persists raw session data to the `mcp_sessions`
+SharedTempStore collection, which is backed by `key_value_expire`.
 Methods: `exists()`, `read()`, `write()`, `destroy()`, `gc()`.
 
-## Lifecycle management
+TTL is the `SharedTempStoreFactory` default (1 week in Drupal 11.x) and is not
+module-configurable. Sites needing a different TTL window can decorate
+`tempstore.shared`.
 
-`DbSessionManager` (`src/Session/DbSessionManager.php`) manages session lifecycle using a
-separate `mcp_session_metadata` table. Handles creation (UUID v4), validation (returns
-`SessionContext`), activity tracking, and TTL-based garbage collection.
+## Garbage collection
 
-TTL comes from `mcp_server.settings.session_ttl`.
+GC runs automatically via `system_cron()` executing `keyvalue.expirable` garbage
+collection. `mcp_server.module` adds no `hook_cron`. `gc()` on the store is a no-op.
 
-## Why two tables
+## Storage summary
 
-- `mcp_session_queue` — raw session data (SDK interface contract)
-- `mcp_session_metadata` — metadata, activity timestamps, TTL tracking
+The module declares no custom database tables; all session state lives in the
+`mcp_sessions` SharedTempStore collection.

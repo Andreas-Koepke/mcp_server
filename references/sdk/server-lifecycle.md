@@ -17,7 +17,7 @@ Server::builder()
 ```
 
 Settings come from `mcp_server.settings` config (`server_name`, `server_version`,
-`pagination_limit`, `session_ttl`).
+`pagination_limit`).
 
 The `mcp_server.server` service is **not shared** -- a fresh `Server` is created per
 request. The factory itself (`mcp_server.server.factory`) is shared.

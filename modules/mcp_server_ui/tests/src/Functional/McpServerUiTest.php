@@ -146,7 +146,6 @@ final class McpServerUiTest extends BrowserTestBase {
     );
     $this->assertSession()->fieldValueEquals('server_version', '1.0.0');
     $this->assertSession()->fieldValueEquals('pagination_limit', '50');
-    $this->assertSession()->fieldValueEquals('session_ttl', '3600');
     $this->assertSession()->fieldValueEquals(
       'pending[poll_interval_ms]',
       '300'
@@ -164,7 +163,6 @@ final class McpServerUiTest extends BrowserTestBase {
       'server_name' => 'Custom MCP Server',
       'server_version' => '2.0.0',
       'pagination_limit' => '100',
-      'session_ttl' => '7200',
       'pending[poll_interval_ms]' => '500',
       'pending[sampling_timeout]' => '30',
       'pending[elicitation_timeout]' => '900',
@@ -182,7 +180,6 @@ final class McpServerUiTest extends BrowserTestBase {
     );
     $this->assertSession()->fieldValueEquals('server_version', '2.0.0');
     $this->assertSession()->fieldValueEquals('pagination_limit', '100');
-    $this->assertSession()->fieldValueEquals('session_ttl', '7200');
     $this->assertSession()->fieldValueEquals(
       'pending[poll_interval_ms]',
       '500'
@@ -202,7 +199,6 @@ final class McpServerUiTest extends BrowserTestBase {
     $this->assertSame('Custom MCP Server', $config->get('server_name'));
     $this->assertSame('2.0.0', $config->get('server_version'));
     $this->assertSame(100, $config->get('pagination_limit'));
-    $this->assertSame(7200, $config->get('session_ttl'));
     $this->assertSame(500, $config->get('pending.poll_interval_ms'));
     $this->assertSame(30, $config->get('pending.sampling_timeout'));
     $this->assertSame(900, $config->get('pending.elicitation_timeout'));

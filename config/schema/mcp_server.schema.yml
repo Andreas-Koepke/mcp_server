@@ -14,10 +14,6 @@ mcp_server.settings:
       type: integer
       label: 'Pagination limit'
       description: 'Maximum number of items to return in paginated responses'
-    session_ttl:
-      type: integer
-      label: 'Session TTL'
-      description: 'Session time-to-live in seconds'
     pending:
       type: mapping
       label: 'Pending request settings'

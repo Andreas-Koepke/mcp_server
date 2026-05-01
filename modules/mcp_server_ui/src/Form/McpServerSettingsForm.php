@@ -55,15 +55,6 @@ final class McpServerSettingsForm extends ConfigFormBase {
       '#max' => 1000,
     ];
 
-    $form['session_ttl'] = [
-      '#type' => 'number',
-      '#title' => $this->t('Session TTL'),
-      '#default_value' => $config->get('session_ttl'),
-      '#required' => TRUE,
-      '#min' => 60,
-      '#description' => $this->t('Session time-to-live in seconds.'),
-    ];
-
     $form['pending'] = [
       '#type' => 'fieldset',
       '#title' => $this->t('Pending request settings'),
@@ -108,7 +99,6 @@ final class McpServerSettingsForm extends ConfigFormBase {
       ->set('server_name', $form_state->getValue('server_name'))
       ->set('server_version', $form_state->getValue('server_version'))
       ->set('pagination_limit', (int) $form_state->getValue('pagination_limit'))
-      ->set('session_ttl', (int) $form_state->getValue('session_ttl'))
       ->set('pending.poll_interval_ms', (int) $form_state->getValue(['pending', 'poll_interval_ms']))
       ->set('pending.sampling_timeout', (int) $form_state->getValue(['pending', 'sampling_timeout']))
       ->set('pending.elicitation_timeout', (int) $form_state->getValue(['pending', 'elicitation_timeout']))
