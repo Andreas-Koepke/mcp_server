@@ -4,5 +4,5 @@ description: 'Bridges Drupal Tool API tools into the MCP protocol via McpToolCon
 package: 'MCP'
 core_version_requirement: ^10 || ^11
 dependencies:
-  - mcp_server:mcp_server
+  - mcp_server:mcp_server (>=2.0)
   - tool:tool

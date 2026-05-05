@@ -5,7 +5,7 @@
   "license": "GPL-2.0-or-later",
   "require": {
     "php": "^8.3",
-    "drupal/mcp_server": "self.version",
+    "drupal/mcp_server": "^2",
     "drupal/simple_oauth": "^6",
     "e0ipso/simple_oauth_21": "^1"
   }

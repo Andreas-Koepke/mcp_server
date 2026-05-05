@@ -4,6 +4,6 @@ description: 'Provides example resource template and completion provider plugins
 package: 'MCP'
 core_version_requirement: ^10 || ^11
 dependencies:
-  - mcp_server:mcp_server
+  - mcp_server:mcp_server (>=2.0)
   - drupal:jsonapi
   - drupal:node
