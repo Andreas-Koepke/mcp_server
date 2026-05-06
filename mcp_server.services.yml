@@ -38,6 +38,7 @@ services:
       - '@current_user'
       - '@service_container'
       - '@mcp_server.resource_content_cache'
+      - '@cache.discovery'
 
   # MCP Server.
   # The main server instance created by the factory.

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
 use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
@@ -14,6 +16,9 @@ use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
+use Mcp\Capability\Discovery\CachedDiscoverer;
+use Mcp\Capability\Discovery\Discoverer;
+use Mcp\Capability\Registry\Loader\DiscoveryLoader;
 use Mcp\Capability\Tool\NameValidator;
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
@@ -59,6 +64,8 @@ final class McpServerFactory {
    *   The service container.
    * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
    *   The resource content cache service.
+   * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
+   *   The discovery cache backend (cache.discovery).
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -73,7 +80,34 @@ final class McpServerFactory {
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
+    private readonly CacheBackendInterface $discoveryCache,
   ) {}
+
+  /**
+   * Registers a directory for attribute discovery.
+   *
+   * Called via service definition method calls in ServiceProviderBase::alter():
+   * @code
+   * $container
+   *   ->getDefinition('mcp_server.server.factory')
+   *   ->addMethodCall('addDiscovery', [__DIR__, self::DISCOVERY_PATHS]);
+   * @endcode
+   *
+   * @param string $basePath
+   *   The base directory path.
+   * @param string[] $scanDirs
+   *   Sub-directories to scan, relative to $basePath.
+   */
+  public function addDiscovery(string $basePath, array $scanDirs): void {
+    $this->discoveries[] = ['basePath' => $basePath, 'scanDirs' => $scanDirs];
+  }
+
+  /**
+   * Registered discovery configurations.
+   *
+   * @var array<int, array{basePath: string, scanDirs: string[]}>
+   */
+  private array $discoveries = [];
 
   /**
    * Creates a configured MCP Server instance.
@@ -101,6 +135,24 @@ final class McpServerFactory {
     $this->registerPrompts($builder);
     $this->registerResources($builder);
     $this->registerResourceProviders($builder);
+
+    // Register attribute-discovered tools from modules that called
+    // addDiscovery().
+    if ($this->discoveries !== []) {
+      $discoverer = new CachedDiscoverer(
+        new Discoverer($this->logger),
+        new DrupalDiscoveryCache($this->discoveryCache),
+        $this->logger,
+      );
+      foreach ($this->discoveries as $discovery) {
+        $builder->addLoader(new DiscoveryLoader(
+          basePath: $discovery['basePath'],
+          scanDirs: $discovery['scanDirs'],
+          excludeDirs: [],
+          discoverer: $discoverer,
+        ));
+      }
+    }
 
     try {
       return $builder->build();
