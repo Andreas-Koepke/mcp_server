@@ -88,7 +88,7 @@ final class McpServerController extends ControllerBase {
         'Response status: @status, Body length: @length',
         [
           '@status' => $psr_response->getStatusCode(),
-          '@length' => $psr_response->getBody()->getSize(),
+          '@length' => $psr_response->getBody()->getSize() ?? 0,
         ],
       );
 
