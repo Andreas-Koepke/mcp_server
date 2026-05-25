@@ -26,10 +26,10 @@ final class McpCorsConfigPass implements CompilerPassInterface {
 
     $config = $container->getParameter('cors.config');
 
-    // Add POST method if not already present.
+    // Add methods required by the MCP Streamable HTTP spec.
     $config['allowedMethods'] = array_unique(array_merge(
       $config['allowedMethods'] ?? [],
-      ['POST']
+      ['GET', 'POST', 'DELETE', 'OPTIONS']
     ));
 
     // Add MCP-specific headers.

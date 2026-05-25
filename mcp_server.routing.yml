@@ -5,7 +5,7 @@ mcp_server.handle:
     _title: 'MCP Server'
   requirements:
     _permission: 'access mcp server'
-  methods: [GET, POST]
+  methods: [GET, POST, DELETE, OPTIONS]
   options:
     _auth: ['cookie']
     no_cache: TRUE
