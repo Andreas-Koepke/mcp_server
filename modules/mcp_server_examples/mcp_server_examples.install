@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Module installation file.
+ */
+/**
+ * Implements hook_uninstall().
+ */
+function mcp_server_examples_uninstall(): void {
+  \Drupal::configFactory()
+    ->getEditable('mcp_server.resource_providers')->delete();
+  \Drupal::configFactory()
+    ->getEditable('mcp_server.resource_template_providers')->delete();
+}

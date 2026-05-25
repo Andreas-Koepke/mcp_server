@@ -3,6 +3,10 @@ label: Test Prompt With Arguments
 title: 'Tennis Match Analysis'
 description: 'Analyze a tennis match based on player and context'
 status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_examples
 arguments:
   - label: 'Skill Level'
     machine_name: skill_level

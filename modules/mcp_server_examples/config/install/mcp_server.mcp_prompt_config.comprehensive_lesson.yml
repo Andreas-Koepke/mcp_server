@@ -3,6 +3,10 @@ label: Comprehensive Tennis Lesson
 title: 'Complete tennis lesson with multimedia content'
 description: 'Full tennis lesson combining text instructions, visual demonstrations, audio cues, and external resources'
 status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_examples
 arguments:
   - label: 'Lesson Focus'
     machine_name: lesson_focus

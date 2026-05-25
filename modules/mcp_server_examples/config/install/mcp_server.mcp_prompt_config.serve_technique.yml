@@ -3,6 +3,10 @@ label: Tennis Serve Technique Analyzer
 title: 'Analyze serve technique from demonstration'
 description: 'Analyzes tennis serve technique using a reference image'
 status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_examples
 arguments:
   - label: 'Player Name'
     machine_name: player_name

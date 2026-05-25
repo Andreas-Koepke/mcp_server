@@ -3,6 +3,10 @@ label: Tennis Tip Generator
 title: 'Generate personalized tennis tips'
 description: 'Provides customized tennis tips based on skill level and focus area'
 status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_examples
 arguments:
   - label: 'Skill Level'
     machine_name: skill_level

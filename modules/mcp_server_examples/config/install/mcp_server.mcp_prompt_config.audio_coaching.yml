@@ -3,6 +3,10 @@ label: Audio Tennis Coaching Session
 title: 'Tennis coaching with audio demonstration'
 description: 'Provides tennis coaching with audio instructions for rhythm and timing'
 status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_examples
 arguments: []
 messages:
   - role: user
