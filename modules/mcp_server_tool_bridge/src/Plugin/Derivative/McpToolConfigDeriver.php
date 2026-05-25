@@ -75,8 +75,9 @@ final class McpToolConfigDeriver extends DeriverBase implements ContainerDeriver
         continue;
       }
 
-      $description = $config->getDescription()
-        ?? (string) $tool_definition->getDescription();
+      $description = !empty($config->getDescription())
+        ? $config->getDescription()
+        : (string) $tool_definition->getDescription();
 
       $this->derivatives[$id] = $base_plugin_definition->withDerivative(
         derivativeId: $id,
