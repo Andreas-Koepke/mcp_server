@@ -4,10 +4,9 @@
 
 ## Build/Test Commands
 
-- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/tests/ web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/ web/modules/contrib/mcp_server/modules/mcp_server_oauth/tests/`
-- **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/tests/`
-- **Run bridge tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/tests/`
-- **Run OAuth tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_oauth/tests/`
+- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/` — PHPUnit recurses the whole module, so this stays correct as submodules are added or removed.
+- **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/`
+- **Run a submodule's tests**: point at that submodule, e.g. `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/`
 - **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
 - **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`

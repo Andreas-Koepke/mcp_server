@@ -10,6 +10,7 @@ use Mcp\Capability\Registry\ResourceReference;
 use Mcp\Capability\RegistryInterface;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\ReadResourceHandler;
+use Mcp\Server\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -95,7 +96,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $reference = $registry->getResource('test://hello', FALSE);
     assert($reference instanceof ResourceReference);
 
-    $result = ($reference->handler)();
+    $result = ($reference->handler)($this->argumentBag('test://hello'));
     $this->assertIsArray($result);
     $this->assertSame('test://hello', $result['uri']);
     $this->assertSame('application/json', $result['mimeType']);
@@ -113,7 +114,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     assert($reference instanceof ResourceReference);
 
     try {
-      ($reference->handler)();
+      ($reference->handler)($this->argumentBag('test://hello'));
       $this->fail('Expected McpAuthorizationDeniedException was not thrown.');
     }
     catch (McpAuthorizationDeniedException $exception) {
@@ -136,7 +137,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     assert($reference instanceof ResourceReference);
 
     try {
-      ($reference->handler)();
+      ($reference->handler)($this->argumentBag('test://hello'));
       $this->fail('Expected RuntimeException was not thrown.');
     }
     catch (McpAuthorizationDeniedException $exception) {
@@ -164,8 +165,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $reference = $registry->getResource('test://hello', FALSE);
     assert($reference instanceof ResourceReference);
 
-    $first = ($reference->handler)();
-    $second = ($reference->handler)();
+    $first = ($reference->handler)($this->argumentBag('test://hello'));
+    $second = ($reference->handler)($this->argumentBag('test://hello'));
 
     $this->assertIsArray($first);
     $this->assertSame($first, $second);
@@ -195,8 +196,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $reference = $registry->getResource('test://hello', FALSE);
     assert($reference instanceof ResourceReference);
 
-    ($reference->handler)();
-    ($reference->handler)();
+    ($reference->handler)($this->argumentBag('test://hello'));
+    ($reference->handler)($this->argumentBag('test://hello'));
 
     $count = $this->container->get('state')
       ->get('test_resource.get_content_call_count', 0);
@@ -227,6 +228,19 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
    */
   private function buildServer(): Server {
     return $this->container->get('mcp_server.server.factory')->create();
+  }
+
+  /**
+   * Builds the argument bag the SDK passes to a registered resource handler.
+   *
+   * ExplicitElementLoader binds resource handlers to closures that read 'uri'
+   * and '_session' from this bag, so direct invocations must mirror its shape.
+   */
+  private function argumentBag(string $uri): array {
+    return [
+      'uri' => $uri,
+      '_session' => $this->createMock(SessionInterface::class),
+    ];
   }
 
   /**

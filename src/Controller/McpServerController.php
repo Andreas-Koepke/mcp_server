@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Mcp\Server;
+use Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -75,11 +76,19 @@ final class McpServerController extends ControllerBase {
     ]);
 
     try {
+      // The SDK's default middleware stack adds CORS and DNS-rebinding
+      // protection, but Drupal already owns both: CORS via the container's
+      // cors.config (see McpCorsConfigPass) and Host validation via
+      // trusted_host_patterns. Installing the SDK versions would emit
+      // duplicate CORS headers and reject every non-localhost Host with a
+      // 403. Keep only the MCP protocol-version validation, which has no
+      // Drupal equivalent.
       $transport = new StreamableHttpTransport(
         $psrRequest,
         $this->responseFactory,
         $this->streamFactory,
         logger: $this->logger,
+        middleware: [new ProtocolVersionMiddleware()],
       );
 
       $psr_response = $this->mcpServer->run($transport);

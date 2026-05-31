@@ -9,7 +9,12 @@ use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
-use Drupal\mcp_server\Capability\Loader\PromptConfigLoader;
+use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
+use Drupal\mcp_server\Capability\Handler\ResourceProviderHandler;
+use Drupal\mcp_server\Capability\Handler\ResourceTemplateProviderHandler;
+use Drupal\mcp_server\Capability\Loader\ChainedCompletionProvider;
+use Drupal\mcp_server\Capability\Loader\PluginProviderAdapter;
+use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
@@ -20,6 +25,11 @@ use Mcp\Capability\Discovery\CachedDiscoverer;
 use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
 use Mcp\Capability\Tool\NameValidator;
+use Mcp\Schema\Prompt;
+use Mcp\Schema\PromptArgument;
+use Mcp\Schema\ResourceDefinition;
+use Mcp\Schema\ResourceTemplate;
+use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
@@ -31,9 +41,9 @@ use Psr\Log\LoggerInterface;
 /**
  * Factory for building configured MCP Server instances.
  *
- * Tool plugins implement RuntimeToolHandlerInterface and are registered
- * with the SDK builder as the handler for their tool, so the SDK's
- * ReferenceHandler dispatches CallToolRequest directly to the plugin.
+ * Tool plugins implement ToolHandlerInterface and are registered with the
+ * SDK builder as the handler for their tool, so the SDK's ReferenceHandler
+ * dispatches CallToolRequest directly to the plugin.
  */
 final class McpServerFactory {
 
@@ -172,7 +182,7 @@ final class McpServerFactory {
   /**
    * Registers tools from ToolPluginManager.
    *
-   * Each tool plugin acts as its own RuntimeToolHandlerInterface, so the SDK's
+   * Each tool plugin acts as its own ToolHandlerInterface, so the SDK's
    * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
   private function registerTools(Builder $builder): void {
@@ -219,15 +229,15 @@ final class McpServerFactory {
           openWorldHint: $definition->openWorld,
         );
 
-        $builder->addTool(
-          handler: $plugin,
+        $tool = new Tool(
           name: $name,
           title: (string) $definition->label,
-          description: (string) $definition->description,
           inputSchema: $definition->inputSchema,
-          outputSchema: $definition->outputSchema,
+          description: (string) $definition->description,
           annotations: $annotations,
+          outputSchema: $definition->outputSchema,
         );
+        $builder->add($tool, $plugin);
       }
       catch (\Exception $e) {
         $this->logger->error(
@@ -239,15 +249,151 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers prompts via the custom config loader.
+   * Registers prompts from McpPromptConfig entities.
+   *
+   * Each prompt is registered through the SDK builder's explicit element API,
+   * pairing a fully-built Prompt definition with a PromptConfigHandler and the
+   * completion providers for its arguments.
    */
   private function registerPrompts(Builder $builder): void {
-    $prompt_loader = new PromptConfigLoader(
-      $this->entityTypeManager,
-      $this->logger,
-      $this->completionProviderManager,
+    foreach ($this->loadEnabledPromptConfigs() as $config) {
+      try {
+        $this->registerPrompt($builder, $config);
+      }
+      catch (\Throwable $e) {
+        $this->logger->error(
+          'Failed to register prompt @name: @message',
+          [
+            '@name' => $config->id(),
+            '@message' => $e->getMessage(),
+          ]
+        );
+      }
+    }
+  }
+
+  /**
+   * Loads all enabled prompt configuration entities.
+   *
+   * @return \Drupal\mcp_server\Entity\McpPromptConfig[]
+   *   The enabled prompt config entities.
+   */
+  private function loadEnabledPromptConfigs(): array {
+    try {
+      $entities = $this->entityTypeManager
+        ->getStorage('mcp_prompt_config')
+        ->loadByProperties(['status' => TRUE]);
+
+      return array_filter(
+        $entities,
+        static fn($entity) => $entity instanceof McpPromptConfig,
+      );
+    }
+    catch (\Exception $e) {
+      $this->logger->error(
+        'Failed to load prompt configs: @message',
+        ['@message' => $e->getMessage()]
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Registers a single prompt config entity with the builder.
+   */
+  private function registerPrompt(Builder $builder, McpPromptConfig $config): void {
+    $raw_arguments = $config->getArguments();
+
+    $arguments = array_map(
+      static fn(array $arg) => new PromptArgument(
+        name: $arg['machine_name'],
+        description: $arg['description'] ?? NULL,
+        required: $arg['required'] ?? FALSE,
+      ),
+      $raw_arguments,
     );
-    $builder->addLoader($prompt_loader);
+
+    $title = $config->getTitle();
+    $prompt = new Prompt(
+      name: (string) $config->id(),
+      description: $config->getDescription(),
+      arguments: $arguments,
+      icons: NULL,
+      meta: $title ? ['title' => $title] : NULL,
+    );
+
+    $builder->add(
+      $prompt,
+      new PromptConfigHandler($config->getMessages()),
+      $this->buildCompletionProviders($raw_arguments),
+    );
+  }
+
+  /**
+   * Builds completion providers keyed by argument machine name.
+   *
+   * @param array $arguments
+   *   The raw argument definitions from config.
+   *
+   * @return array<string, \Mcp\Capability\Completion\ProviderInterface>
+   *   Completion providers keyed by argument machine name.
+   */
+  private function buildCompletionProviders(array $arguments): array {
+    $completion_providers = [];
+
+    foreach ($arguments as $arg) {
+      if (empty($arg['completion_providers'])) {
+        continue;
+      }
+
+      $providers_for_arg = array_filter(array_map(
+        fn(array $provider_config) => $this
+          ->createProviderAdapter($provider_config, $arg['machine_name']),
+        $arg['completion_providers'],
+      ));
+
+      if (empty($providers_for_arg)) {
+        continue;
+      }
+
+      $completion_providers[$arg['machine_name']] =
+        count($providers_for_arg) === 1
+          ? reset($providers_for_arg)
+          : new ChainedCompletionProvider($providers_for_arg);
+    }
+
+    return $completion_providers;
+  }
+
+  /**
+   * Creates a single provider adapter, returning NULL on failure.
+   */
+  private function createProviderAdapter(
+    array $provider_config,
+    string $arg_name,
+  ): ?PluginProviderAdapter {
+    try {
+      $plugin = $this->completionProviderManager->createInstance(
+        $provider_config['plugin_id'],
+        $provider_config['configuration'] ?? [],
+      );
+
+      return new PluginProviderAdapter(
+        $plugin,
+        $provider_config['configuration'] ?? [],
+      );
+    }
+    catch (\Throwable $e) {
+      $this->logger->warning(
+        'Failed to instantiate completion provider "@plugin_id" for argument "@arg": @message',
+        [
+          '@plugin_id' => $provider_config['plugin_id'],
+          '@arg' => $arg_name,
+          '@message' => $e->getMessage(),
+        ]
+      );
+      return NULL;
+    }
   }
 
   /**
@@ -294,18 +440,19 @@ final class McpServerFactory {
         $configuration,
       );
 
+      $handler = new ResourceTemplateProviderHandler(
+        $plugin,
+        $this->resourceContentCache,
+        $this->currentUser,
+      );
       foreach ($plugin->getResources() as $resource_data) {
-        $builder->addResourceTemplate(
-          handler: fn(string $uri) => $this->resourceContentCache->generate(
-            $uri,
-            fn() => $plugin->checkAccess($uri, $this->currentUser),
-            fn() => $plugin->getResourceContent($uri),
-          ),
+        $template = new ResourceTemplate(
           uriTemplate: $resource_data['uri'],
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
         );
+        $builder->add($template, $handler);
       }
     }
     catch (\Exception $e) {
@@ -362,20 +509,20 @@ final class McpServerFactory {
         $plugin_id,
         $configuration,
       );
+      $handler = new ResourceProviderHandler(
+        $plugin,
+        $this->resourceContentCache,
+        $this->currentUser,
+      );
       foreach ($plugin->getResources() as $resource_data) {
-        $uri = $resource_data['uri'];
-        $builder->addResource(
-          handler: fn() => $this->resourceContentCache->generate(
-            $uri,
-            fn() => $plugin->checkAccess($uri, $this->currentUser),
-            fn() => $plugin->getResourceContent($uri),
-          ),
-          uri: $uri,
+        $resource = new ResourceDefinition(
+          uri: $resource_data['uri'],
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
           size: $resource_data['size'] ?? NULL,
         );
+        $builder->add($resource, $handler);
       }
     }
     catch (\Exception $e) {

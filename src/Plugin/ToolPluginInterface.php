@@ -8,7 +8,7 @@ use Drupal\Component\Plugin\PluginInspectionInterface;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Mcp\Server\Handler\RuntimeToolHandlerInterface;
+use Mcp\Server\Handler\ToolHandlerInterface;
 
 /**
  * Interface for Tool plugins.
@@ -16,7 +16,7 @@ use Mcp\Server\Handler\RuntimeToolHandlerInterface;
  * Tool plugins expose functionality through the MCP protocol, allowing
  * AI clients to execute operations on the Drupal site.
  */
-interface ToolPluginInterface extends PluginInspectionInterface, RuntimeToolHandlerInterface {
+interface ToolPluginInterface extends PluginInspectionInterface, ToolHandlerInterface {
 
   /**
    * Returns the human-readable title.

@@ -2,9 +2,14 @@
 
 How prompts defined in Drupal config entities become available in the MCP SDK.
 
-`PromptConfigLoader` (`src/Capability/Loader/PromptConfigLoader.php`) implements
-`Mcp\Capability\Registry\Loader\LoaderInterface`. It is called during server build.
+`McpServerFactory::registerPrompts()` (`src/McpServerFactory.php`) queries
+`EntityTypeManagerInterface` for enabled `McpPromptConfig` entities and registers
+each through the SDK builder's explicit element API:
+`Builder::add($prompt, $handler, $completionProviders)`.
 
-`load()` queries `EntityTypeManagerInterface` for enabled `McpPromptConfig` entities
-directly, then registers each with the SDK's prompt registry. It also wires completion
-providers for prompt arguments via `PromptArgumentCompletionProviderManager`.
+Each prompt is paired with a `PromptConfigHandler`
+(`src/Capability/Handler/PromptConfigHandler.php`, implementing
+`Mcp\Server\Handler\PromptHandlerInterface`) that returns the configured message
+templates. Completion providers for prompt arguments are built via
+`PromptArgumentCompletionProviderManager` and passed as the third `Builder::add()`
+argument, keyed by argument machine name.

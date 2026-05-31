@@ -50,8 +50,9 @@ satisfies `Mcp\Server\Handler\RuntimeToolHandlerInterface`, so the SDK's
 `ReferenceHandler` dispatches `CallToolRequest` directly to the plugin
 (see [tool-dispatch.md](tool-dispatch.md)).
 
-**Prompts** -- `PromptConfigLoader` loads enabled `McpPromptConfig` entities via
-`EntityTypeManagerInterface` and registers them with the SDK's prompt registry
+**Prompts** -- `McpServerFactory::registerPrompts()` loads enabled
+`McpPromptConfig` entities via `EntityTypeManagerInterface` and registers each
+through `$builder->add($prompt, $handler, $completionProviders)`
 (see [prompt-registration.md](prompt-registration.md)).
 
 **Resources** -- Enabled resource template provider plugins are loaded from the
@@ -67,7 +68,11 @@ produces no registrations (phase 1 ships the contract only).
 `/_mcp` (GET + POST). Auth provider: `cookie`.
 
 1. Converts Symfony `Request` to PSR-7
-2. Passes to `StreamableHttpTransport` from the SDK
+2. Passes to `StreamableHttpTransport` from the SDK, configured with only the
+   `ProtocolVersionMiddleware`. The SDK's default CORS and DNS-rebinding
+   middleware are omitted because Drupal already owns CORS (`McpCorsConfigPass`)
+   and Host validation (`trusted_host_patterns`); leaving them in would emit
+   duplicate CORS headers and 403 every non-localhost Host.
 3. Inspects response for auth error markers, converts to HTTP 401/403
 4. Converts PSR-7 response back to Symfony
 

@@ -29,4 +29,6 @@ Also extends `ConfigurableInterface` and `PluginFormInterface`.
 
 Each prompt argument in `McpPromptConfig` can reference completion providers via
 `completion_providers` array (each entry: `{plugin_id, configuration}`). During prompt
-registration, `PromptConfigLoader` wires these into the SDK's completion system.
+registration, `McpServerFactory::registerPrompts()` wires these into the SDK's
+completion system by passing them (keyed by argument machine name) as the third
+`Builder::add()` argument.

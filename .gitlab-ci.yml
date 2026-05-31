@@ -34,10 +34,6 @@ variables:
   # Broaden test coverage.
   OPT_IN_TEST_NEXT_MINOR: 1
   OPT_IN_TEST_NEXT_MAJOR: 1
-  # Apply mcp/sdk patches required while upstream PRs are unmerged.
-  # Remove this variable (and the .gitlab-ci/patches/ directory) once the
-  # referenced PRs land in a tagged mcp/sdk release.
-  _COMPOSER_PATCHES_FILE: '.gitlab-ci/patches.json'
   # Explicitly include the mcp_server_oauth submodule tests on every phpunit
   # job so that coverage of the OAuth submodule is a contractual part of the
   # pipeline rather than an emergent property of default discovery.
@@ -48,5 +44,5 @@ composer (next major):
     # DO NOT add simple_oauth_21, simple_oauth_server_metadata, or
     # simple_oauth_client_registration to this list. Incompatibility with
     # next-major Drupal core must fail the build loudly, not be silently
-    # tolerated. See plan-07--mcp-server-oauth-ci for rationale.
+    # tolerated.
     _LENIENT_ALLOW_LIST: tool,simple_oauth,consumers
