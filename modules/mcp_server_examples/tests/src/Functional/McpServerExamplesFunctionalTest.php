@@ -149,7 +149,7 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * Sends a JSON-RPC request to /_mcp and decodes the response body.
+   * Sends a JSON-RPC request to /mcp and decodes the response body.
    */
   private function callMcp(string $method, array $params, int $id, string $session_id): array {
     $request = [
@@ -160,7 +160,7 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
     ];
 
     $response = $this->drupalPost(
-      '/_mcp',
+      '/mcp',
       Json::encode($request),
       [
         'Content-Type' => 'application/json',
@@ -197,7 +197,7 @@ final class McpServerExamplesFunctionalTest extends BrowserTestBase {
     ];
 
     $response = $this->drupalPost(
-      '/_mcp',
+      '/mcp',
       Json::encode($init_request),
       ['Content-Type' => 'application/json'],
     );

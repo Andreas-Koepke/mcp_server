@@ -1,3 +1,6 @@
+parameters:
+  mcp_server.base_path: '/mcp'
+
 services:
   # SharedTempStore-backed session store for MCP server.
   # Delegates all persistence to Drupal's expirable key-value store.
@@ -47,6 +50,14 @@ services:
     class: Mcp\Server
     factory: ['@mcp_server.server.factory', 'create']
     shared: false
+
+  # Route subscriber that applies mcp_server.base_path to mcp_server.handle.
+  mcp_server.route_subscriber:
+    class: Drupal\mcp_server\Routing\McpRouteSubscriber
+    arguments:
+      - '%mcp_server.base_path%'
+    tags:
+      - { name: event_subscriber }
 
   # Logger channel for MCP server.
   logger.channel.mcp_server:
