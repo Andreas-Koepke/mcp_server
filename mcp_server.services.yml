@@ -22,6 +22,11 @@ services:
       - '@cache.default'
       - '@cache_contexts_manager'
 
+  mcp_server.context_logger:
+    class: Drupal\mcp_server\Logger\McpContextLogger
+    arguments:
+      - '@logger.channel.mcp_server'
+
   # MCP Server Factory.
   # Builds configured MCP Server instances. Tool plugins implement
   # RunTimeHandlerInterface and dispatch their own CallToolRequest via the
@@ -30,7 +35,7 @@ services:
     class: Drupal\mcp_server\McpServerFactory
     arguments:
       - '@config.factory'
-      - '@logger.channel.mcp_server'
+      - '@mcp_server.context_logger'
       - '@event_dispatcher'
       - '@mcp_server.shared_tempstore_session_store'
       - '@plugin.manager.mcp_server.tool'

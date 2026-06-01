@@ -72,7 +72,8 @@
     "RTBC",
     "fieldsets",
     "FQCN",
-    "Subclassing"
+    "Subclassing",
+    "loggable"
   ],
   "ignorePaths": [
     "node_modules/**",
