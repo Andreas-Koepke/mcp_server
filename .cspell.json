@@ -73,7 +73,8 @@
     "fieldsets",
     "FQCN",
     "Subclassing",
-    "loggable"
+    "loggable",
+    "sigilless"
   ],
   "ignorePaths": [
     "node_modules/**",

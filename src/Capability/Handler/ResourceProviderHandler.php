@@ -11,7 +11,7 @@ use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\ResourceHandlerInterface;
 
 /**
- * Adapts a ResourceProviderInterface plugin to the SDK ResourceHandlerInterface.
+ * Adapts a ResourceProviderInterface to the SDK ResourceHandlerInterface.
  */
 final readonly class ResourceProviderHandler implements ResourceHandlerInterface {
 

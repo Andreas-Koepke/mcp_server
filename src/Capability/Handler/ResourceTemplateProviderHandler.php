@@ -11,8 +11,9 @@ use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\ResourceTemplateHandlerInterface;
 
 /**
- * Adapts a ResourceTemplateProviderInterface plugin to the SDK
- * ResourceTemplateHandlerInterface.
+ * Adapts a ResourceTemplateProviderInterface plugin to the SDK.
+ *
+ * Implements the SDK's ResourceTemplateHandlerInterface.
  */
 final readonly class ResourceTemplateProviderHandler implements ResourceTemplateHandlerInterface {
 

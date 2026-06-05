@@ -7,8 +7,6 @@ parameters:
   paths:
     - src/
     - tests/
-  excludePaths:
-    - src/Capability/Loader/PromptConfigLoader.php
   ignoreErrors:
     - '#Unsafe usage of new static\(\)#'
     - '#Call to method .+::accessCheck\(\) with true will always evaluate to true#'

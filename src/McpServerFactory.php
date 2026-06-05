@@ -307,8 +307,8 @@ final class McpServerFactory {
     $arguments = array_map(
       static fn(array $arg) => new PromptArgument(
         name: $arg['machine_name'],
-        description: $arg['description'] ?? NULL,
-        required: $arg['required'] ?? FALSE,
+        description: $arg['description'],
+        required: $arg['required'],
       ),
       $raw_arguments,
     );
