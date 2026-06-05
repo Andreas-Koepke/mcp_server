@@ -16,15 +16,16 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Controller for MCP Server HTTP transport.
  *
- * Provides an HTTP endpoint for MCP server, allowing AI assistants
- * to interact with Drupal via HTTP requests.
+ * HTTP endpoint that lets MCP clients interact with Drupal. Route access
+ * uses `_permission: 'access mcp server'`. Denials and SDK-side
+ * authorization failures are rewritten to JSON-RPC by
+ * McpExceptionSubscriber.
  */
 final class McpServerController extends ControllerBase {
 
@@ -111,11 +112,10 @@ final class McpServerController extends ControllerBase {
 
       return $psr_response;
     }
+    // Auth denials are routine; let the subscriber handle them without
+    // logging at error level.
     catch (McpAuthorizationDeniedException $e) {
-      return $this->buildAuthorizationErrorResponse(
-        $request,
-        $e,
-      );
+      throw $e;
     }
     catch (\Exception $e) {
       $this->logger->error('MCP server HTTP error: @message', [
@@ -123,55 +123,6 @@ final class McpServerController extends ControllerBase {
       ]);
       throw $e;
     }
-  }
-
-  /**
-   * Builds a JSON-RPC error response for authorization failures.
-   */
-  private function buildAuthorizationErrorResponse(
-    Request $request,
-    McpAuthorizationDeniedException $exception,
-  ): JsonResponse {
-    $http_status = $exception->httpStatus;
-
-    $this->logger->info(
-      'Authorization denied (HTTP @status): @reason',
-      [
-        '@status' => $http_status,
-        '@reason' => $exception->getMessage(),
-      ],
-    );
-
-    $request_data = json_decode(
-      $request->getContent(),
-      TRUE,
-    );
-    $request_id = $request_data['id'] ?? NULL;
-
-    $error_code = $http_status === 401 ? -32001 : -32003;
-    $response = new JsonResponse([
-      'jsonrpc' => '2.0',
-      'error' => [
-        'code' => $error_code,
-        'message' => $exception->getMessage(),
-      ],
-      'id' => $request_id,
-    ], $http_status);
-
-    if ($http_status === 401) {
-      $response->headers->set(
-        'WWW-Authenticate',
-        'Bearer realm="mcp_server"',
-      );
-    }
-    elseif ($http_status === 403) {
-      $response->headers->set(
-        'WWW-Authenticate',
-        'Bearer error="insufficient_scope"',
-      );
-    }
-
-    return $response;
   }
 
 }

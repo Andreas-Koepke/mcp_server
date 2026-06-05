@@ -15,7 +15,8 @@ final class McpAuthorizationDeniedException extends \RuntimeException {
    * @param string $message
    *   The denial reason.
    * @param int $httpStatus
-   *   The HTTP status code for the denial response.
+   *   HTTP status for the denial — 401 or 403 only. McpExceptionSubscriber
+   *   maps these to JSON-RPC -32001 / -32002.
    * @param \Throwable|null $previous
    *   The previous exception, if any.
    */
@@ -24,6 +25,12 @@ final class McpAuthorizationDeniedException extends \RuntimeException {
     public readonly int $httpStatus = 403,
     ?\Throwable $previous = NULL,
   ) {
+    if ($httpStatus !== 401 && $httpStatus !== 403) {
+      throw new \InvalidArgumentException(sprintf(
+        'McpAuthorizationDeniedException::$httpStatus must be 401 or 403, got %d.',
+        $httpStatus,
+      ));
+    }
     parent::__construct($message, 0, $previous);
   }
 
