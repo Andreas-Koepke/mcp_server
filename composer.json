@@ -21,7 +21,7 @@
   ],
   "require": {
     "php": "^8.3",
-    "mcp/sdk": "dev-main",
+    "mcp/sdk": "^0.6",
     "psr/simple-cache": "^3.0"
   },
   "require-dev": {
