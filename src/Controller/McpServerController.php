@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Mcp\Server;
 use Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware;
@@ -18,6 +19,7 @@ use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * Controller for MCP Server HTTP transport.
@@ -38,6 +40,7 @@ final class McpServerController extends ControllerBase {
     private readonly ResponseFactoryInterface $responseFactory,
     private readonly StreamFactoryInterface $streamFactory,
     private readonly LoggerInterface $logger,
+    private readonly LockBackendInterface $lock,
   ) {}
 
   /**
@@ -50,6 +53,7 @@ final class McpServerController extends ControllerBase {
       $container->get('mcp_server.psr17_factory'),
       $container->get('mcp_server.psr17_factory'),
       $container->get('logger.channel.mcp_server'),
+      $container->get('lock'),
     );
   }
 
@@ -75,6 +79,18 @@ final class McpServerController extends ControllerBase {
         ? 'anonymous'
         : $this->currentUser()->getAccountName(),
     ]);
+
+    $session_id = $psrRequest->getHeaderLine('Mcp-Session-Id') ?: NULL;
+    $lock_name = $session_id !== NULL
+      ? 'mcp_session:' . hash('sha256', $session_id)
+      : NULL;
+
+    if ($lock_name !== NULL && !$this->lock->acquire($lock_name)) {
+      $this->lock->wait($lock_name);
+      if (!$this->lock->acquire($lock_name)) {
+        throw new ServiceUnavailableHttpException(retryAfter: 1, message: 'MCP session lock timeout');
+      }
+    }
 
     try {
       // The SDK's default middleware stack adds CORS and DNS-rebinding
@@ -122,6 +138,11 @@ final class McpServerController extends ControllerBase {
         '@message' => $e->getMessage(),
       ]);
       throw $e;
+    }
+    finally {
+      if ($lock_name !== NULL) {
+        $this->lock->release($lock_name);
+      }
     }
   }
 
