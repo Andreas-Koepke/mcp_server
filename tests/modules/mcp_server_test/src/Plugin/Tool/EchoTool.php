@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_examples\Plugin\Tool;
+namespace Drupal\mcp_server_test\Plugin\Tool;
 
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\Tool;
@@ -10,10 +10,13 @@ use Drupal\mcp_server\Plugin\ToolPluginBase;
 use Mcp\Server\ClientGateway;
 
 /**
- * Example tool that echoes the input message back to the caller.
+ * Test-only core tool that echoes the input message back to the caller.
+ *
+ * Exercises the core ToolPluginManager discovery and wire registration path
+ * without depending on the drupal/tool bridge.
  */
 #[Tool(
-  id: 'echo',
+  id: 'test_echo',
   label: new TranslatableMarkup('Echo'),
   description: new TranslatableMarkup('Echoes back the input message, optionally with a prefix.'),
   inputSchema: [
@@ -50,8 +53,7 @@ final class EchoTool extends ToolPluginBase {
   /**
    * {@inheritdoc}
    *
-   * Example tools default to enabled so that a freshly installed examples
-   * module is immediately usable without extra configuration steps.
+   * Enabled by default so the tool is immediately discoverable in tests.
    */
   protected function defaultConfiguration(): array {
     return [

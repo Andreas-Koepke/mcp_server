@@ -37,11 +37,9 @@ array with keys `uri`, `mimeType`, and either `text` (UTF-8 string) or `blob`
 
 Resource providers are configured via the `mcp_server.resource_providers` config
 object (distinct from `mcp_server.resource_template_providers` used for templates). Each
-entry has `id`, `enabled`, and `configuration`. Admin form:
-`Drupal\mcp_server_ui\Form\ResourceProviderSettingsForm`
-(`modules/mcp_server_ui/src/Form/ResourceProviderSettingsForm.php`) at
-`/admin/config/services/mcp-server/resources` (provided by the
-`mcp_server_ui` sub-module).
+entry has `id`, `enabled`, and `configuration`. Core ships no admin form
+for this config; the admin UI companion project provides a settings form
+at `/admin/config/services/mcp-server/resources`.
 
 ## Registration
 
@@ -56,12 +54,13 @@ denied, or `\RuntimeException` when `getResourceContent()` returns `NULL`.
 Keep `getResources()` cheap — it runs at `resources/list` time. Defer content
 generation to `getResourceContent()`.
 
-## Built-in Plugins
+## Example Plugins
 
-> **Note:** These plugins are shipped by the `mcp_server_examples` submodule.
-> Enable it with `drush en mcp_server_examples`.
-
-**ContentTypeListResource** (`Drupal\mcp_server_examples\Plugin\ResourceProvider\ContentTypeListResource`) — Exposes a single concrete resource at `drupal://content-types` returning a JSON list of `{id, label, description}` for each node content type defined on the site. Requires the `access content` permission.
+Core ships no resource providers. The examples companion project provides
+ready-made ones — for instance a content-type list provider that exposes a
+single concrete resource at `drupal://content-types` returning a JSON list
+of `{id, label, description}` for each node content type on the site
+(requires the `access content` permission).
 
 ## Caching
 

@@ -19,18 +19,19 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - [License](#license)
 - [Credits](#credits)
 
-## Modules
+## Scope
 
-- **`mcp_server`**: Core runtime — MCP protocol implementation, plugin
-  managers, HTTP/STDIO transports.
-- **`mcp_server_ui`**: Admin interface — prompt CRUD forms, resource
-  plugin settings, and server settings.
-- **`mcp_server_tool_bridge`**: Bridges Drupal Tool API tools into
-  MCP.
-- **`mcp_server_oauth`**: OAuth2 authentication and scope-based
-  authorization for MCP.
-- **`mcp_server_examples`**: Example resource template and completion
-  provider plugins.
+`mcp_server` is the core runtime — the MCP protocol implementation, plugin
+managers, and the HTTP/STDIO transports. It has no Drupal module
+dependencies and requires only `php` and `mcp/sdk` at the Composer level.
+
+Optional functionality ships as separate companion projects:
+
+- **Admin UI** — prompt CRUD forms, resource plugin settings, and server
+  settings pages.
+- **Tool API bridge** — exposes any `drupal/tool` tool as an MCP tool.
+- **OAuth2** — OAuth2 authentication and scope-based authorization.
+- **Examples** — example resource template and completion provider plugins.
 
 **Breaking change**: The `/_mcp` endpoint now requires the
 `access mcp server` permission (previously `access content`). Grant it
@@ -40,13 +41,11 @@ to any roles that need MCP endpoint access.
 
 - **Dynamic Tool Discovery**: MCP tools are discovered via the
   `#[Tool]` attribute and plugin derivatives
-- **Tool API Integration**: Enable `mcp_server_tool_bridge` to expose
-  any `drupal/tool` tool as an MCP tool without code changes
 - **Dual Transport Support**:
   - STDIO transport for command-line integration (via Drush)
   - HTTP transport for web-based communication
-- **Admin UI**: Tool, prompt, and resource CRUD interfaces provided by
-  the `mcp_server_ui` and `mcp_server_tool_bridge` sub-modules
+- **Extensible Plugin System**: Tools, prompts, resources, resource
+  templates, and completion providers are all Drupal plugins
 - **Drupal Service Integration**: Leverages Drupal's dependency injection container
 - **Session Management**: Database-backed session storage for MCP server state
 - **Configurable**: Server name, version, pagination, and session TTL via Drupal config
@@ -141,112 +140,69 @@ For web-based MCP clients, configure them to use:
 
 ## Creating MCP Tools
 
-MCP tools come from the `mcp_server_tool_bridge` sub-module, which bridges
-[Tool API module](https://www.drupal.org/project/tool) tools into MCP. Install
-and enable the bridge alongside `mcp_server`:
+Core MCP tools are Drupal plugins: a class under `src/Plugin/Tool/` that
+extends `ToolPluginBase`, carries the `#[Tool]` attribute, and implements
+`execute()`. They are discovered automatically — no configuration entity or
+admin step is required. See
+[references/tools/index.md](references/tools/index.md) for the full contract.
 
-```bash
-composer require drupal/tool
-drush pm:enable mcp_server_tool_bridge
-```
-
-Core `mcp_server` has no dependency on `drupal/tool`; disable the bridge if
-you prefer to publish tools through your own `#[Tool]` plugin implementations.
-
-### Workflow
-
-1. **Create a Tool API Tool** in your custom module (see [Tool API documentation](https://www.drupal.org/project/tool))
-2. **Navigate to the admin UI** at `/admin/config/services/mcp-server/tools`
-3. **Add an MCP Tool Configuration**:
-   - Enter a label and machine name
-   - Select a Tool API tool ID (autocomplete will suggest available tools)
-   - Optionally override the MCP tool name and description
-   - Ensure "Enabled" is checked
-   - Save
-4. **The tool is now available** to AI assistants via MCP protocol
-
-### Authorization
-
-Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core
-ships no OAuth-aware subscribers. Install the optional `mcp_server_oauth`
-sub-module for OAuth2 scope enforcement, or write a custom subscriber
-that throws `McpAuthorizationDeniedException` for other policies (role
-checks, allowlists, API keys, mTLS). See
-[references/auth/index.md](references/auth/index.md) for the contract
-and examples.
-
-### Example: Exposing a Custom Tool
+### Example: A Custom Tool
 
 <details>
 <summary>Click to expand example code</summary>
 
-If you have a Tool API tool defined in your custom module:
-
 ```php
 // In my_module/src/Plugin/Tool/SendEmail.php
+namespace Drupal\my_module\Plugin\Tool;
+
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Attribute\Tool;
+use Drupal\mcp_server\Plugin\ToolPluginBase;
+use Mcp\Server\ClientGateway;
+
 #[Tool(
-  id: 'my_module:send_email',
-  label: 'Send Email',
-  description: 'Sends an email to a specified recipient'
+  id: 'send_email',
+  label: new TranslatableMarkup('Send Email'),
+  description: new TranslatableMarkup('Sends an email to a recipient.'),
+  inputSchema: [
+    'type' => 'object',
+    'properties' => [
+      'to' => ['type' => 'string', 'description' => 'Recipient address.'],
+      'subject' => ['type' => 'string'],
+      'body' => ['type' => 'string'],
+    ],
+    'required' => ['to', 'subject', 'body'],
+  ],
 )]
-class SendEmail {
+final class SendEmail extends ToolPluginBase {
 
-  public function buildInputDefinitions(): array {
-    return [
-      'to' => InputDefinition::create('email')
-        ->setLabel('Recipient')
-        ->setDescription('Email address of the recipient')
-        ->setRequired(TRUE),
-      'subject' => InputDefinition::create('string')
-        ->setLabel('Subject')
-        ->setRequired(TRUE),
-      'body' => InputDefinition::create('string')
-        ->setLabel('Body')
-        ->setRequired(TRUE),
-    ];
+  public function execute(array $arguments, ClientGateway $gateway): mixed {
+    // Send email logic using $arguments['to'], etc.
+    return ['success' => TRUE, 'message' => 'Email sent successfully'];
   }
 
-  protected function doExecute(): void {
-    $to = $this->getInputValue('to');
-    $subject = $this->getInputValue('subject');
-    $body = $this->getInputValue('body');
-
-    // Send email logic...
-
-    $this->setResultStatus(TRUE);
-    $this->setResultMessage('Email sent successfully');
-  }
 }
 ```
 
-Create an MCP configuration to expose it:
-
-1. Admin UI: Add config with tool_id = `my_module:send_email`
-2. The tool will now be available to MCP clients as an MCP tool
-3. AI assistants can discover and call it via the MCP protocol
+The tool is discovered on cache rebuild and is immediately available to MCP
+clients via `tools/list` and `tools/call`.
 
 </details>
 
-### Schema Conversion
+To expose existing [Tool API module](https://www.drupal.org/project/tool)
+tools as MCP tools without writing `#[Tool]` plugins, install the separate
+Tool API bridge companion project. Core `mcp_server` has no dependency on
+`drupal/tool`.
 
-Tool API's InputDefinition types are automatically converted to MCP JSON Schema:
+### Authorization
 
-- `string` → `string`
-- `integer` → `integer`
-- `float` → `number`
-- `boolean` → `boolean`
-- `email` → `string`
-- `uri` → `string`
-- `entity:*` / `entity_reference:*` → `string` (entity ID)
-- `list` → `array`
-- `map` → `object`
-
-Constraints are also converted:
-
-- Length constraints → `minLength`, `maxLength`
-- Range constraints → `minimum`, `maximum`
-- Regex patterns → `pattern`
-- Allowed values → `enum`
+Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core
+ships no auth-aware subscribers. Install the OAuth2 companion project for
+OAuth2 scope enforcement, or write a custom subscriber that throws
+`McpAuthorizationDeniedException` for other policies (role checks,
+allowlists, API keys, mTLS). See
+[references/auth/index.md](references/auth/index.md) for the contract
+and examples.
 
 ## Troubleshooting
 

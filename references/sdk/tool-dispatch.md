@@ -42,8 +42,8 @@ Client sends tools/call
 ## Authorization
 
 Authorization runs ahead of dispatch via `Mcp\Event\RequestEvent`.
-Subscribers (e.g. `mcp_server_oauth`'s `McpAuthorizeOAuthSubscriber`)
-inspect the request, look up any backing config entity, and throw
+Subscribers (custom modules, or the OAuth2 companion project) inspect
+the request, look up any backing configuration they define, and throw
 `McpAuthorizationDeniedException` with an HTTP status hint to deny.
 See [../auth/index.md](../auth/index.md) for details.
 

@@ -16,14 +16,13 @@ interface PromptArgumentCompletionProviderInterface {
 
 Also extends `ConfigurableInterface` and `PluginFormInterface`.
 
-## Built-in providers
+## Example providers
 
-> **Note:** These providers are shipped by the `mcp_server_examples` submodule.
-> Enable it with `drush en mcp_server_examples`.
-
-**StaticListCompletionProvider** (`Drupal\mcp_server_examples\Plugin\PromptArgumentCompletionProvider\StaticListCompletionProvider`) — returns values from a hardcoded list in configuration.
-
-**EntityQueryCompletionProvider** (`Drupal\mcp_server_examples\Plugin\PromptArgumentCompletionProvider\EntityQueryCompletionProvider`) — queries Drupal entities by type and optional bundle.
+Core ships no completion providers. The examples companion project
+provides ready-made ones, such as a static-list provider (values from a
+hardcoded list in configuration) and an entity-query provider (queries
+Drupal entities by type and optional bundle). A custom module supplies its
+own by adding a `#[PromptArgumentCompletionProvider]` plugin.
 
 ## How they're wired
 

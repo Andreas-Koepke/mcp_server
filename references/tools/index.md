@@ -2,34 +2,26 @@
 
 How MCP tools are defined, configured, and executed.
 
-Core (`mcp_server`) ships the plugin contract only: the `#[Tool]` attribute
-(authoring surface) plus the runtime `ToolDefinition` it builds via `get()`,
-the `ToolPluginInterface`, and the `ToolPluginManager` that discovers them.
-Core does not ship any tool plugins.
+Core (`mcp_server`) ships the plugin contract and discovery: the `#[Tool]`
+attribute (authoring surface) plus the runtime `ToolDefinition` it builds via
+`get()`, the `ToolPluginInterface`, the `ToolPluginBase` base class, and the
+`ToolPluginManager` that discovers `Plugin/Tool` plugins. A tool plugin is its
+own SDK handler, so `CallToolRequest` dispatches straight to its `execute()`.
 
-The `mcp_server_tool_bridge` submodule bridges `drupal/tool` tools into MCP. It
-owns:
-
-- `Drupal\mcp_server_tool_bridge\Entity\McpToolConfig` -- config entity that
-  pairs one Tool API tool with an MCP-facing name/description
-- `Drupal\mcp_server_tool_bridge\Plugin\Derivative\McpToolConfigDeriver` -- emits
-  one `tool_api.<entity_id>` derivative per enabled `McpToolConfig` by cloning
-  the base `ToolDefinition` via `withDerivative()`
-- `Drupal\mcp_server_tool_bridge\Plugin\Tool\ToolApi` -- the `#[Tool]` plugin
-  whose derivatives carry the derivative-specific `toolId` and
-  `mcpToolConfigId` as typed properties on the plugin definition
-- Admin routes, permissions, forms, and list builder for `McpToolConfig`
+A module exposes a tool by adding a `#[Tool]` plugin under its
+`src/Plugin/Tool/` namespace. Plugins may also use a `deriver` to emit
+derivative definitions via `ToolDefinition::withDerivative()` — the
+derivative-only `toolId` / `mcpToolConfigId` properties exist for that
+purpose. Core ships no tool plugins of its own; bridging `drupal/tool` tools
+into MCP is the job of a separate companion project.
 
 ### Runtime flow
 
-1. An editor saves an enabled `McpToolConfig` (e.g. entity id `search_nodes`,
-   `tool_id = tool_api:node___search`).
-2. `McpToolConfigDeriver` emits `tool_api.search_nodes` as a plugin derivative.
-   The derivative is a `ToolDefinition` produced by
-   `$base->withDerivative(derivativeId: …, toolId: …, mcpToolConfigId: …, …)`.
-3. `ToolPluginManager::getDefinitions()` returns the typed `ToolDefinition`
+1. A module ships a `#[Tool]` plugin (or a deriver that emits derivative
+   `ToolDefinition` instances via `$base->withDerivative(...)`).
+2. `ToolPluginManager::getDefinitions()` returns the typed `ToolDefinition`
    instances keyed by plugin id (base attributes and derivatives both).
-4. `McpServerFactory::registerTools()` iterates the typed definitions, creates
+3. `McpServerFactory::registerTools()` iterates the typed definitions, creates
    the plugin via `createInstance()`, validates the MCP wire name with the
    `NameValidator` regex, deduplicates names, and registers each plugin with
    the SDK builder via `addTool(handler: $plugin, …)` reading typed
@@ -39,12 +31,10 @@ owns:
 
 ### Invariants
 
-- Core has no dependency on `drupal/tool`. Remove or disable the bridge and
+- Core has no dependency on `drupal/tool`. With no tool plugins installed,
   `ToolPluginManager` simply yields nothing.
 - Each derivative is self-describing: its `ToolDefinition` carries everything
-  `ToolApi` needs to expose a single tool. No runtime lookup by MCP name.
-- `McpToolConfig::postSave()` / `::postDelete()` invalidate the
-  `mcp_server:discovery` cache tag so the plugin manager picks up changes.
+  needed to expose a single tool. No runtime lookup by MCP name.
 
 ### Sub-topics
 
@@ -52,10 +42,6 @@ owns:
   attribute, and discovery
 - [tool-registration.md](tool-registration.md) -- the typed `ToolDefinition`
   contract and the registration pipeline
-- [tool-api-bridge.md](tool-api-bridge.md) -- `ToolApi` plugin internals and how
-  the deriver feeds it
-- [tool-configuration.md](tool-configuration.md) -- `McpToolConfig` entity and
-  admin UI (now in `mcp_server_tool_bridge`)
 
 See also [../conventions.md](../conventions.md) for cross-cutting conventions
 that apply across `mcp_server` plugin managers.

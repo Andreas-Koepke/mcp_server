@@ -12,10 +12,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Functional coverage for the core MCP server runtime.
  *
- * Scope limited to module-owned behavior: session init, prompt listing, and
- * the prompt argument completion provider. Tool bridging is exercised by the
- * `mcp_server_tool_bridge` test suite. Exercises real example plugins from
- * `mcp_server_examples` rather than test-only fixtures.
+ * Scope limited to module-owned behavior: session init, prompt listing, core
+ * tool discovery, and the prompt argument completion provider. Exercises the
+ * `mcp_server_test` fixture module rather than any optional submodule.
  *
  * @group mcp_server
  */
@@ -52,7 +51,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     parent::setUp();
 
     $this->container->get('module_installer')
-      ->install(['mcp_server', 'mcp_server_examples']);
+      ->install(['mcp_server', 'mcp_server_test']);
     $this->container = \Drupal::getContainer();
 
     user_role_grant_permissions('anonymous', [
@@ -69,8 +68,8 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   public function testEndToEndWorkflows(): void {
     $this->assertPromptWithArgumentsRegistered();
     $this->assertPromptWithoutArgumentsStillWorks();
-    $this->assertExampleToolIsDiscoverable();
-    $this->assertEntityQueryCompletionProvider();
+    $this->assertCoreToolIsDiscoverable();
+    $this->assertQueryCompletionProvider();
   }
 
   /**
@@ -99,7 +98,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $found = NULL;
     foreach ($body['result']['prompts'] as $prompt) {
-      if ($prompt['name'] === 'audio_coaching') {
+      if ($prompt['name'] === 'test_no_args') {
         $found = $prompt;
         break;
       }
@@ -111,9 +110,9 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * The echo example tool is discoverable via tools/list.
+   * A core tool plugin is discoverable via tools/list.
    */
-  private function assertExampleToolIsDiscoverable(): void {
+  private function assertCoreToolIsDiscoverable(): void {
     $session_id = $this->initializeMcpSession();
     $body = $this->callMcp('tools/list', [], 200, $session_id);
 
@@ -122,39 +121,25 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $echo_tool = NULL;
     foreach ($body['result']['tools'] as $tool) {
-      if ($tool['name'] === 'echo') {
+      if ($tool['name'] === 'test_echo') {
         $echo_tool = $tool;
         break;
       }
     }
 
-    $this->assertNotNull($echo_tool, 'Echo tool should be discoverable');
+    $this->assertNotNull($echo_tool, 'Core tool should be discoverable');
     $this->assertArrayHasKey('inputSchema', $echo_tool);
     $this->assertArrayHasKey('message', $echo_tool['inputSchema']['properties'] ?? []);
   }
 
   /**
-   * Exercises a test prompt argument completion provider.
+   * Exercises a prompt argument completion provider.
    */
-  private function assertEntityQueryCompletionProvider(): void {
-    $this->drupalCreateContentType(['type' => 'article', 'name' => 'Article']);
-
-    $this->drupalCreateNode([
-      'type' => 'article',
-      'title' => 'Test Article One',
-      'status' => 1,
-    ]);
-
+  private function assertQueryCompletionProvider(): void {
     $provider = \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider')
-      ->createInstance('entity_query', [
-        'entity_type' => 'node',
-        'bundle' => 'article',
-      ]);
+      ->createInstance('test_query', []);
 
-    $results = $provider->getCompletions('Test Article', [
-      'entity_type' => 'node',
-      'bundle' => 'article',
-    ]);
+    $results = $provider->getCompletions('Test', []);
 
     $this->assertNotEmpty($results);
     foreach ($results as $url) {

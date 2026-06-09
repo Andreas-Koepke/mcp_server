@@ -90,11 +90,11 @@ definitions:
 There is no parallel `ToolRegistration` DTO and no `getRegistration()`
 indirection.
 
-## ToolApi as canonical derivative example
+## Derivative tools
 
-`ToolApi` (`modules/mcp_server_tool_bridge/src/Plugin/Tool/ToolApi.php`) is the
-bridge's single plugin; `McpToolConfigDeriver` emits one derivative per enabled
-`McpToolConfig` by calling `$base->withDerivative(...)`. The derivative's
-`toolId` and `mcpToolConfigId` typed properties carry everything the runtime
-needs; `ToolApi::execute()` reads `$this->pluginDefinition->toolId` to dispatch
-to the upstream Tool API plugin.
+A `#[Tool]` plugin that declares a `deriver` lets that deriver emit one
+derivative per backing record by calling `$base->withDerivative(...)`. Each
+derivative is a self-contained `ToolDefinition`; its derivative-only
+`toolId` / `mcpToolConfigId` properties carry whatever the plugin's
+`execute()` needs to dispatch. Core ships no such deriver — the `drupal/tool`
+bridge companion project is the canonical example.

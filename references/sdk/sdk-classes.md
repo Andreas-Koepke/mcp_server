@@ -14,7 +14,7 @@ All `mcp/sdk dev-main` (unreleased 0.6.x) classes and interfaces used by this mo
 | `Mcp\Server\Session\SessionInterface` | RequestEvent subscribers | Session passed alongside requests |
 | `Mcp\Server\ClientGateway` | ToolPluginInterface, McpToolSamplingTrait, ClientGatewayAwareInterface | Client sampling / progress / notify |
 | `Mcp\Capability\Completion\ProviderInterface` | ChainedCompletionProvider, PluginProviderAdapter | Argument completion |
-| `Mcp\Event\RequestEvent` | mcp_server_oauth McpAuthorizeOAuthSubscriber | Per-call authorization extension point |
+| `Mcp\Event\RequestEvent` | Authorization subscribers (custom modules; OAuth2 companion project) | Per-call authorization extension point |
 | `Mcp\Schema\Request\CallToolRequest` | RequestEvent subscribers | `tools/call` DTO |
 | `Mcp\Schema\Content\Content` | McpToolSamplingTrait | Sampling message content base |
 | `Mcp\Schema\Result\CreateSamplingMessageResult` | McpToolSamplingTrait | Sampling return type |

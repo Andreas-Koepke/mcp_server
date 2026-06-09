@@ -1,7 +1,0 @@
-plugins:
-  - id: content_entity
-    enabled: true
-    configuration:
-      enabled: true
-      require_canonical_url: true
-      denied_entity_types: []

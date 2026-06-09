@@ -4,9 +4,8 @@
 
 ## Build/Test Commands
 
-- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/` — PHPUnit recurses the whole module, so this stays correct as submodules are added or removed.
+- **Run all tests**: `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/` — PHPUnit recurses the whole module.
 - **Run single test**: `cd /var/www/html && vendor/bin/phpunit --filter TestClassName web/modules/contrib/mcp_server/`
-- **Run a submodule's tests**: point at that submodule, e.g. `cd /var/www/html && vendor/bin/phpunit web/modules/contrib/mcp_server/modules/mcp_server_tool_bridge/`
 - **Lint code**: `cd /var/www/html && vendor/bin/phpcs --standard=Drupal,DrupalPractice web/modules/contrib/mcp_server/`
 - **Static analysis**: `cd /var/www/html && vendor/bin/phpstan analyse web/modules/contrib/mcp_server/`
 - **Clear cache**: `cd /var/www/html && vendor/bin/drush cache:rebuild`
@@ -32,9 +31,11 @@
 This module bridges `mcp/sdk` with Drupal's plugin system and config entities.
 The core module has no Drupal module dependencies (`mcp_server.info.yml` declares
 none) and only requires `php` and `mcp/sdk` at the Composer level — see
-`composer.json` for the supported version constraints. OAuth2 and other optional
-integrations live in sub-modules or as event subscribers. Detailed documentation
-lives in `references/` — load only the branch you need.
+`composer.json` for the supported version constraints. OAuth2, the Tool API
+bridge, the admin UI, and example plugins live in separate companion projects;
+core ships only the runtime and its extension points (notably event
+subscribers on the SDK's events). Detailed documentation lives in `references/`
+— load only the branch you need.
 
 **When** working with how the MCP server is built, how requests are handled (HTTP at
 `/_mcp` or STDIO via Drush), how tool calls bypass SDK dispatch, how sessions are
@@ -43,41 +44,29 @@ persisted, or how the SDK's classes are used, **then** read
 
 **When** working with the tool system — the `#[Tool]` attribute (authoring
 surface), the typed `ToolDefinition` it produces, `ToolPluginInterface`, or
-`ToolPluginManager` — these live in core (`mcp_server`). Derivers clone the
+`ToolPluginManager` — these live in core (`mcp_server`). Derivers may clone the
 base definition via `$base->withDerivative(...)` to emit derivative-only
-fields like `toolId`/`mcpToolConfigId`. The `drupal/tool` bridge lives in
-the `mcp_server_tool_bridge` submodule; core has no dependency on
-`drupal/tool`. **Then** read
+fields. **Then** read
 [references/tools/index.md](references/tools/index.md).
 
 **When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
 message templates (text/image/audio/resource), or completion provider plugins that supply
 autocomplete values, **then** read
-[references/prompts/index.md](references/prompts/index.md). Note that
-`EntityQueryCompletionProvider` and `StaticListCompletionProvider` live in
-`modules/mcp_server_examples/`.
+[references/prompts/index.md](references/prompts/index.md).
 
 **When** working with resources — both `ResourceTemplateProviderInterface` plugins
 (parameterized URI templates stored in `mcp_server.resource_template_providers`) and
 `ResourceProviderInterface` plugins (concrete URIs stored in
 `mcp_server.resource_providers`), URI template matching, or resource plugin
 configuration, **then** read
-[references/resources/index.md](references/resources/index.md). Note that
-`ContentEntityResourceTemplate` and `ContentTypeListResource` both live in
-`modules/mcp_server_examples/`.
+[references/resources/index.md](references/resources/index.md).
 
 **When** working with authentication or authorization — the SDK's
 `Mcp\Event\RequestEvent` (the per-call authorization extension point),
-`McpAuthorizationDeniedException`, the optional `mcp_server_oauth` submodule
-(per-tool OAuth2 modes `required`/`disabled`, `scopes` as third-party
-settings), scope validation, how auth failures become HTTP 401/403, or
-RFC 9728 metadata discovery, **then** read
-[references/auth/index.md](references/auth/index.md).
-
-**When** working with admin forms — prompt CRUD, resource plugin settings, or server
-settings — note that all form code lives in `modules/mcp_server_ui/src/Form/`, not
-`src/Form/`. The `mcp_server_ui` sub-module follows the `views`/`views_ui` precedent:
-the core module provides runtime behavior while the UI module provides admin pages.
+`McpAuthorizationDeniedException`, scope validation, how auth failures
+become HTTP 401/403, or RFC 9728 metadata discovery, **then** read
+[references/auth/index.md](references/auth/index.md). OAuth2 scope
+enforcement itself lives in a separate companion project.
 
 **When** working with notifications — the `NotificationProviderInterface` contract,
 plugin discovery, or the notification manager stub, **then** read

@@ -1,6 +1,6 @@
 # Authentication & Authorization
 
-How tool calls are authorized and how OAuth2 protects MCP tools.
+How tool calls are authorized via the SDK request event.
 
 ## Per-call authorization via the SDK request event
 
@@ -10,10 +10,10 @@ A subscriber that rejects a `CallToolRequest` simply throws
 `Drupal\mcp_server\Exception\McpAuthorizationDeniedException`; the
 controller catches it and converts it into HTTP 401 or 403.
 
-Core ships zero auth policy. Everything OAuth lives in the optional
-`mcp_server_oauth` submodule. A site that wants a different scheme (API
+Core ships zero auth policy. A site that wants a scheme (OAuth2, API
 keys, mTLS, role-based) writes its own subscriber for the same SDK
-event.
+event. OAuth2 scope enforcement is available as a separate companion
+project that follows exactly this pattern.
 
 ### Key classes
 
@@ -21,7 +21,6 @@ event.
 |-------|----------|---------|
 | `Mcp\Event\RequestEvent` | `vendor/mcp/sdk` | SDK event fired before any handler runs |
 | `McpAuthorizationDeniedException` | `src/Exception/` (core) | Thrown by a subscriber to deny a call; carries the HTTP status |
-| `McpAuthorizeOAuthSubscriber` | `modules/mcp_server_oauth/src/EventSubscriber/` | OAuth2 scope enforcement |
 
 ### Dispatch flow
 
@@ -37,45 +36,16 @@ SDK Protocol::handleRequest()
 
 ### Reading per-tool policy
 
-Subscribers that need per-tool policy load the tool's backing config
-entity themselves. With `mcp_server_tool_bridge` enabled, MCP tool names
-of the form `tool_api.<config_id>` map back to an `mcp_tool_config`
-entity whose ID is `<config_id>`. The OAuth subscriber resolves that
-mapping by scanning enabled `mcp_tool_config` entities. Tools without a
-backing entity (static plugins like `echo`) are skipped.
-
-## The `mcp_server_oauth` submodule
-
-`mcp_server_oauth` wires OAuth2 scope enforcement into the SDK request
-event. When enabled it:
-
-1. Subscribes to `Mcp\Event\RequestEvent` via `McpAuthorizeOAuthSubscriber`.
-2. For each `CallToolRequest`, locates the matching `mcp_tool_config`
-   entity and reads its third-party settings under the
-   `mcp_server_oauth` namespace. Keys: `authentication_mode`
-   (`disabled` | `required`) and `scopes` (list of scope strings).
-3. When `authentication_mode === 'required'`, validates the incoming
-   Bearer token's scopes via `OAuthScopeValidator`. Missing token →
-   throws with HTTP 401 and reason `authentication_required`. Token
-   present but missing required scopes → throws with HTTP 403 and
-   reason `insufficient_scope`.
-4. Appends `'oauth2'` to the `mcp_server.handle` route's `_auth`
-   option through `RouteSubscriber::alterRoutes()`, so cookie-only core
-   accepts Bearer tokens when the submodule is installed.
-5. Publishes scope metadata on the `simple_oauth_21` RFC 9728 endpoint
-   via `ResourceMetadataSubscriber`, aggregating scopes from every
-   enabled `McpToolConfig` through
-   `OAuthScopeDiscoveryService::getScopesSupported()`.
-
-Disabling the submodule leaves third-party settings on tool configs
-intact but dormant; nothing reads them. Re-enabling restores the
-previous policy without reconfiguration.
+A subscriber that needs per-tool policy loads whatever backing
+configuration it defines itself — core does not prescribe a storage
+shape. A subscriber is free to short-circuit (allow) tools it does not
+recognize.
 
 ## Writing a custom subscriber
 
-Any site-specific policy — role checks, allowlists, API-key headers,
-alternate token schemes — belongs in a subscriber on the SDK request
-event. No core changes required.
+Any site-specific policy — OAuth2, role checks, allowlists, API-key
+headers, alternate token schemes — belongs in a subscriber on the SDK
+request event. No core changes required.
 
 Minimal example: deny any tool call that is not accompanied by a
 `X-Api-Key` header carrying the site-configured key.
@@ -160,14 +130,10 @@ final class RouteSubscriber extends RouteSubscriberBase {
 }
 ```
 
-`mcp_server_oauth`'s own `RouteSubscriber` follows this pattern to add
-`oauth2`.
+The OAuth2 companion project's own `RouteSubscriber` follows this pattern
+to add `oauth2`.
 
 ## Reference docs
 
-- [tool-authentication.md](tool-authentication.md) — Per-tool auth modes,
-  third-party settings schema, and form surface.
 - [error-handling.md](error-handling.md) — How auth failures travel from
   exception to HTTP 401/403.
-- [metadata-discovery.md](metadata-discovery.md) — RFC 9728 scope
-  publication and cache invalidation.

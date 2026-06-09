@@ -1,6 +1,0 @@
-mcp_server.admin:
-  title: 'MCP Server'
-  route_name: mcp_server_ui.settings
-  description: 'Configure MCP Server settings.'
-  parent: system.admin_config_services
-  weight: 50

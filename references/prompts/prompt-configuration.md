@@ -33,9 +33,8 @@ Content item types:
 
 ## Admin UI
 
-Provided by the `mcp_server_ui` sub-module. Routes under
-`/admin/config/services/mcp-server/prompts`. Form:
-`Drupal\mcp_server_ui\Form\McpPromptConfigForm`
-(`modules/mcp_server_ui/src/Form/McpPromptConfigForm.php`). List builder:
-`Drupal\mcp_server_ui\McpPromptConfigListBuilder`. Permission:
-`administer mcp prompt configurations`.
+Core ships no admin UI for `McpPromptConfig`; prompts are managed as
+configuration (e.g. via `drush config:import`) or through the admin UI
+companion project, which provides CRUD forms under
+`/admin/config/services/mcp-server/prompts` guarded by the
+`administer mcp prompt configurations` permission.

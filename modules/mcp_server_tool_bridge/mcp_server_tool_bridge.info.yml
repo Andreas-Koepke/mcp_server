@@ -1,8 +1,0 @@
-name: 'MCP Server Tool Bridge'
-type: module
-description: 'Bridges Drupal Tool API tools into the MCP protocol via McpToolConfig entities.'
-package: 'MCP'
-core_version_requirement: ^10 || ^11
-dependencies:
-  - mcp_server:mcp_server (>=2.0)
-  - tool:tool

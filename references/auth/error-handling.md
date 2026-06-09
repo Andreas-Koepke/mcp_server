@@ -23,18 +23,18 @@ Subscriber on Mcp\Event\RequestEvent throws
 
 - `Mcp\Event\RequestEvent` (vendored SDK)
 - `McpAuthorizationDeniedException` (`src/Exception/McpAuthorizationDeniedException.php`)
-- `AuthenticationErrorSubscriber`
-  (`modules/mcp_server_oauth/src/EventSubscriber/AuthenticationErrorSubscriber.php`) —
-  observes JSON-RPC auth-error codes (`-32001`) on outbound responses
-  and sets HTTP 401 with the `WWW-Authenticate: Bearer realm="mcp_server"`
-  header when OAuth is enabled.
+
+A subscriber may also observe JSON-RPC auth-error codes (`-32001`) on
+outbound responses and set HTTP 401 with a
+`WWW-Authenticate: Bearer realm="mcp_server"` header — the OAuth2
+companion project does this, but core does not.
 
 ## Who produces the denials
 
-Subscribers on `Mcp\Event\RequestEvent`. The shipped `mcp_server_oauth`
-submodule contributes `McpAuthorizeOAuthSubscriber`; custom modules may
-contribute their own subscribers for site-specific policy.
+Subscribers on `Mcp\Event\RequestEvent`. Custom modules (or the OAuth2
+companion project) contribute their own subscribers for site-specific
+policy.
 
-Core ships none — when `mcp_server_oauth` is disabled (or not installed),
-authorization passes through untouched and the controller relies solely
-on Drupal's route `_auth` providers and `access mcp server` permission.
+Core ships none — with no auth subscriber installed, authorization
+passes through untouched and the controller relies solely on Drupal's
+route `_auth` providers and the `access mcp server` permission.

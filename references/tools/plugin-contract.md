@@ -19,8 +19,7 @@ a `deriver`, Drupal's `DerivativeDiscoveryDecorator` finds it through
 `ToolDefinition::getDeriver()` and emits derivative typed definitions
 produced by `withDerivative()`. This split mirrors the `#[EntityType]`
 pattern in Drupal core (attribute and runtime definition object are
-distinct). See [tool-api-bridge.md](tool-api-bridge.md) for the canonical
-deriver example.
+distinct).
 
 ## `#[Tool]` attribute parameters
 

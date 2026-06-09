@@ -1,9 +1,0 @@
-name: 'MCP Server Examples'
-type: module
-description: 'Provides example resource template and completion provider plugins for MCP Server.'
-package: 'MCP'
-core_version_requirement: ^10 || ^11
-dependencies:
-  - mcp_server:mcp_server (>=2.0)
-  - drupal:jsonapi
-  - drupal:node

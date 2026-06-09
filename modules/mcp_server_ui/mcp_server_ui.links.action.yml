@@ -1,5 +1,0 @@
-mcp_server.prompt_config_add:
-  route_name: entity.mcp_prompt_config.add_form
-  title: 'Add MCP prompt configuration'
-  appears_on:
-    - entity.mcp_prompt_config.collection

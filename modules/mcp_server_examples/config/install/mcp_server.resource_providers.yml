@@ -1,5 +1,0 @@
-plugins:
-  - id: content_type_list
-    enabled: true
-    configuration:
-      enabled: true

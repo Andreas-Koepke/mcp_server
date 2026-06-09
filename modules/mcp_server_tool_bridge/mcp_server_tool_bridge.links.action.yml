@@ -1,5 +1,0 @@
-mcp_server_tool_bridge.tool_config_add:
-  route_name: entity.mcp_tool_config.add_form
-  title: 'Add MCP tool configuration'
-  appears_on:
-    - entity.mcp_tool_config.collection

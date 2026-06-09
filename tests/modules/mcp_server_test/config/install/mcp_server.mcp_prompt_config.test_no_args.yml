@@ -1,0 +1,15 @@
+id: test_no_args
+label: Test Prompt Without Arguments
+title: 'Greeting'
+description: 'A prompt that takes no arguments'
+status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_test
+arguments: []
+messages:
+  - role: user
+    content:
+      - type: text
+        text: 'Say hello.'

@@ -26,9 +26,7 @@
   },
   "require-dev": {
     "drupal/coder": "^8",
-    "drupal/simple_oauth": "^6",
     "drupal/tool": "1.0.0-alpha9",
-    "e0ipso/simple_oauth_21": "^1",
     "mglaman/phpstan-drupal": "^2.0",
     "phpstan/extension-installer": "^1.4",
     "phpstan/phpstan": "^2.1",

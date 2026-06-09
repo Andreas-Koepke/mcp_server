@@ -1,0 +1,23 @@
+id: test_with_args
+label: Test Prompt With Arguments
+title: 'Analysis'
+description: 'Analyze a topic given a skill level and context'
+status: true
+dependencies:
+  enforced:
+    module:
+      - mcp_server_test
+arguments:
+  - label: 'Skill Level'
+    machine_name: skill_level
+    description: 'Audience skill level (beginner, intermediate, advanced)'
+    required: true
+  - label: 'Context'
+    machine_name: context
+    description: 'Additional context for the analysis'
+    required: false
+messages:
+  - role: user
+    content:
+      - type: text
+        text: 'Analyze for {{skill_level}} with context {{context}}'

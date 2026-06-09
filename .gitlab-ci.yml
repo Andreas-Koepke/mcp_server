@@ -34,15 +34,10 @@ variables:
   # Broaden test coverage.
   OPT_IN_TEST_NEXT_MINOR: 1
   OPT_IN_TEST_NEXT_MAJOR: 1
-  # Explicitly include the mcp_server_oauth submodule tests on every phpunit
-  # job so that coverage of the OAuth submodule is a contractual part of the
-  # pipeline rather than an emergent property of default discovery.
-  _PHPUNIT_EXTRA: modules/mcp_server_oauth/tests
 
 composer (next major):
   variables:
-    # DO NOT add simple_oauth_21, simple_oauth_server_metadata, or
-    # simple_oauth_client_registration to this list. Incompatibility with
-    # next-major Drupal core must fail the build loudly, not be silently
-    # tolerated.
-    _LENIENT_ALLOW_LIST: tool,simple_oauth,consumers
+    # drupal/tool backs the mcp_server_test fixture module. Other
+    # next-major incompatibilities must fail the build loudly rather than
+    # be silently tolerated, so keep this list as narrow as possible.
+    _LENIENT_ALLOW_LIST: tool

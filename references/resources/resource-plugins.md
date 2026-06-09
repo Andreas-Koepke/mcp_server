@@ -24,10 +24,8 @@ interface ResourceTemplateProviderInterface {
 
 Resource template provider plugins are configured via the `mcp_server.resource_template_providers`
 config object (not config entities). Each entry has `id`, `enabled`, and `configuration`.
-Admin form: `Drupal\mcp_server_ui\Form\ResourceTemplateProviderSettingsForm`
-(`modules/mcp_server_ui/src/Form/ResourceTemplateProviderSettingsForm.php`) at
-`/admin/config/services/mcp-server/resource-templates` (provided by the `mcp_server_ui`
-sub-module).
+Core ships no admin form for this config; the admin UI companion project
+provides a settings form at `/admin/config/services/mcp-server/resource-templates`.
 
 ## Registration
 
@@ -36,12 +34,12 @@ During server build, `McpServerFactory::registerResources()` reads the
 `ResourceTemplateProviderManager`, and registers resources with the SDK via
 `$builder->addResourceTemplate()`.
 
-## Built-in Plugins
+## Example Plugins
 
-> **Note:** These plugins are shipped by the `mcp_server_examples` submodule.
-> Enable it with `drush en mcp_server_examples`.
-
-**ContentEntityResourceTemplate** (`Drupal\mcp_server_examples\Plugin\ResourceTemplateProvider\ContentEntityResourceTemplate`) — Exposes Drupal content entities as MCP resources using JSON:API serialization. URI pattern: `drupal://entity/{entity_type}/{entity_id}`.
+Core ships no resource template providers. The examples companion project
+provides ready-made ones — for instance a content-entity template that
+exposes Drupal content entities as MCP resources via JSON:API
+serialization (URI pattern `drupal://entity/{entity_type}/{entity_id}`).
 
 ## Caching
 
