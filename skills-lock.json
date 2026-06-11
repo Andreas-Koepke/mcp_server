@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "skills": {
+    "kk-add": {
+      "source": "e0ipso/kenkeep",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/kk-add/SKILL.md",
+      "computedHash": "5872cf229fd225d3443592e4878706c2f74fede72db830e4d5b6698451df5031"
+    },
+    "kk-bootstrap": {
+      "source": "e0ipso/kenkeep",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/kk-bootstrap/SKILL.md",
+      "computedHash": "bf9de10c10365fcab3cb50e44b80fc5fe8b61d619bbe7e4615272b91d56ceed7"
+    },
+    "kk-curate": {
+      "source": "e0ipso/kenkeep",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/kk-curate/SKILL.md",
+      "computedHash": "408ad8703cfe8a1ecefd7ffe6e4264593b138820325f0d4ce37162553465f240"
+    },
+    "kk-migrate": {
+      "source": "e0ipso/kenkeep",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/kk-migrate/SKILL.md",
+      "computedHash": "d6cd36c1917e55510f748075e92611d8992fc9fb1702fe3c1350bfdb8475a6cd"
+    }
+  }
+}
