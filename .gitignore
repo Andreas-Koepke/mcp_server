@@ -9,13 +9,13 @@ phpunit.xml
 # Ignore local Claude files.
 /.claude/settings.local.json
 /CLAUDE.local.md
-/.ai/agent-context.local.md
+/AGENTS.local.md
 
 # Playwrigt
 test-results/
 playwright-report/
 package-lock.json
-.ai/task-manager/scratch
+.ai/strikethroo/scratch
 /.claude/settings.local.json
 .ai/task-manager
 .claude/plans
