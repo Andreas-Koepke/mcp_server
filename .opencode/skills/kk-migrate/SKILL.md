@@ -3,7 +3,7 @@ name: kk-migrate
 description: Run any pending knowledge-base migration by querying the deterministic migration chain (`migrate status`) and executing each pending step's documented procedure in-host, with every write delegated to the step's deterministic CLI primitives. Use when the node reader, `doctor`, or `init` reports an out-of-date `schema_version` / legacy flat layout and asks you to migrate, or when the user asks to migrate the knowledge base.
 ---
 
-<!-- Version: 2 -->
+<!-- Version: 5 -->
 
 # kk-migrate
 
@@ -11,67 +11,37 @@ You are the migrator — for **any** pending knowledge-base migration, not one s
 
 ## Resolve the active harness
 
-Substitute your own best-guess id for `<hint>` based on the runtime you are running inside (one of `claude`, `codex`, `copilot`, `cursor`, `opencode`). Run the materialization block exactly as-is (it lazy-writes `/tmp/kk-detect-harness.mjs` on first invocation):
+Substitute your own best-guess id for `<hint>` based on the runtime you are running inside (one of `claude`, `codex`, `copilot`, `cursor`, `opencode`). Run the materialization block exactly as-is (it lazy-writes `/tmp/kk-detect-root.mjs` on first invocation):
 
 ```bash
-if [ ! -f /tmp/kk-detect-harness.mjs ]; then
-cat << 'EOF' > /tmp/kk-detect-harness.mjs
+if [ ! -f /tmp/kk-detect-root.mjs ]; then
+cat << 'EOF' > /tmp/kk-detect-root.mjs
 #!/usr/bin/env node
-// kk-detect-harness: resolves the active knowledge base harness id.
-// Mirrors src/harnesses/detect.ts resolveWithHint priority.
-import { existsSync, readFileSync } from 'node:fs';
+// kk-detect-root: resolves the project root containing .ai/kenkeep.
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-const REGISTERED = ['claude', 'codex', 'copilot', 'cursor', 'opencode'];
-const ENV_DETECTORS = [
-  { env: 'CURSOR_VERSION', value: '*nonempty*', harness: 'cursor' },
-  { env: 'CLAUDECODE', value: '1', harness: 'claude' },
-];
-function findHint(argv) {
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--hint' && i + 1 < argv.length) return argv[i + 1];
+let dir = process.cwd();
+while (true) {
+  if (existsSync(join(dir, '.ai', 'kenkeep'))) {
+    process.stdout.write(dir);
+    process.exit(0);
   }
-  return undefined;
-}
-function detectFromEnv(env) {
-  if (env.CLAUDECODE === '1') return 'claude';
-  for (const d of ENV_DETECTORS) {
-    if (d.value === '*nonempty*') {
-      if (typeof env[d.env] === 'string' && env[d.env].length > 0) return d.harness;
-    } else if (env[d.env] === d.value) return d.harness;
+  const parent = dirname(dir);
+  if (parent === dir) {
+    process.stderr.write('kk-detect-root: no .ai/kenkeep found in this directory or its parents.\n');
+    process.exit(2);
   }
-  return undefined;
+  dir = parent;
 }
-function findRepoRoot(start) {
-  let dir = start;
-  while (true) {
-    if (existsSync(join(dir, '.ai', 'kenkeep'))) return dir;
-    const parent = dirname(dir);
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
-function readDefault(root) {
-  if (!root) return undefined;
-  const config = join(root, '.ai', 'kenkeep', 'config.yaml');
-  if (!existsSync(config)) return undefined;
-  const text = readFileSync(config, 'utf8');
-  const m = text.match(/^cliDefaultHarness:\s*(\S+)/m);
-  return m ? m[1] : undefined;
-}
-const hint = findHint(process.argv.slice(2));
-if (hint && REGISTERED.includes(hint)) { process.stdout.write(hint); process.exit(0); }
-const fromEnv = detectFromEnv(process.env);
-if (fromEnv) { process.stdout.write(fromEnv); process.exit(0); }
-const fromDefault = readDefault(findRepoRoot(process.cwd()));
-if (fromDefault && REGISTERED.includes(fromDefault)) { process.stdout.write(fromDefault); process.exit(0); }
-process.stderr.write('kk-detect-harness: could not resolve. Pass --hint <id> or set cliDefaultHarness in .ai/kenkeep/config.yaml.\n');
-process.exit(2);
 EOF
 fi
-HARNESS=$(node /tmp/kk-detect-harness.mjs --hint <hint>)
+KK_REPO_ROOT=$(node /tmp/kk-detect-root.mjs) || exit $?
+cd "$KK_REPO_ROOT" || exit $?
+HARNESS=$(node .ai/kenkeep/scripts/kk-detect-harness.mjs --hint <hint> --root "$KK_REPO_ROOT")
+pwd
 ```
 
-`$HARNESS` is not consumed by the `place` primitives, but `index rebuild` (the closing command of the flat-to-tree procedure) requires it.
+`$HARNESS` is not consumed by the `place` primitives, but `index rebuild` (the closing command of the flat-to-tree procedure) requires it. Treat the printed path as the working directory for every command below.
 
 ## Dispatch
 
@@ -119,7 +89,7 @@ Group the leaves from the inventory into a small set of topical folders. Apply t
 - **Topical folders, small set.** Group related leaves into a small set of topical folders. A folder name is lowercase and dash-separated, and may nest with `/` (e.g. `cli`, `knowledge-base/index`). Do not create a folder per leaf; cluster.
 - **Keep cross-referencing nodes close.** Leaves that reference each other (via `relates_to`) generally belong near each other.
 - **Preserve every id exactly.** Every leaf in the inventory gets exactly one placement, and you place it under its exact `id` — never invent, rename, drop, or merge an id. The id is the node's identity; the folder is presentation only.
-- **Author one `summary` per created folder.** For each distinct folder you use, write a one-line `summary`: a noun phrase / sentence fragment that completes "for more information on &lt;summary&gt;" (lowercase start, no trailing period, ≤ ~140 chars), describing what lives in that folder.
+- **Author one `summary` per created folder.** For each distinct folder you use, write a one-line `summary`: a noun phrase / sentence fragment that completes "for more information on &lt;summary&gt;" (lowercase start, no trailing period, ≤ ~140 chars). Name what lives in the folder, then append a short `; read when <task pattern>` clause naming the tasks that should trigger descent — agents route by matching their task against these summaries, so the trigger clause is what makes descent reliable.
 
 Assemble the placement-and-folders document. It must match the exact shape `place apply` parses:
 
