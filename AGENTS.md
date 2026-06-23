@@ -26,52 +26,6 @@
 
 **CRITICAL**: NEVER use `eval()` or have the code generate strings with code during runtime in order to integrate with `mcp/sdk` or for any other purpose.
 
-## Architecture Reference
-
-This module bridges `mcp/sdk` with Drupal's plugin system and config entities.
-The core module has no Drupal module dependencies (`mcp_server.info.yml` declares
-none) and only requires `php` and `mcp/sdk` at the Composer level — see
-`composer.json` for the supported version constraints. OAuth2, the Tool API
-bridge, the admin UI, and example plugins live in separate companion projects;
-core ships only the runtime and its extension points (notably event
-subscribers on the SDK's events). Detailed documentation lives in `references/`
-— load only the branch you need.
-
-**When** working with how the MCP server is built, how requests are handled (HTTP at
-`/_mcp` or STDIO via Drush), how tool calls bypass SDK dispatch, how sessions are
-persisted, or how the SDK's classes are used, **then** read
-[references/sdk/index.md](references/sdk/index.md).
-
-**When** working with the tool system — the `#[Tool]` attribute (authoring
-surface), the typed `ToolDefinition` it produces, `ToolPluginInterface`, or
-`ToolPluginManager` — these live in core (`mcp_server`). Derivers may clone the
-base definition via `$base->withDerivative(...)` to emit derivative-only
-fields. **Then** read
-[references/tools/index.md](references/tools/index.md).
-
-**When** working with prompts — `McpPromptConfig` entities, prompt arguments, polymorphic
-message templates (text/image/audio/resource), or completion provider plugins that supply
-autocomplete values, **then** read
-[references/prompts/index.md](references/prompts/index.md).
-
-**When** working with resources — both `ResourceTemplateProviderInterface` plugins
-(parameterized URI templates stored in `mcp_server.resource_template_providers`) and
-`ResourceProviderInterface` plugins (concrete URIs stored in
-`mcp_server.resource_providers`), URI template matching, or resource plugin
-configuration, **then** read
-[references/resources/index.md](references/resources/index.md).
-
-**When** working with authentication or authorization — the SDK's
-`Mcp\Event\RequestEvent` (the per-call authorization extension point),
-`McpAuthorizationDeniedException`, scope validation, how auth failures
-become HTTP 401/403, or RFC 9728 metadata discovery, **then** read
-[references/auth/index.md](references/auth/index.md). OAuth2 scope
-enforcement itself lives in a separate companion project.
-
-**When** working with notifications — the `NotificationProviderInterface` contract,
-plugin discovery, or the notification manager stub, **then** read
-[references/notifications/index.md](references/notifications/index.md).
-
 ## Testing Philosophy
 
 ### Core Principle
@@ -157,7 +111,6 @@ By: e0ipso
 ```
 
 <!-- >>> kenkeep:kk-index >>> -->
-Curated project knowledge lives in [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the entry catalog of the knowledge base. Enter there and descend before designing a non-trivial change:
-
+Curated project knowledge lives in [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the entry catalog of the knowledge base. Enter there and descend before designing a non-trivial change.
 
 <!-- <<< kenkeep:kk-index <<< -->
