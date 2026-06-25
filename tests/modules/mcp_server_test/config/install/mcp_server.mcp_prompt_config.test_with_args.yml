@@ -26,5 +26,5 @@ arguments:
 messages:
   - role: user
     content:
-      - type: text
-        text: 'Analyze for {{skill_level}} with context {{context}}'
+      type: text
+      text: 'Analyze for {{skill_level}} with context {{context}}'

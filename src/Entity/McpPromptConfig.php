@@ -17,8 +17,7 @@ use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
  * Defines the MCP Prompt Configuration entity.
  *
  * This configuration entity stores MCP prompt metadata including name, title,
- * description, arguments, and messages with support for text, images, audio,
- * and embedded resources.
+ * description, arguments, and role/content messages.
  */
 #[ConfigEntityType(
   id: 'mcp_prompt_config',
@@ -89,10 +88,10 @@ final class McpPromptConfig extends ConfigEntityBase {
   protected array $arguments = [];
 
   /**
-   * Array of message objects with role and typed content.
+   * Array of message objects with role and one typed content block.
    *
-   * Each message has role ('user' or 'assistant') and content array.
-   * Content items support text, image, audio, and resource types.
+   * Each message has role ('user' or 'assistant') and one content block.
+   * Content supports text, image, audio, and resource types.
    *
    * Content types:
    * - text: {type: 'text', text: 'content'}
@@ -101,7 +100,7 @@ final class McpPromptConfig extends ConfigEntityBase {
    * - resource: {type: 'resource', resource: {uri: '...', mimeType: '...',
    *   text: '...'}}.
    *
-   * @var array<int, array{role: string, content: array}>
+   * @var array<int, array{role: string, content: array<string, mixed>}>
    */
   protected array $messages = [];
 
@@ -132,7 +131,7 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Gets the message objects.
    *
-   * @return array<int, array{role: string, content: array}>
+   * @return array<int, array{role: string, content: array<string, mixed>}>
    *   Array of messages with role and content.
    */
   public function getMessages(): array {
@@ -277,7 +276,7 @@ final class McpPromptConfig extends ConfigEntityBase {
   }
 
   /**
-   * Validates message content items.
+   * Validates one message content block.
    *
    * @param array $content
    *   The content array to validate.
@@ -288,28 +287,24 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   When content structure is invalid.
    */
   private function validateMessageContent(array $content, int $message_index): void {
-    foreach ($content as $content_index => $item) {
-      if (!is_array($item) || empty($item['type'])) {
-        throw new \InvalidArgumentException(sprintf(
-          'Content item %d in message %d must have a type field.',
-          $content_index,
-          $message_index
-        ));
-      }
-
-      match ($item['type']) {
-        'text' => $this->validateTextContent($item, $message_index, $content_index),
-        'image' => $this->validateImageContent($item, $message_index, $content_index),
-        'audio' => $this->validateAudioContent($item, $message_index, $content_index),
-        'resource' => $this->validateResourceContent($item, $message_index, $content_index),
-        default => throw new \InvalidArgumentException(sprintf(
-          'Content item %d in message %d has invalid type "%s".',
-          $content_index,
-          $message_index,
-          $item['type']
-        )),
-      };
+    if (array_is_list($content) || empty($content['type']) || !is_string($content['type'])) {
+      throw new \InvalidArgumentException(sprintf(
+        'Message %d content must be a single typed content block.',
+        $message_index
+      ));
     }
+
+    match ($content['type']) {
+      'text' => $this->validateTextContent($content, $message_index),
+      'image' => $this->validateImageContent($content, $message_index),
+      'audio' => $this->validateAudioContent($content, $message_index),
+      'resource' => $this->validateResourceContent($content, $message_index),
+      default => throw new \InvalidArgumentException(sprintf(
+        'Message %d content has invalid type "%s".',
+        $message_index,
+        $content['type']
+      )),
+    };
   }
 
   /**
@@ -319,17 +314,14 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   The content item.
    * @param int $message_index
    *   The message index.
-   * @param int $content_index
-   *   The content index.
    *
    * @throws \InvalidArgumentException
    *   When structure is invalid.
    */
-  private function validateTextContent(array $item, int $message_index, int $content_index): void {
+  private function validateTextContent(array $item, int $message_index): void {
     if (!isset($item['text']) || !is_string($item['text'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Text content item %d in message %d must have a text field.',
-        $content_index,
+        'Text content in message %d must have a text field.',
         $message_index
       ));
     }
@@ -342,33 +334,28 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   The content item.
    * @param int $message_index
    *   The message index.
-   * @param int $content_index
-   *   The content index.
    *
    * @throws \InvalidArgumentException
    *   When structure is invalid.
    */
-  private function validateImageContent(array $item, int $message_index, int $content_index): void {
+  private function validateImageContent(array $item, int $message_index): void {
     if (!isset($item['data']) || !is_string($item['data'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Image content item %d in message %d must have a data field.',
-        $content_index,
+        'Image content in message %d must have a data field.',
         $message_index
       ));
     }
 
     if (!isset($item['mimeType']) || !is_string($item['mimeType'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Image content item %d in message %d must have a mimeType field.',
-        $content_index,
+        'Image content in message %d must have a mimeType field.',
         $message_index
       ));
     }
 
     if (!str_starts_with($item['mimeType'], 'image/')) {
       throw new \InvalidArgumentException(sprintf(
-        'Image content item %d in message %d has invalid mimeType "%s".',
-        $content_index,
+        'Image content in message %d has invalid mimeType "%s".',
         $message_index,
         $item['mimeType']
       ));
@@ -382,33 +369,28 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   The content item.
    * @param int $message_index
    *   The message index.
-   * @param int $content_index
-   *   The content index.
    *
    * @throws \InvalidArgumentException
    *   When structure is invalid.
    */
-  private function validateAudioContent(array $item, int $message_index, int $content_index): void {
+  private function validateAudioContent(array $item, int $message_index): void {
     if (!isset($item['data']) || !is_string($item['data'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Audio content item %d in message %d must have a data field.',
-        $content_index,
+        'Audio content in message %d must have a data field.',
         $message_index
       ));
     }
 
     if (!isset($item['mimeType']) || !is_string($item['mimeType'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Audio content item %d in message %d must have a mimeType field.',
-        $content_index,
+        'Audio content in message %d must have a mimeType field.',
         $message_index
       ));
     }
 
     if (!str_starts_with($item['mimeType'], 'audio/')) {
       throw new \InvalidArgumentException(sprintf(
-        'Audio content item %d in message %d has invalid mimeType "%s".',
-        $content_index,
+        'Audio content in message %d has invalid mimeType "%s".',
         $message_index,
         $item['mimeType']
       ));
@@ -422,17 +404,14 @@ final class McpPromptConfig extends ConfigEntityBase {
    *   The content item.
    * @param int $message_index
    *   The message index.
-   * @param int $content_index
-   *   The content index.
    *
    * @throws \InvalidArgumentException
    *   When structure is invalid.
    */
-  private function validateResourceContent(array $item, int $message_index, int $content_index): void {
+  private function validateResourceContent(array $item, int $message_index): void {
     if (!isset($item['resource']) || !is_array($item['resource'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Resource content item %d in message %d must have a resource object.',
-        $content_index,
+        'Resource content in message %d must have a resource object.',
         $message_index
       ));
     }
@@ -441,24 +420,21 @@ final class McpPromptConfig extends ConfigEntityBase {
 
     if (!isset($resource['uri']) || !is_string($resource['uri'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Resource content item %d in message %d must have a uri field.',
-        $content_index,
+        'Resource content in message %d must have a uri field.',
         $message_index
       ));
     }
 
     if (isset($resource['mimeType']) && !is_string($resource['mimeType'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Resource content item %d in message %d has invalid mimeType.',
-        $content_index,
+        'Resource content in message %d has invalid mimeType.',
         $message_index
       ));
     }
 
     if (isset($resource['text']) && !is_string($resource['text'])) {
       throw new \InvalidArgumentException(sprintf(
-        'Resource content item %d in message %d has invalid text.',
-        $content_index,
+        'Resource content in message %d has invalid text.',
         $message_index
       ));
     }

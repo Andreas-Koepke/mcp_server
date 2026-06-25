@@ -4,5 +4,6 @@ description: 'Provides test Tool API tool for mcp_server testing'
 package: Testing
 core_version_requirement: ^10 || ^11
 dependencies:
+  - mcp_server:mcp_server
   - tool:tool
 hidden: true

@@ -125,19 +125,16 @@ mcp_server.mcp_prompt_config.*:
                 choices: [user, assistant]
                 message: 'Role must be "user" or "assistant".'
           content:
-            type: sequence
+            type: mcp_server.message_content_item
             label: 'Content'
-            description: 'Polymorphic content items supporting text, image, audio, and resource types'
-            sequence:
-              type: mcp_server.message_content_item
-              label: 'Content Item'
+            description: 'One typed content block supporting text, image, audio, and resource types'
     status:
       type: boolean
       label: 'Enabled'
 
 mcp_server.message_content_item:
   type: mapping
-  label: 'Message Content Item'
+  label: 'Message Content'
   mapping:
     type:
       type: string

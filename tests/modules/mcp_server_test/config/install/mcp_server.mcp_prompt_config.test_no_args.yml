@@ -11,5 +11,5 @@ arguments: []
 messages:
   - role: user
     content:
-      - type: text
-        text: 'Say hello.'
+      type: text
+      text: 'Say hello.'

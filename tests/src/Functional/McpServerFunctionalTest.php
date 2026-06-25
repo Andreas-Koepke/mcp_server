@@ -13,8 +13,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Functional coverage for the core MCP server runtime.
  *
  * Scope limited to module-owned behavior: session init, prompt listing, core
- * tool discovery, and the prompt argument completion provider. Exercises the
- * `mcp_server_test` fixture module rather than any optional submodule.
+ * tool discovery, and prompt capabilities. Exercises the `mcp_server_test`
+ * fixture module rather than any optional submodule.
  *
  * @group mcp_server
  */
@@ -53,6 +53,12 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->container->get('module_installer')
       ->install(['mcp_server', 'mcp_server_test']);
     $this->container = \Drupal::getContainer();
+    $this->container->get('cache.discovery')->deleteAll();
+    $this->container->get('plugin.manager.mcp_server.tool')
+      ->clearCachedDefinitions();
+    $this->container
+      ->get('plugin.manager.mcp_server.prompt_argument_completion_provider')
+      ->clearCachedDefinitions();
 
     user_role_grant_permissions('anonymous', [
       'access content',
@@ -68,6 +74,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   public function testEndToEndWorkflows(): void {
     $this->assertPromptWithArgumentsRegistered();
     $this->assertPromptWithoutArgumentsStillWorks();
+    $this->assertPromptGetPreservesAlternatingRoleMessages();
     $this->assertCoreToolIsDiscoverable();
     $this->assertPromptArgumentCompletion();
   }
@@ -107,6 +114,34 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertNotNull($found);
     $this->assertIsArray($found['arguments']);
     $this->assertEmpty($found['arguments']);
+  }
+
+  /**
+   * Prompt get returns ordered role/content messages with typed content.
+   */
+  private function assertPromptGetPreservesAlternatingRoleMessages(): void {
+    $session_id = $this->initializeMcpSession();
+    $body = $this->callMcp('prompts/get', [
+      'name' => 'test_alternating_roles',
+      'arguments' => [],
+    ], 102, $session_id);
+
+    $this->assertArrayHasKey('result', $body);
+    $this->assertArrayHasKey('messages', $body['result']);
+    $this->assertCount(3, $body['result']['messages']);
+
+    $expected_roles = ['user', 'assistant', 'user'];
+    $expected_text = [
+      'First user instruction.',
+      'Assistant context.',
+      'Second user instruction.',
+    ];
+
+    foreach ($body['result']['messages'] as $index => $message) {
+      $this->assertSame($expected_roles[$index], $message['role']);
+      $this->assertSame('text', $message['content']['type']);
+      $this->assertSame($expected_text[$index], $message['content']['text']);
+    }
   }
 
   /**
