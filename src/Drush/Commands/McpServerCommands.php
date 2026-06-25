@@ -57,13 +57,24 @@ final class McpServerCommands extends DrushCommands {
     try {
       $this->logger()->info('Starting MCP server with STDIO transport...');
 
-      $transport = new StdioTransport();
+      // Hand the transport duplicates of the standard streams: Server::run()
+      // closes the transport streams in its finally block, and handing it
+      // the process-global STDIN/STDOUT constants leaves STDOUT closed (the
+      // descriptor itself, beyond recovery via php://stdout) by the time the
+      // authorization-denied handler below writes to it. The php:// wrappers
+      // reference duplicate file descriptors per the PHP manual, so the SDK
+      // closing them leaves the constants usable.
+      $stdin = fopen('php://stdin', 'r') ?: STDIN;
+      $stdout = fopen('php://stdout', 'w') ?: STDOUT;
+      $transport = new StdioTransport($stdin, $stdout);
       $this->mcpServer->run($transport);
 
       $this->logger()->info('MCP server stopped.');
     }
     catch (McpAuthorizationDeniedException $e) {
-      $error_code = $e->httpStatus === 401 ? -32001 : -32003;
+      // Match the HTTP path (McpExceptionSubscriber) and the exception's
+      // documented contract: 401 maps to -32001, 403 maps to -32002.
+      $error_code = $e->httpStatus === 401 ? -32001 : -32002;
       $this->logger()->info(
         'Authorization denied (HTTP @status): @reason',
         [
@@ -81,8 +92,15 @@ final class McpServerCommands extends DrushCommands {
         'id' => NULL,
       ]);
 
-      fwrite(STDOUT, $error_response . "\n");
-      throw $e;
+      // Report the denial as JSON-RPC and end the session cleanly. The
+      // request id is not recoverable at this level, so NULL is the JSON-RPC
+      // fallback for an undetectable id. Rethrowing would only feed the MCP
+      // client a Drush backtrace on top of the error frame. The is_resource
+      // guard covers the degraded fopen-fallback path above, where the
+      // transport received the real STDOUT and the SDK closed it.
+      if (is_resource(STDOUT)) {
+        fwrite(STDOUT, $error_response . "\n");
+      }
     }
     catch (\Exception $e) {
       $this->logger()->error('MCP server error: @message', [
