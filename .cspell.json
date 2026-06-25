@@ -75,7 +75,8 @@
     "Subclassing",
     "loggable",
     "sigilless",
-    "kenkeep"
+    "kenkeep",
+    "strikethroo"
   ],
   "ignorePaths": [
     "node_modules/**",
