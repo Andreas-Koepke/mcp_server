@@ -232,7 +232,7 @@ final class McpServerFactory {
         $tool = new Tool(
           name: $name,
           title: (string) $definition->label,
-          inputSchema: $definition->inputSchema,
+          inputSchema: $this->normalizeObjectSchema($definition->inputSchema),
           description: (string) $definition->description,
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
@@ -246,6 +246,31 @@ final class McpServerFactory {
         );
       }
     }
+  }
+
+  /**
+   * Normalizes a tool input schema for the SDK Tool constructor.
+   *
+   * The SDK only converts an empty `properties` array to a JSON object inside
+   * Tool::fromArray(); the constructor used here skips that step. Without this,
+   * a schema with no properties serializes `properties` as `[]`, which MCP
+   * rejects because it must be an object (`{}`). Normalizing here covers all
+   * tool sources in one place.
+   *
+   * @param array<string, mixed> $schema
+   *   The input schema as authored by the tool.
+   *
+   * @return array<string, mixed>
+   *   A schema with `type` set to "object" and `properties` guaranteed to
+   *   serialize as a JSON object.
+   */
+  private function normalizeObjectSchema(array $schema): array {
+    $schema['type'] = 'object';
+    $properties = $schema['properties'] ?? NULL;
+    if ($properties === NULL || $properties === []) {
+      $schema['properties'] = new \stdClass();
+    }
+    return $schema;
   }
 
   /**

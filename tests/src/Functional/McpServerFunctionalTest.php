@@ -76,6 +76,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertPromptWithoutArgumentsStillWorks();
     $this->assertPromptGetPreservesAlternatingRoleMessages();
     $this->assertCoreToolIsDiscoverable();
+    $this->assertNoInputToolYieldsObjectProperties();
     $this->assertPromptArgumentCompletion();
   }
 
@@ -168,6 +169,39 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
+   * A tool with no inputs serializes its schema properties as {}, not [].
+   *
+   * MCP requires inputSchema.properties to be a JSON object. An empty PHP array
+   * encodes to [], so the factory must normalize it. json_decode collapses {}
+   * and [] to the same PHP array, so the regression is only visible on the wire
+   * string.
+   */
+  private function assertNoInputToolYieldsObjectProperties(): void {
+    $session_id = $this->initializeMcpSession();
+    $raw = $this->callMcpRaw('tools/list', [], 201, $session_id);
+
+    $this->assertMatchesRegularExpression('/"properties"\s*:\s*\{\}/', $raw);
+    $this->assertDoesNotMatchRegularExpression(
+      '/"properties"\s*:\s*\[\]/',
+      $raw,
+    );
+
+    $no_input = NULL;
+    foreach (Json::decode($raw)['result']['tools'] as $tool) {
+      if ($tool['name'] === 'test_no_input') {
+        $no_input = $tool;
+        break;
+      }
+    }
+
+    $this->assertNotNull(
+      $no_input,
+      'No-input core tool should be discoverable',
+    );
+    $this->assertSame('object', $no_input['inputSchema']['type']);
+  }
+
+  /**
    * Exercises prompt argument completion through MCP JSON-RPC.
    */
   private function assertPromptArgumentCompletion(): void {
@@ -210,6 +244,30 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $this->assertEquals(200, $response->getStatusCode());
     return Json::decode($response->getBody()->getContents());
+  }
+
+  /**
+   * Sends a JSON-RPC request to /mcp and returns the raw response body.
+   */
+  private function callMcpRaw(string $method, array $params, int $id, string $session_id): string {
+    $request = [
+      'jsonrpc' => '2.0',
+      'method' => $method,
+      'params' => $params,
+      'id' => $id,
+    ];
+
+    $response = $this->drupalPost(
+      '/mcp',
+      Json::encode($request),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $session_id,
+      ],
+    );
+
+    $this->assertEquals(200, $response->getStatusCode());
+    return $response->getBody()->getContents();
   }
 
   /**

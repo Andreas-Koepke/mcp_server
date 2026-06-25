@@ -130,7 +130,7 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
    * `inputSchema:` keyword, which takes precedence over this accessor.
    */
   public function getInputSchema(): array {
-    return [];
+    return ['type' => 'object', 'properties' => new \stdClass()];
   }
 
   /**
