@@ -17,7 +17,7 @@ use Drupal\mcp_server\Attribute\Tool;
  */
 final class ToolPluginManager extends DefaultPluginManager {
 
-  use DotDerivativeSeparatorTrait;
+  use WireSafeDerivativeSeparatorTrait;
 
   /**
    * Constructs a ToolPluginManager object.

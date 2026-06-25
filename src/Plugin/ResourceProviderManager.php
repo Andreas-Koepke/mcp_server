@@ -16,7 +16,7 @@ use Drupal\Core\Plugin\DefaultPluginManager;
  */
 final class ResourceProviderManager extends DefaultPluginManager {
 
-  use DotDerivativeSeparatorTrait;
+  use WireSafeDerivativeSeparatorTrait;
 
   /**
    * Constructs a ResourceProviderManager object.

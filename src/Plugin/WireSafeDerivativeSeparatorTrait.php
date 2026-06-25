@@ -7,18 +7,19 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Core\Plugin\Discovery\AnnotatedClassDiscovery;
 use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 use Drupal\Core\Plugin\Discovery\AttributeDiscoveryWithAnnotations;
-use Drupal\mcp_server\Plugin\Discovery\DotDerivativeDiscoveryDecorator;
+use Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator;
 
 /**
- * Wraps plugin discovery in DotDerivativeDiscoveryDecorator.
+ * Wraps plugin discovery in WireSafeDerivativeDiscoveryDecorator.
  *
  * Consumers must extend \Drupal\Core\Plugin\DefaultPluginManager. The trait
  * overrides DefaultPluginManager::getDiscovery() so derivative plugin IDs are
- * encoded with `.` instead of `:`, producing valid MCP wire names.
+ * encoded with a wire-name-safe separator instead of `:`, producing valid MCP
+ * wire names.
  *
- * @see \Drupal\mcp_server\Plugin\Discovery\DotDerivativeDiscoveryDecorator
+ * @see \Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator
  */
-trait DotDerivativeSeparatorTrait {
+trait WireSafeDerivativeSeparatorTrait {
 
   /**
    * {@inheritdoc}
@@ -49,7 +50,7 @@ trait DotDerivativeSeparatorTrait {
           $this->additionalAnnotationNamespaces,
         );
       }
-      $this->discovery = new DotDerivativeDiscoveryDecorator($discovery);
+      $this->discovery = new WireSafeDerivativeDiscoveryDecorator($discovery);
     }
     return $this->discovery;
   }

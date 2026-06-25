@@ -14,7 +14,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Plugin\Discovery\DotDerivativeDiscoveryDecorator;
+use Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -28,9 +28,9 @@ abstract class ResourceTemplateProviderBase extends PluginBase implements Resour
   use StringTranslationTrait;
 
   /**
-   * Encoded derivative separator matching DotDerivativeDiscoveryDecorator.
+   * Encoded derivative separator matching WireSafeDerivativeDiscoveryDecorator.
    */
-  public const DERIVATIVE_SEPARATOR = DotDerivativeDiscoveryDecorator::SEPARATOR;
+  public const DERIVATIVE_SEPARATOR = WireSafeDerivativeDiscoveryDecorator::SEPARATOR;
 
   /**
    * The typed plugin definition.

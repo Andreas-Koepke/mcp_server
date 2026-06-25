@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Definition;
 use Drupal\Component\Plugin\Definition\DerivablePluginDefinitionInterface;
 use Drupal\Component\Plugin\Definition\PluginDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator;
 
 /**
  * Runtime plugin definition for Tool plugins.
@@ -90,8 +91,8 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
    *
    * @param string $derivativeId
    *   The derivative ID; the deriver appends it to the base id with the
-   *   dot separator inside this method, so callers pass the bare derivative
-   *   key.
+   *   wire-safe separator inside this method, so callers pass the bare
+   *   derivative key.
    * @param string|null $toolId
    *   The Tool API tool ID this derivative wraps.
    * @param string|null $mcpToolConfigId
@@ -122,7 +123,7 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
         : $this->description);
 
     $clone = new self(
-      id: $this->id . '.' . $derivativeId,
+      id: $this->id . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . $derivativeId,
       label: $this->label,
       description: $resolved_description,
       module_dependencies: $this->module_dependencies,
