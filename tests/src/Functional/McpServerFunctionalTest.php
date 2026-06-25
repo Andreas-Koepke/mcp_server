@@ -69,7 +69,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertPromptWithArgumentsRegistered();
     $this->assertPromptWithoutArgumentsStillWorks();
     $this->assertCoreToolIsDiscoverable();
-    $this->assertQueryCompletionProvider();
+    $this->assertPromptArgumentCompletion();
   }
 
   /**
@@ -133,18 +133,24 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
-   * Exercises a prompt argument completion provider.
+   * Exercises prompt argument completion through MCP JSON-RPC.
    */
-  private function assertQueryCompletionProvider(): void {
-    $provider = \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider')
-      ->createInstance('test_query', []);
+  private function assertPromptArgumentCompletion(): void {
+    $session_id = $this->initializeMcpSession();
+    $body = $this->callMcp('completion/complete', [
+      'ref' => [
+        'type' => 'ref/prompt',
+        'name' => 'test_with_args',
+      ],
+      'argument' => [
+        'name' => 'skill_level',
+        'value' => 'b',
+      ],
+    ], 300, $session_id);
 
-    $results = $provider->getCompletions('Test', []);
-
-    $this->assertNotEmpty($results);
-    foreach ($results as $url) {
-      $this->assertStringContainsString('http', $url);
-    }
+    $this->assertSame(['beginner'], $body['result']['completion']['values']);
+    $this->assertSame(1, $body['result']['completion']['total']);
+    $this->assertFalse($body['result']['completion']['hasMore']);
   }
 
   /**

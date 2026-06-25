@@ -74,7 +74,8 @@
     "FQCN",
     "Subclassing",
     "loggable",
-    "sigilless"
+    "sigilless",
+    "kenkeep"
   ],
   "ignorePaths": [
     "node_modules/**",
