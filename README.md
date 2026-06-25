@@ -33,7 +33,7 @@ Optional functionality ships as separate companion projects:
 - **OAuth2** — OAuth2 authentication and scope-based authorization.
 - **Examples** — example resource template and completion provider plugins.
 
-**Breaking change**: The `/_mcp` endpoint now requires the
+**Breaking change**: The `/mcp` endpoint now requires the
 `access mcp server` permission (previously `access content`). Grant it
 to any roles that need MCP endpoint access.
 
@@ -120,7 +120,7 @@ The HTTP transport exposes an endpoint for MCP communication via HTTP POST reque
 #### Endpoint
 
 ```
-POST https://your-drupal-site.com/_mcp
+POST https://your-drupal-site.com/mcp
 ```
 
 #### Example Configuration
@@ -131,7 +131,7 @@ For web-based MCP clients, configure them to use:
 {
   "mcpServers": {
     "drupal-http": {
-      "url": "https://your-drupal-site.com/_mcp",
+      "url": "https://your-drupal-site.com/mcp",
       "transport": "http"
     }
   }

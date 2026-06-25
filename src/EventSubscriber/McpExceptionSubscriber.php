@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * MCP clients cannot parse Drupal's HTML access-denied page; they need a
  * JSON-RPC error body with the right HTTP status and WWW-Authenticate
- * header. This subscriber handles two throwables on the /_mcp route:
+ * header. This subscriber handles two throwables on the /mcp route:
  *
  * - AccessDeniedHttpException — the route's `_permission: 'access mcp
  *   server'` requirement denied the request.

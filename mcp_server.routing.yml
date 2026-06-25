@@ -1,5 +1,7 @@
 mcp_server.handle:
-  path: '/_mcp'
+  # Effective default; overridable at deploy time via the
+  # mcp_server.base_path parameter, applied by McpRouteSubscriber.
+  path: '/mcp'
   defaults:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
     _title: 'MCP Server'

@@ -171,13 +171,13 @@ final class McpServerControllerTest extends KernelTestBase {
   private function dispatchSubscriberException(\Throwable $throwable): ExceptionEvent {
     $subscriber = new McpExceptionSubscriber(
       $this->container->get('current_user'),
-      new RouteMatch('mcp_server.handle', new Route('/_mcp')),
+      new RouteMatch('mcp_server.handle', new Route('/mcp')),
       $this->container->get('logger.channel.mcp_server'),
     );
 
     $event = new ExceptionEvent(
       $this->container->get('http_kernel'),
-      Request::create('/_mcp', 'POST'),
+      Request::create('/mcp', 'POST'),
       HttpKernelInterface::MAIN_REQUEST,
       $throwable,
     );
