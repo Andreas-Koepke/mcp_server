@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability\Handler;
 
+use Mcp\Capability\Completion\ProviderInterface;
+use Mcp\Exception\PromptGetException;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\PromptHandlerInterface;
 
@@ -20,15 +22,20 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
    *
    * @param array $messages
    *   The message templates from the prompt configuration entity.
+   * @param array<string, \Mcp\Capability\Completion\ProviderInterface> $completionProviders
+   *   Completion providers keyed by argument machine name. An argument with a
+   *   provider only accepts values the provider lists as completions.
    */
   public function __construct(
     private array $messages,
+    private array $completionProviders = [],
   ) {}
 
   /**
    * {@inheritdoc}
    */
   public function get(array $arguments, ClientGateway $gateway): mixed {
+    $this->validateArguments($arguments);
     return array_map(
       fn (array $message): array => [
         ...$message,
@@ -36,6 +43,36 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
       ],
       $this->messages
     );
+  }
+
+  /**
+   * Rejects argument values that fall outside their completion provider's set.
+   *
+   * Arguments without a completion provider accept free-form text by design, so
+   * only provider-backed arguments are constrained. The supplied value must be
+   * an exact member of the provider's completions for that value.
+   *
+   * @param array $arguments
+   *   Client-supplied argument values, keyed by argument machine name.
+   *
+   * @throws \Mcp\Exception\PromptGetException
+   *   When a supplied value is not among its provider's completions.
+   */
+  private function validateArguments(array $arguments): void {
+    foreach ($this->completionProviders as $name => $provider) {
+      if (!array_key_exists($name, $arguments)) {
+        continue;
+      }
+      assert($provider instanceof ProviderInterface);
+      $value = (string) $arguments[$name];
+      if (!in_array($value, $provider->getCompletions($value), TRUE)) {
+        throw new PromptGetException(sprintf(
+          'The value "%s" is not valid for argument "%s".',
+          $value,
+          $name,
+        ));
+      }
+    }
   }
 
   /**

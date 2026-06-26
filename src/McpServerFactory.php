@@ -347,10 +347,11 @@ final class McpServerFactory {
       meta: $title ? ['title' => $title] : NULL,
     );
 
+    $completion_providers = $this->buildCompletionProviders($raw_arguments);
     $builder->add(
       $prompt,
-      new PromptConfigHandler($config->getMessages()),
-      $this->buildCompletionProviders($raw_arguments),
+      new PromptConfigHandler($config->getMessages(), $completion_providers),
+      $completion_providers,
     );
   }
 

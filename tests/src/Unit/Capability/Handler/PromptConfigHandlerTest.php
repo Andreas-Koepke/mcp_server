@@ -6,7 +6,9 @@ namespace Drupal\Tests\mcp_server\Unit\Capability\Handler;
 
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\Tests\UnitTestCase;
+use Mcp\Capability\Completion\ProviderInterface;
 use Mcp\Capability\Formatter\PromptResultFormatter;
+use Mcp\Exception\PromptGetException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Server\ClientGateway;
 use PHPUnit\Framework\Attributes\Group;
@@ -108,6 +110,85 @@ final class PromptConfigHandlerTest extends UnitTestCase {
 
     $this->assertSame('About strategy', $resource['text']);
     $this->assertSame('https://example.com/strategy', $resource['uri']);
+  }
+
+  /**
+   * A value listed by the argument's completion provider is substituted.
+   */
+  public function testValueWithinCompletionsIsSubstituted(): void {
+    $handler = new PromptConfigHandler(
+      [
+        [
+          'role' => 'user',
+          'content' => ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+        ],
+      ],
+      ['skill_level' => $this->completionProvider(['advanced', 'beginner'])],
+    );
+
+    $messages = $handler->get(
+      ['skill_level' => 'advanced'],
+      $this->createMock(ClientGateway::class)
+    );
+
+    $this->assertSame('Play advanced', $messages[0]['content']['text']);
+  }
+
+  /**
+   * A value absent from the completion provider is rejected before composing.
+   */
+  public function testValueOutsideCompletionsIsRejected(): void {
+    $handler = new PromptConfigHandler(
+      [
+        [
+          'role' => 'user',
+          'content' => ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+        ],
+      ],
+      ['skill_level' => $this->completionProvider(['advanced', 'beginner'])],
+    );
+
+    $this->expectException(PromptGetException::class);
+    $this->expectExceptionMessage('The value "pro" is not valid for argument "skill_level".');
+
+    $handler->get(
+      ['skill_level' => 'pro'],
+      $this->createMock(ClientGateway::class)
+    );
+  }
+
+  /**
+   * An argument without a completion provider keeps accepting free-form text.
+   */
+  public function testArgumentWithoutProviderIsNotValidated(): void {
+    $handler = new PromptConfigHandler(
+      [
+        [
+          'role' => 'user',
+          'content' => ['type' => 'text', 'text' => '{{ skill_level }} {{ note }}'],
+        ],
+      ],
+      ['skill_level' => $this->completionProvider(['advanced'])],
+    );
+
+    $messages = $handler->get(
+      ['skill_level' => 'advanced', 'note' => 'anything goes here'],
+      $this->createMock(ClientGateway::class)
+    );
+
+    $this->assertSame('advanced anything goes here', $messages[0]['content']['text']);
+  }
+
+  /**
+   * Builds a completion provider that always offers the given values.
+   *
+   * @param string[] $completions
+   *   The completion values the provider returns for any input.
+   */
+  private function completionProvider(array $completions): ProviderInterface {
+    $provider = $this->createMock(ProviderInterface::class);
+    $provider->method('getCompletions')->willReturn($completions);
+    return $provider;
   }
 
   /**
