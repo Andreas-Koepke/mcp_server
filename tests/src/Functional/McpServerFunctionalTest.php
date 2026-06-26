@@ -129,13 +129,14 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $this->assertArrayHasKey('result', $body);
     $this->assertArrayHasKey('messages', $body['result']);
-    $this->assertCount(3, $body['result']['messages']);
+    $this->assertCount(4, $body['result']['messages']);
 
-    $expected_roles = ['user', 'assistant', 'user'];
+    $expected_roles = ['user', 'user', 'assistant', 'user'];
     $expected_text = [
       'First user instruction.',
-      'Assistant context.',
       'Second user instruction.',
+      'Assistant context.',
+      'Third user instruction.',
     ];
 
     foreach ($body['result']['messages'] as $index => $message) {

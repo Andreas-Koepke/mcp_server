@@ -30,7 +30,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
     $handler = new PromptConfigHandler([
       [
         'role' => 'user',
-        'content' => ['type' => 'text', 'text' => 'Analyze {{skill_level}}'],
+        'content' => [
+          ['type' => 'text', 'text' => 'Analyze {{skill_level}}'],
+        ],
       ],
     ]);
 
@@ -43,6 +45,31 @@ final class PromptConfigHandlerTest extends UnitTestCase {
   }
 
   /**
+   * One configured role message expands to one SDK message per content item.
+   */
+  public function testMultipleContentItemsExpandToPromptMessages(): void {
+    $handler = new PromptConfigHandler([
+      [
+        'role' => 'user',
+        'content' => [
+          ['type' => 'text', 'text' => 'First {{topic}}'],
+          ['type' => 'text', 'text' => 'Second {{topic}}'],
+        ],
+      ],
+    ]);
+
+    $messages = $handler->get(
+      ['topic' => 'move'],
+      $this->createMock(ClientGateway::class)
+    );
+    $formatted = (new PromptResultFormatter())->format($messages);
+
+    $this->assertCount(2, $formatted);
+    $this->assertSame('First move', $formatted[0]->content->text);
+    $this->assertSame('Second move', $formatted[1]->content->text);
+  }
+
+  /**
    * Supplied arguments replace their {{ token }} placeholders.
    */
   public function testArgumentsAreSubstituted(): void {
@@ -50,8 +77,10 @@ final class PromptConfigHandlerTest extends UnitTestCase {
       [
         'role' => 'user',
         'content' => [
-          'type' => 'text',
-          'text' => '{{skill_level}} on {{ surface }}',
+          [
+            'type' => 'text',
+            'text' => '{{skill_level}} on {{ surface }}',
+          ],
         ],
       ],
     ]);
@@ -71,7 +100,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
     $handler = new PromptConfigHandler([
       [
         'role' => 'user',
-        'content' => ['type' => 'text', 'text' => 'Hi {{ name }}, {{ missing }}?'],
+        'content' => [
+          ['type' => 'text', 'text' => 'Hi {{ name }}, {{ missing }}?'],
+        ],
       ],
     ]);
 
@@ -92,11 +123,13 @@ final class PromptConfigHandlerTest extends UnitTestCase {
       [
         'role' => 'user',
         'content' => [
-          'type' => 'resource',
-          'resource' => [
-            'uri' => 'https://example.com/{{ topic }}',
-            'mimeType' => 'text/plain',
-            'text' => 'About {{ topic }}',
+          [
+            'type' => 'resource',
+            'resource' => [
+              'uri' => 'https://example.com/{{ topic }}',
+              'mimeType' => 'text/plain',
+              'text' => 'About {{ topic }}',
+            ],
           ],
         ],
       ],
@@ -120,7 +153,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
       [
         [
           'role' => 'user',
-          'content' => ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+          'content' => [
+            ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+          ],
         ],
       ],
       ['skill_level' => $this->completionProvider(['advanced', 'beginner'])],
@@ -142,7 +177,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
       [
         [
           'role' => 'user',
-          'content' => ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+          'content' => [
+            ['type' => 'text', 'text' => 'Play {{ skill_level }}'],
+          ],
         ],
       ],
       ['skill_level' => $this->completionProvider(['advanced', 'beginner'])],
@@ -165,7 +202,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
       [
         [
           'role' => 'user',
-          'content' => ['type' => 'text', 'text' => '{{ skill_level }} {{ note }}'],
+          'content' => [
+            ['type' => 'text', 'text' => '{{ skill_level }} {{ note }}'],
+          ],
         ],
       ],
       ['skill_level' => $this->completionProvider(['advanced'])],
@@ -198,7 +237,9 @@ final class PromptConfigHandlerTest extends UnitTestCase {
     $handler = new PromptConfigHandler([
       [
         'role' => 'user',
-        'content' => ['type' => 'text', 'text' => 'Hello {{ who }}'],
+        'content' => [
+          ['type' => 'text', 'text' => 'Hello {{ who }}'],
+        ],
       ],
     ]);
 

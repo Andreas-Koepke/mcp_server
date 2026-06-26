@@ -11,13 +11,15 @@ arguments: []
 messages:
   - role: user
     content:
-      type: text
-      text: 'First user instruction.'
+      - type: text
+        text: 'First user instruction.'
+      - type: text
+        text: 'Second user instruction.'
   - role: assistant
     content:
-      type: text
-      text: 'Assistant context.'
+      - type: text
+        text: 'Assistant context.'
   - role: user
     content:
-      type: text
-      text: 'Second user instruction.'
+      - type: text
+        text: 'Third user instruction.'

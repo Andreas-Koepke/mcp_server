@@ -110,7 +110,7 @@ mcp_server.mcp_prompt_config.*:
     messages:
       type: sequence
       label: 'Messages'
-      description: 'Message objects with role and typed content'
+      description: 'Message objects with role and typed content items'
       sequence:
         type: mapping
         label: 'Message'
@@ -125,9 +125,11 @@ mcp_server.mcp_prompt_config.*:
                 choices: [user, assistant]
                 message: 'Role must be "user" or "assistant".'
           content:
-            type: mcp_server.message_content_item
+            type: sequence
             label: 'Content'
-            description: 'One typed content block supporting text, image, audio, and resource types'
+            description: 'Typed content items for this role message'
+            sequence:
+              type: mcp_server.message_content_item
     status:
       type: boolean
       label: 'Enabled'

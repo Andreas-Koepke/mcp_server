@@ -88,10 +88,10 @@ final class McpPromptConfig extends ConfigEntityBase {
   protected array $arguments = [];
 
   /**
-   * Array of message objects with role and one typed content block.
+   * Array of message objects with role and typed content items.
    *
-   * Each message has role ('user' or 'assistant') and one content block.
-   * Content supports text, image, audio, and resource types.
+   * Each message has role ('user' or 'assistant') and one or more content
+   * items. The handler expands each item into one MCP PromptMessage.
    *
    * Content types:
    * - text: {type: 'text', text: 'content'}
@@ -100,7 +100,7 @@ final class McpPromptConfig extends ConfigEntityBase {
    * - resource: {type: 'resource', resource: {uri: '...', mimeType: '...',
    *   text: '...'}}.
    *
-   * @var array<int, array{role: string, content: array<string, mixed>}>
+   * @var array<int, array{role: string, content: array<int, array<string, mixed>>}>
    */
   protected array $messages = [];
 
@@ -131,7 +131,7 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Gets the message objects.
    *
-   * @return array<int, array{role: string, content: array<string, mixed>}>
+   * @return array<int, array{role: string, content: array<int, array<string, mixed>>}>
    *   Array of messages with role and content.
    */
   public function getMessages(): array {
@@ -276,33 +276,63 @@ final class McpPromptConfig extends ConfigEntityBase {
   }
 
   /**
-   * Validates one message content block.
+   * Validates one message's content items.
    *
-   * @param array $content
-   *   The content array to validate.
+   * @param array $content_items
+   *   The content item list to validate.
    * @param int $message_index
    *   The message index for error reporting.
    *
    * @throws \InvalidArgumentException
    *   When content structure is invalid.
    */
-  private function validateMessageContent(array $content, int $message_index): void {
-    if (array_is_list($content) || empty($content['type']) || !is_string($content['type'])) {
+  private function validateMessageContent(array $content_items, int $message_index): void {
+    if (!array_is_list($content_items) || $content_items === []) {
       throw new \InvalidArgumentException(sprintf(
-        'Message %d content must be a single typed content block.',
+        'Message %d content must contain typed content items.',
         $message_index
       ));
     }
 
-    match ($content['type']) {
-      'text' => $this->validateTextContent($content, $message_index),
-      'image' => $this->validateImageContent($content, $message_index),
-      'audio' => $this->validateAudioContent($content, $message_index),
-      'resource' => $this->validateResourceContent($content, $message_index),
+    foreach ($content_items as $content_item) {
+      if (!is_array($content_item)) {
+        throw new \InvalidArgumentException(sprintf(
+          'Message %d content items must be arrays.',
+          $message_index
+        ));
+      }
+      $this->validateContentItem($content_item, $message_index);
+    }
+  }
+
+  /**
+   * Validates one typed content item.
+   *
+   * @param array $content_item
+   *   The content item to validate.
+   * @param int $message_index
+   *   The message index for error reporting.
+   *
+   * @throws \InvalidArgumentException
+   *   When content item structure is invalid.
+   */
+  private function validateContentItem(array $content_item, int $message_index): void {
+    if (empty($content_item['type']) || !is_string($content_item['type'])) {
+      throw new \InvalidArgumentException(sprintf(
+        'Message %d content item must have a type.',
+        $message_index
+      ));
+    }
+
+    match ($content_item['type']) {
+      'text' => $this->validateTextContent($content_item, $message_index),
+      'image' => $this->validateImageContent($content_item, $message_index),
+      'audio' => $this->validateAudioContent($content_item, $message_index),
+      'resource' => $this->validateResourceContent($content_item, $message_index),
       default => throw new \InvalidArgumentException(sprintf(
         'Message %d content has invalid type "%s".',
         $message_index,
-        $content['type']
+        $content_item['type']
       )),
     };
   }

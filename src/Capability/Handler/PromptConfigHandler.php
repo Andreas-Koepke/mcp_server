@@ -36,12 +36,18 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
    */
   public function get(array $arguments, ClientGateway $gateway): mixed {
     $this->validateArguments($arguments);
-    return array_map(
-      fn (array $message): array => [
-        ...$message,
-        'content' => $this->applyArguments($message['content'] ?? [], $arguments),
-      ],
-      $this->messages
+    return array_reduce(
+      $this->messages,
+      function (array $messages, array $message) use ($arguments): array {
+        foreach ($message['content'] ?? [] as $content) {
+          $messages[] = [
+            'role' => $message['role'],
+            'content' => $this->applyArguments($content, $arguments),
+          ];
+        }
+        return $messages;
+      },
+      []
     );
   }
 
@@ -76,10 +82,10 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
   }
 
   /**
-   * Replaces {{ token }} placeholders in every string within a content block.
+   * Replaces {{ token }} placeholders in every string within a content item.
    *
    * @param array $content
-   *   A single content block (for example a text or resource item).
+   *   A single typed content item.
    * @param array $arguments
    *   Client-supplied argument values, keyed by argument machine name.
    *
