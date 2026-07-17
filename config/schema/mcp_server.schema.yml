@@ -10,6 +10,11 @@ mcp_server.settings:
       type: string
       label: 'Server version'
       description: 'The version of the MCP server'
+    server_instructions:
+      type: text
+      label: 'Server instructions'
+      description: 'Optional guidance returned to clients at the initialize handshake, describing how to use this server. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      nullable: true
     pagination_limit:
       type: integer
       label: 'Pagination limit'

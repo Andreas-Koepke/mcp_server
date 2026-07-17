@@ -58,6 +58,7 @@ services:
       - '@service_container'
       - '@mcp_server.resource_content_cache'
       - '@cache.discovery'
+      - '@module_handler'
 
   # MCP Server.
   # The main server instance created by the factory.

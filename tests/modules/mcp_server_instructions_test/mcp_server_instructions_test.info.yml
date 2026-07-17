@@ -1,0 +1,8 @@
+name: 'MCP Server Instructions Test'
+type: module
+description: 'Provides a test implementation of hook_mcp_server_instructions_alter().'
+package: Testing
+core_version_requirement: ^10 || ^11
+dependencies:
+  - mcp_server:mcp_server
+hidden: true

@@ -6,7 +6,9 @@ namespace Drupal\mcp_server;
 
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
@@ -76,6 +78,8 @@ final class McpServerFactory {
    *   The resource content cache service.
    * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
    *   The discovery cache backend (cache.discovery).
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
+   *   The module handler, for the instructions alter hook.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -91,6 +95,7 @@ final class McpServerFactory {
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
     private readonly CacheBackendInterface $discoveryCache,
+    private readonly ModuleHandlerInterface $moduleHandler,
   ) {}
 
   /**
@@ -132,9 +137,11 @@ final class McpServerFactory {
     $pagination_limit = $this->normalizePaginationLimit(
       $config->get('pagination_limit')
     );
+    $instructions = $this->buildInstructions($config);
 
     $builder = Server::builder()
       ->setServerInfo($server_name, $server_version)
+      ->setInstructions($instructions)
       ->setPaginationLimit($pagination_limit)
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
@@ -577,6 +584,26 @@ final class McpServerFactory {
     }
 
     return $limit;
+  }
+
+  /**
+   * Builds the server instructions for the initialize handshake.
+   *
+   * Reads the optional "server_instructions" setting and lets modules refine
+   * it via hook_mcp_server_instructions_alter(). A NULL or empty result omits
+   * the field, matching the default behavior when nothing is configured.
+   *
+   * @param \Drupal\Core\Config\ImmutableConfig $config
+   *   The mcp_server.settings configuration.
+   *
+   * @return string|null
+   *   The instructions string, or NULL when none is configured.
+   */
+  private function buildInstructions(ImmutableConfig $config): ?string {
+    $instructions = $config->get('server_instructions');
+    $this->moduleHandler->alter('mcp_server_instructions', $instructions);
+
+    return (is_string($instructions) && trim($instructions) !== '') ? $instructions : NULL;
   }
 
 }
