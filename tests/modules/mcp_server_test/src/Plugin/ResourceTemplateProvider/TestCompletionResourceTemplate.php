@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\mcp_server_test\Plugin\ResourceTemplateProvider;
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Attribute\ResourceTemplateProvider;
+use Drupal\mcp_server\Plugin\ResourceTemplateProviderBase;
+use Drupal\mcp_server\Resource\CacheableResourceContent;
+
+/**
+ * Test resource template with a named URI variable and a completion provider.
+ *
+ * Declares the deterministic `test_resource_completion` provider for its single
+ * `{fruit}` URI variable so the functional workflow can exercise `ref/resource`
+ * argument completion end to end.
+ */
+#[ResourceTemplateProvider(
+  id: 'test_completion_template',
+  label: new TranslatableMarkup('Test Completion Resource Template'),
+  description: new TranslatableMarkup('A resource template with a completable URI variable.'),
+)]
+final class TestCompletionResourceTemplate extends ResourceTemplateProviderBase {
+
+  /**
+   * The URI template exposed by this provider.
+   */
+  public const URI_TEMPLATE = 'test://fruit/{fruit}';
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getUriTemplate(): string {
+    return self::URI_TEMPLATE;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getResources(): array {
+    return [
+      [
+        'uri' => self::URI_TEMPLATE,
+        'name' => 'Fruit',
+        'description' => 'A fruit resource keyed by name.',
+        'mimeType' => 'application/json',
+      ],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCompletionProviders(): array {
+    return [
+      'fruit' => [
+        ['plugin_id' => 'test_resource_completion'],
+      ],
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getResourceContent(string $uri): ?CacheableResourceContent {
+    if (!preg_match('#^test://fruit/(.+)$#', $uri, $matches)) {
+      return NULL;
+    }
+
+    return CacheableResourceContent::fromArray([
+      'uri' => $uri,
+      'mimeType' => 'application/json',
+      'text' => json_encode(['fruit' => $matches[1]], JSON_THROW_ON_ERROR),
+    ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function checkAccess(string $uri, AccountInterface $account): AccessResultInterface {
+    return AccessResult::allowed();
+  }
+
+}
