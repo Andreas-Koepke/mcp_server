@@ -92,6 +92,12 @@ services:
     class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
     parent: default_plugin_manager
 
+  # Resource Argument Completion Provider plugin manager.
+  # Manages completion provider plugins for resource template URI variables.
+  plugin.manager.mcp_server.resource_argument_completion_provider:
+    class: Drupal\mcp_server\Plugin\ResourceArgumentCompletionProviderManager
+    parent: default_plugin_manager
+
   # Resource Template Provider plugin manager.
   # Manages resource template provider plugins that expose Drupal data as MCP
   # resources via parameterized URI templates.

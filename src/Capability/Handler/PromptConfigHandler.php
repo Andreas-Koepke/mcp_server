@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability\Handler;
 
-use Mcp\Capability\Completion\ProviderInterface;
 use Mcp\Exception\PromptGetException;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\PromptHandlerInterface;
@@ -69,7 +68,6 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
       if (!array_key_exists($name, $arguments)) {
         continue;
       }
-      assert($provider instanceof ProviderInterface);
       $value = (string) $arguments[$name];
       if (!in_array($value, $provider->getCompletions($value), TRUE)) {
         throw new PromptGetException(sprintf(
