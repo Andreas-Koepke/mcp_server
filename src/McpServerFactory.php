@@ -18,6 +18,7 @@ use Drupal\mcp_server\Capability\Loader\ChainedCompletionProvider;
 use Drupal\mcp_server\Capability\Loader\PluginProviderAdapter;
 use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
+use Drupal\mcp_server\Plugin\ResourceArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
@@ -68,6 +69,8 @@ final class McpServerFactory {
    *   The resource template provider plugin manager.
    * @param \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager $completionProviderManager
    *   The completion provider plugin manager.
+   * @param \Drupal\mcp_server\Plugin\ResourceArgumentCompletionProviderManager $resourceCompletionProviderManager
+   *   The resource URI-variable completion provider plugin manager.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
@@ -90,6 +93,7 @@ final class McpServerFactory {
     private readonly ResourceProviderManager $resourceProviderManager,
     private readonly ResourceTemplateProviderManager $resourceTemplateProviderManager,
     private readonly PromptArgumentCompletionProviderManager $completionProviderManager,
+    private readonly ResourceArgumentCompletionProviderManager $resourceCompletionProviderManager,
     private readonly EntityTypeManagerInterface $entityTypeManager,
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
@@ -478,6 +482,11 @@ final class McpServerFactory {
         $this->resourceContentCache,
         $this->currentUser,
       );
+      // The completion map is derived per plugin and shared by every template
+      // the plugin exposes, since URI variables are declared once per plugin.
+      $completion_providers = $this->buildResourceCompletionProviders(
+        $plugin->getCompletionProviders(),
+      );
       foreach ($plugin->getResources() as $resource_data) {
         $template = new ResourceTemplate(
           uriTemplate: $resource_data['uri'],
@@ -485,7 +494,7 @@ final class McpServerFactory {
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
         );
-        $builder->add($template, $handler);
+        $builder->add($template, $handler, $completion_providers);
       }
     }
     catch (\Exception $e) {
@@ -496,6 +505,79 @@ final class McpServerFactory {
           '@message' => $e->getMessage(),
         ]
       );
+    }
+  }
+
+  /**
+   * Builds completion providers keyed by URI-template variable name.
+   *
+   * @param array<string, array<int, array{plugin_id: string, configuration?: array<string, mixed>}>> $declarations
+   *   Provider declarations keyed by URI-template variable name.
+   *
+   * @return array<string, \Mcp\Capability\Completion\ProviderInterface>
+   *   Completion providers keyed by URI-template variable name. Variables whose
+   *   declarations all fail to instantiate are omitted entirely.
+   */
+  private function buildResourceCompletionProviders(array $declarations): array {
+    return array_reduce(
+      array_keys($declarations),
+      function (array $carry, string $variable) use ($declarations): array {
+        $providers = array_values(array_filter(array_map(
+          fn(array $declaration) => $this
+            ->createResourceProviderAdapter($declaration, $variable),
+          $declarations[$variable],
+        )));
+
+        if ($providers === []) {
+          return $carry;
+        }
+
+        $carry[$variable] = count($providers) === 1
+          ? reset($providers)
+          : new ChainedCompletionProvider($providers);
+
+        return $carry;
+      },
+      [],
+    );
+  }
+
+  /**
+   * Creates a single resource completion adapter, returning NULL on failure.
+   *
+   * @param array{plugin_id?: string, configuration?: array<string, mixed>} $declaration
+   *   A single provider declaration.
+   * @param string $variable
+   *   The URI-template variable the declaration belongs to.
+   *
+   * @return \Drupal\mcp_server\Capability\Loader\PluginProviderAdapter|null
+   *   The adapter, or NULL when the declaration cannot be instantiated.
+   */
+  private function createResourceProviderAdapter(
+    array $declaration,
+    string $variable,
+  ): ?PluginProviderAdapter {
+    $plugin_id = $declaration['plugin_id'] ?? '';
+    $configuration = $declaration['configuration'] ?? [];
+
+    try {
+      $plugin = $this->resourceCompletionProviderManager->createInstance(
+        $plugin_id,
+        $configuration,
+      );
+
+      return new PluginProviderAdapter($plugin, $configuration);
+    }
+    catch (\Throwable $e) {
+      $this->logger->warning(
+        'Failed to instantiate resource completion provider "@plugin_id" for URI variable "@variable": @message',
+        [
+          '@plugin_id' => $plugin_id,
+          '@variable' => $variable,
+          '@message' => $e->getMessage(),
+        ]
+      );
+      return NULL;
     }
   }
 

@@ -53,6 +53,7 @@ services:
       - '@plugin.manager.mcp_server.resource_provider'
       - '@plugin.manager.mcp_server.resource_template_provider'
       - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
+      - '@plugin.manager.mcp_server.resource_argument_completion_provider'
       - '@entity_type.manager'
       - '@current_user'
       - '@service_container'

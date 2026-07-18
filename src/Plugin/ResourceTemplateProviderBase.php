@@ -114,6 +114,13 @@ abstract class ResourceTemplateProviderBase extends PluginBase implements Resour
   /**
    * {@inheritdoc}
    */
+  public function getCompletionProviders(): array {
+    return [];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function checkAccess(string $uri, AccountInterface $account): AccessResultInterface {
     // Default implementation denies access - subclasses must override.
     return AccessResult::forbidden('Resource access not implemented');
