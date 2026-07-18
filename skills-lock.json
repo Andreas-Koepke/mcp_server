@@ -35,37 +35,37 @@
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-create-plan/SKILL.md",
-      "computedHash": "8bca64a5062fd272e0373615e1b09f4cf3790a32c0fb3900c56abb41cbb4050d"
+      "computedHash": "5015188eac2571d248760c669032942b181f4af3f9b65f271c0223763ad0f4a9"
     },
     "st-execute-blueprint": {
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-execute-blueprint/SKILL.md",
-      "computedHash": "0ad7092a90c4ec7ccbbcb4e484508c324b8ada669a1f83b09be2ba557ec45b0b"
+      "computedHash": "ba971316c3ea8bdee16e0ea2c4b26abce173a6496c8f3f8568ac2d0e6dcf3f0c"
     },
     "st-execute-task": {
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-execute-task/SKILL.md",
-      "computedHash": "888050cee785f9902656de6c9958b1de8202ba1bc66f9b0d41611306d9bcdfee"
+      "computedHash": "44f8420f51e915b62af686b8e0fa4c03fa6d6eb2a60727bb2d64929d3077d2ce"
     },
     "st-full-workflow": {
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-full-workflow/SKILL.md",
-      "computedHash": "053d3f592d54802cd3590bf1b28914427e9ce0b7b0070519af068264f7c113ad"
+      "computedHash": "4dc0db7781f173ddcd2e074d450cefeed454492ede731cde0ea45a8d75d603bc"
     },
     "st-generate-tasks": {
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-generate-tasks/SKILL.md",
-      "computedHash": "bdf97ede2ee24fa9e4e95538d05da551abc20f318b3195a9132eeb542744e468"
+      "computedHash": "090539bc26572190391ab06ce9853894c9870579e78762ce929263828ad22596"
     },
     "st-refine-plan": {
       "source": "e0ipso/strikethroo",
       "sourceType": "github",
       "skillPath": "templates/harness/skills/st-refine-plan/SKILL.md",
-      "computedHash": "90f2cccdea4e0fac85b769a2b78f7a50256135d403a374d654aaff9c63393527"
+      "computedHash": "e881da8184d3665ba4cf3a186b98c555c82cf9079030819d2cdd0e35e743c3c6"
     }
   }
 }

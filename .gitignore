@@ -17,5 +17,6 @@ playwright-report/
 package-lock.json
 .ai/strikethroo/scratch
 /.claude/settings.local.json
-.ai/task-manager
+/.ai/strikethroo/plans
+/.ai/strikethroo/archive
 .claude/plans
