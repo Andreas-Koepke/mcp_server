@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-no-eval-or-runtime-code-strings
+type: practice
 title: Never use eval() or generate code strings at runtime
-kind: practice
+description: >-
+  Integration with mcp/sdk (or anything else) must not rely on eval() or runtime
+  string-to-code generation.
 tags:
   - security
   - mcp-sdk
   - policy
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Integration with mcp/sdk (or anything else) must not rely on eval() or runtime
-  string-to-code generation.
+kk_schema_version: 3
+kk_id: practice-no-eval-or-runtime-code-strings
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 **CRITICAL**: NEVER use `eval()` or have the code generate strings with code during runtime in order to integrate with `mcp/sdk` or for any other purpose.
 

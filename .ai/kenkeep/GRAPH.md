@@ -1,11 +1,11 @@
 ---
-schema_version: 2
-nodes_hash: 'sha256:549fd10ae223eed39e894d1e669e40ffbc87a212959f727f7389e3a9199c6ed9'
-node_count: 52
+schema_version: 3
+nodes_hash: 'sha256:af21e35479cd3402f61a17de065e180242385e7fb5aa51d35d4442132d23d638'
+node_count: 57
 ---
 # kenkeep Graph
 
-Total nodes: 52
+Total nodes: 57
 
 ## map-auth-error-www-authenticate-header
 
@@ -18,7 +18,7 @@ Total nodes: 52
 
 - **kind:** map
 - **title:** Four capability types registered during server build
-- **path:** map-capability-registration-phases.md
+- **path:** factory/map-capability-registration-phases.md
 - **tags:** capabilities, build, tools, prompts, resources
 
 ## map-client-sampling-tool-surface
@@ -40,7 +40,8 @@ Total nodes: 52
 - **kind:** map
 - **title:** How completion providers reach the SDK at registration
 - **path:** prompts/map-completion-provider-wiring.md
-- **tags:** prompts, completion, registration
+- **tags:** prompts, resources, completion, registration
+- **relates_to:** practice-completion-provider-plugin-contract, map-prompt-config-handler, map-resource-template-provider-plugin-surface
 
 ## map-factory-plugin-manager-dependencies
 
@@ -48,6 +49,15 @@ Total nodes: 52
 - **title:** McpServerFactory injects plugin managers directly
 - **path:** factory/map-factory-plugin-manager-dependencies.md
 - **tags:** factory, plugin-managers, di
+- **relates_to:** map-mcp-server-factory
+
+## map-format-json-route-requirement-blocks-sse-get-without-format-json
+
+- **kind:** map
+- **title:** _format: json route requirement blocks SSE GET without ?_format=json
+- **path:** http/map-format-json-route-requirement-blocks-sse-get-without-format-json.md
+- **tags:** http, routing, sse, drupal
+- **relates_to:** map-http-and-stdio-entrypoints
 
 ## map-http-and-stdio-entrypoints
 
@@ -84,12 +94,29 @@ Total nodes: 52
 - **path:** factory/map-mcp-server-factory.md
 - **tags:** sdk, server, factory, lifecycle
 
+## map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions
+
+- **kind:** map
+- **title:** mcp_server_ui prompt form lists all completion provider definitions
+- **path:** architecture/map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions.md
+- **tags:** completion, ui, companion, admin
+- **relates_to:** map-companion-projects, practice-completion-provider-plugin-contract, practice-prompt-admin-ui-lives-in-companion
+
+## map-name-placeholders-are-a-module-convention-not-mcp-spec
+
+- **kind:** map
+- **title:** {{ name }} placeholders are a module convention, not MCP spec
+- **path:** prompts/map-name-placeholders-are-a-module-convention-not-mcp-spec.md
+- **tags:** prompts, mcp, spec, templates
+- **relates_to:** map-prompt-config-handler
+
 ## map-prompt-config-handler
 
 - **kind:** map
 - **title:** PromptConfigHandler bridges config entities to SDK prompts
 - **path:** prompts/map-prompt-config-handler.md
-- **tags:** prompts, handler, sdk
+- **tags:** prompts, handler, sdk, substitution, validation
+- **relates_to:** map-completion-provider-wiring, map-prompt-registration-flow
 
 ## map-prompt-registration-flow
 
@@ -131,7 +158,8 @@ Total nodes: 52
 - **kind:** map
 - **title:** Resource template provider plugin contract and registration
 - **path:** resources/map-resource-template-provider-plugin-surface.md
-- **tags:** resources, plugins, registration, config
+- **tags:** resources, plugins, registration, config, completion
+- **relates_to:** practice-completion-provider-plugin-contract, map-completion-provider-wiring
 
 ## map-sdk-handler-interface-implementations
 
@@ -248,9 +276,10 @@ Total nodes: 52
 ## practice-completion-provider-plugin-contract
 
 - **kind:** practice
-- **title:** Completion provider plugins for prompt arguments
+- **title:** ArgumentCompletionProvider plugins for prompt and resource arguments
 - **path:** prompts/practice-completion-provider-plugin-contract.md
-- **tags:** prompts, completion, plugins
+- **tags:** prompts, resources, completion, plugins
+- **relates_to:** map-completion-provider-wiring, map-resource-template-provider-plugin-surface
 
 ## practice-cross-reference-syntax
 
@@ -307,6 +336,14 @@ Total nodes: 52
 - **title:** Core ships no admin UI for prompts; companion project owns CRUD
 - **path:** prompts/practice-prompt-admin-ui-lives-in-companion.md
 - **tags:** prompts, admin-ui, companion-project
+
+## practice-reject-invalid-completion-values-with-promptgetexception
+
+- **kind:** practice
+- **title:** Reject invalid completion values with PromptGetException
+- **path:** prompts/practice-reject-invalid-completion-values-with-promptgetexception.md
+- **tags:** prompts, validation, sdk, errors
+- **relates_to:** map-prompt-config-handler
 
 ## practice-scoped-issue-labels
 
@@ -370,3 +407,11 @@ Total nodes: 52
 - **title:** Use the typed ToolDefinition, not a parallel registration DTO
 - **path:** tools/practice-use-typed-tooldefinition-not-dto.md
 - **tags:** tools, convention, definition
+
+## practice-validate-completion-values-for-correctness-not-prompt-injection-defense
+
+- **kind:** practice
+- **title:** Validate completion values for correctness, not prompt-injection defense
+- **path:** prompts/practice-validate-completion-values-for-correctness-not-prompt-injection-defense.md
+- **tags:** prompts, security, validation, completion
+- **relates_to:** map-prompt-config-handler, practice-completion-provider-plugin-contract

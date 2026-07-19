@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-prompt-registration-flow
+type: map
 title: Prompt registration via McpServerFactory
-kind: map
+description: >-
+  McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and
+  registers each through the SDK Builder::add() API.
 tags:
   - prompts
   - sdk
   - registration
   - factory
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and
-  registers each through the SDK Builder::add() API.
+kk_schema_version: 3
+kk_id: map-prompt-registration-flow
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpServerFactory::registerPrompts()` in `src/McpServerFactory.php` queries `EntityTypeManagerInterface` for enabled `McpPromptConfig` entities and registers each via the SDK builder's explicit element API: `Builder::add($prompt, $handler, $completionProviders)`.
 

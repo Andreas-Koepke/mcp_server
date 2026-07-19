@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: practice-auth-error-http-status-mapping
+type: practice
 title: Map auth denials to HTTP via McpAuthorizationDeniedException
-kind: practice
+description: >-
+  Subscribers throw McpAuthorizationDeniedException with a status code; the
+  controller catches it and emits the matching HTTP response.
 tags:
   - auth
   - errors
   - http
   - exceptions
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Subscribers throw McpAuthorizationDeniedException with a status code; the
-  controller catches it and emits the matching HTTP response.
+kk_schema_version: 3
+kk_id: practice-auth-error-http-status-mapping
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Auth failures flow through a single exception class: `McpAuthorizationDeniedException` (`src/Exception/McpAuthorizationDeniedException.php`). A subscriber on `Mcp\Event\RequestEvent` throws it with a reason string and an HTTP status code (e.g. `('authentication_required', 401)` or `('insufficient_scope', 403)`).
 

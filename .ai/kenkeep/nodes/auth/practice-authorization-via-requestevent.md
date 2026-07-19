@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-authorization-via-requestevent
+type: practice
 title: Implement per-call authorization via the SDK's RequestEvent
-kind: practice
+description: >-
+  Core ships no auth-aware subscribers. Plug authorization in by subscribing to
+  Mcp\Event\RequestEvent and throwing McpAuthorizationDeniedException.
 tags:
   - auth
   - events
   - extension
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Core ships no auth-aware subscribers. Plug authorization in by subscribing to
-  Mcp\Event\RequestEvent and throwing McpAuthorizationDeniedException.
+kk_schema_version: 3
+kk_id: practice-authorization-via-requestevent
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core `mcp_server` intentionally ships no auth-aware subscribers — the runtime is permissive at the protocol layer beyond the endpoint-level permission.
 

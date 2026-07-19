@@ -1,16 +1,10 @@
----
-schema_version: 2
-nodes_hash: 'sha256:09cc3af08cb35041e63739e799f9e4a1ffa1c358dfe1d63b6c94a990c2f8fbfd'
-node_count: 4
-summary: >-
-  MCP authorization and auth-error wiring in core; read when working with
-  per-call authorization, RequestEvent, or HTTP error mapping
----
 # kenkeep Index: auth
 
 ↑ Parent: [kenkeep](../index.md)
 
 > kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
+
+> This index only orients you; leaves hold the durable guidance. Open at least one relevant leaf before acting.
 
 ## Subfolders
 _None._
@@ -34,6 +28,7 @@ _None._
 - Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](map-tool-authorization-extension-point.md) — Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny.
 ### #errors
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
+- Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #exceptions
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
 ### #extension
@@ -44,8 +39,8 @@ _None._
 - Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) — Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this.
 ### #http
 - Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](../http/practice-access-mcp-server-permission.md) — The /_mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access.
+- Open [**Omit SDK CORS and DNS-rebinding middleware from HTTP transport**](../http/practice-omit-sdk-cors-dns-middleware.md) — Drupal already owns CORS and Host validation; leaving the SDK middleware in produces duplicate CORS headers and 403s.
 - Open [**HTTP /_mcp and STDIO drush mcp:server entry points**](../http/map-http-and-stdio-entrypoints.md) — Two entry points run the same server: McpServerController serves /_mcp (cookie auth); drush mcp:server runs it over STDIN/STDOUT.
-- Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
 ### #jsonrpc
 - Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) — Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this.
 ### #oauth2

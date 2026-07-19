@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: practice-scoped-issue-labels
+type: practice
 title: Apply exactly one scoped label per scope on issues
-kind: practice
+description: >-
+  Drupal.org migrated metadata to GitLab scoped labels; transition issues with
+  glab issue edit --label/--unlabel.
 tags:
   - gitlab
   - workflow
   - labels
   - issues
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Drupal.org migrated metadata to GitLab scoped labels; transition issues with
-  glab issue edit --label/--unlabel.
+kk_schema_version: 3
+kk_id: practice-scoped-issue-labels
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Drupal.org migrated issue metadata from dedicated fields to GitLab scoped labels. Each issue should carry exactly one label per scope (`category::`, `priority::`, `state::`, version) when the scope applies. Use `glab issue edit <id> --label "<label>" --unlabel "<old-label>"` to transition state.
 

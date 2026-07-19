@@ -1,20 +1,37 @@
 ---
-schema_version: 2
-id: map-completion-provider-wiring
+type: map
 title: How completion providers reach the SDK at registration
-kind: map
+description: >-
+  McpServerFactory resolves completion_providers declarations and wires them
+  into Builder::add() and PromptConfigHandler for the same argument or URI
+  variable.
 tags:
   - prompts
+  - resources
   - completion
   - registration
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  McpPromptConfig stores completion_providers per argument; McpServerFactory
-  passes them keyed by arg name to Builder::add().
+kk_schema_version: 3
+kk_id: map-completion-provider-wiring
+kk_derived_from: []
+kk_relates_to:
+  - practice-completion-provider-plugin-contract
+  - map-prompt-config-handler
+  - map-resource-template-provider-plugin-surface
+kk_depends_on: []
+kk_confidence: high
 ---
-Each argument on an `McpPromptConfig` entity carries a `completion_providers` array whose entries are `{plugin_id, configuration}` pairs. During prompt registration, `McpServerFactory::registerPrompts()` resolves those entries and passes them — keyed by argument machine name — as the third argument to the SDK's `Builder::add()`, which wires them into the SDK's completion system.
+Prompt arguments on `McpPromptConfig` and URI variables on resource templates declare completion providers as `{plugin_id, configuration}` pairs.
 
-This is the only integration point between the project's plugin-based completion providers and the SDK's completion dispatch; the SDK itself does not know about the plugin manager.
+During registration, `McpServerFactory` resolves those declarations through `ArgumentCompletionProviderManager`, adapts each plugin to the SDK `ProviderInterface`, and chains multiples when configured. The resulting map is passed to `Builder::add()` for the SDK completion endpoint and into `PromptConfigHandler` so `prompts/get` validates against the same allowed values before composing templates.
+
+For resource templates, each `ResourceTemplateProviderInterface` plugin declares URI-variable providers via `getCompletionProviders(string $uri_template)`. During resource registration, `McpServerFactory::registerPluginResources()` resolves those declarations per template URI and passes the resulting map as the third `Builder::add()` argument.
+
+This is the integration point between Drupal completion provider plugins and the SDK; the SDK does not know about the plugin manager directly.
+
+<!-- kk:related:start -->
+# Related
+
+- Related: [practice-completion-provider-plugin-contract](/prompts/practice-completion-provider-plugin-contract.md)
+- Related: [map-prompt-config-handler](/prompts/map-prompt-config-handler.md)
+- Related: [map-resource-template-provider-plugin-surface](/resources/map-resource-template-provider-plugin-surface.md)
+<!-- kk:related:end -->

@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-prompt-admin-ui-lives-in-companion
+type: practice
 title: Core ships no admin UI for prompts; companion project owns CRUD
-kind: practice
+description: >-
+  Manage McpPromptConfig via config import in core; CRUD forms and the
+  administer permission live in the admin UI companion.
 tags:
   - prompts
   - admin-ui
   - companion-project
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Manage McpPromptConfig via config import in core; CRUD forms and the
-  administer permission live in the admin UI companion.
+kk_schema_version: 3
+kk_id: practice-prompt-admin-ui-lives-in-companion
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 The core `mcp_server` module deliberately ships no admin UI for `McpPromptConfig`. Prompts are managed as configuration — typically via `drush config:import` or hand-authored config YAML.
 

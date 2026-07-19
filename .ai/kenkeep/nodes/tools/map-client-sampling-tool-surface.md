@@ -1,22 +1,22 @@
 ---
-schema_version: 2
-id: map-client-sampling-tool-surface
+type: map
 title: >-
   Client sampling surface for tools: ClientGatewayAwareInterface +
   McpToolSamplingTrait
-kind: map
+description: >-
+  Tools that ask the AI client to generate text implement
+  ClientGatewayAwareInterface and use McpToolSamplingTrait.
 tags:
   - sdk
   - tools
   - sampling
   - client-gateway
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Tools that ask the AI client to generate text implement
-  ClientGatewayAwareInterface and use McpToolSamplingTrait.
+kk_schema_version: 3
+kk_id: map-client-sampling-tool-surface
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Sampling-aware tools in this module are identified by implementing `ClientGatewayAwareInterface` and using `McpToolSamplingTrait`, located at `src/Traits/McpToolSamplingTrait.php`.
 

@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-no-bc-layers-pre-release
+type: practice
 title: Do not add backwards compatibility layers or migrations
-kind: practice
+description: >-
+  Module is in active development and unreleased; solutions must not include BC
+  shims or upgrade migrations.
 tags:
   - policy
   - release
   - compatibility
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Module is in active development and unreleased; solutions must not include BC
-  shims or upgrade migrations.
+kk_schema_version: 3
+kk_id: practice-no-bc-layers-pre-release
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 **CRITICAL**: this module is still in active development and has not been released yet. Do not add any backwards compatibility layers, or migrations, in any of your solutions.
 

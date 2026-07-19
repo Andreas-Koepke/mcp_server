@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: map-references-doc-tree
+type: map
 title: references/ documentation branches by concern
-kind: map
+description: >-
+  Topical index of references/ subtrees: sdk, tools, prompts, resources, auth,
+  notifications.
 tags:
   - docs
   - navigation
   - references
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Topical index of references/ subtrees: sdk, tools, prompts, resources, auth,
-  notifications.
+kk_schema_version: 3
+kk_id: map-references-doc-tree
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 The `references/` tree is partitioned by concern. Load the branch that matches the task:
 

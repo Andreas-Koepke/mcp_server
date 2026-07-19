@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-tool-plugin-interface-and-base
+type: map
 title: ToolPluginInterface and ToolPluginBase contract
-kind: map
+description: >-
+  ToolPluginInterface extends RuntimeToolHandlerInterface; ToolPluginBase reads
+  metadata from the typed pluginDefinition — no parallel DTO.
 tags:
   - tools
   - interface
   - base-class
   - sdk
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  ToolPluginInterface extends RuntimeToolHandlerInterface; ToolPluginBase reads
-  metadata from the typed pluginDefinition — no parallel DTO.
+kk_schema_version: 3
+kk_id: map-tool-plugin-interface-and-base
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `ToolPluginInterface` (`src/Plugin/ToolPluginInterface.php`) extends `PluginInspectionInterface` and the SDK's `RuntimeToolHandlerInterface`. It declares `getTitle()`, `getDescription()`, `getDependencies()`, `checkAccess()`, `checkToolAccess()`, `getConfiguration()`, `setConfiguration()`, and `isEnabled()`.
 

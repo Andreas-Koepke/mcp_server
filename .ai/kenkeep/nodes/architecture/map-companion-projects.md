@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: map-companion-projects
+type: map
 title: mcp_server companion projects
-kind: map
+description: >-
+  Optional functionality ships as separate projects: Admin UI, Tool API bridge,
+  OAuth2, Examples.
 tags:
   - companions
   - architecture
   - scope
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Optional functionality ships as separate projects: Admin UI, Tool API bridge,
-  OAuth2, Examples.
+kk_schema_version: 3
+kk_id: map-companion-projects
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Optional functionality ships outside core as separate companion projects:
 

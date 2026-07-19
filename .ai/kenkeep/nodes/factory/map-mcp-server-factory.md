@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-mcp-server-factory
+type: map
 title: McpServerFactory builds per-request Server instances
-kind: map
+description: >-
+  McpServerFactory::create() uses the SDK builder to construct a fresh Server
+  per request; the factory itself is shared.
 tags:
   - sdk
   - server
   - factory
   - lifecycle
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  McpServerFactory::create() uses the SDK builder to construct a fresh Server
-  per request; the factory itself is shared.
+kk_schema_version: 3
+kk_id: map-mcp-server-factory
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpServerFactory::create()` lives in `src/McpServerFactory.php` and calls the SDK builder chain: `setServerInfo`, `setPaginationLimit`, `setLogger`, `setEventDispatcher`, `setSession`, then `build()`.
 

@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-access-mcp-server-permission
+type: practice
 title: Grant the `access mcp server` permission to MCP-consuming roles
-kind: practice
+description: >-
+  The /_mcp endpoint now requires `access mcp server` (previously `access
+  content`). Grant it to any role needing MCP access.
 tags:
   - permissions
   - http
   - breaking-change
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  The /_mcp endpoint now requires `access mcp server` (previously `access
-  content`). Grant it to any role needing MCP access.
+kk_schema_version: 3
+kk_id: practice-access-mcp-server-permission
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 The `/_mcp` HTTP endpoint requires the `access mcp server` permission. This replaced the previous `access content` requirement.
 

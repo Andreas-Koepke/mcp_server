@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: map-mcp-prompt-config-entity-shape
+type: map
 title: McpPromptConfig entity fields and structure
-kind: map
+description: >-
+  Config entity at src/Entity/McpPromptConfig.php holds id, label, optional
+  title/description, arguments, messages, status.
 tags:
   - prompts
   - config-entity
   - schema
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Config entity at src/Entity/McpPromptConfig.php holds id, label, optional
-  title/description, arguments, messages, status.
+kk_schema_version: 3
+kk_id: map-mcp-prompt-config-entity-shape
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpPromptConfig` (`src/Entity/McpPromptConfig.php`) is the config entity that defines an MCP prompt. Its fields are: `id` (machine name), `label` (human-readable), optional `title` and `description`, `arguments` (array of argument definitions), `messages` (array of message templates), and `status` (enabled flag).
 

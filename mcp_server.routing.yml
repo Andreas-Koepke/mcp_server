@@ -7,6 +7,7 @@ mcp_server.handle:
     _title: 'MCP Server'
   requirements:
     _permission: 'access mcp server'
+    _format: 'json'
   methods: [GET, POST, DELETE, OPTIONS]
   options:
     _auth: ['cookie']

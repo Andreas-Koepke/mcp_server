@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: map-tool-authoring-surface
+type: map
 title: Core MCP tool authoring surface
-kind: map
+description: >-
+  Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the
+  #[Tool] attribute; discovered automatically on cache rebuild.
 tags:
   - tools
   - plugins
   - authoring
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the
-  #[Tool] attribute; discovered automatically on cache rebuild.
+kk_schema_version: 3
+kk_id: map-tool-authoring-surface
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Core MCP tools are Drupal plugins. The authoring surface is:
 

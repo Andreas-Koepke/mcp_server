@@ -1,25 +1,34 @@
 ---
-schema_version: 2
-id: map-factory-plugin-manager-dependencies
+type: map
 title: McpServerFactory injects plugin managers directly
-kind: map
+description: >-
+  The factory depends on plugin managers without intermediate bridge services,
+  plus EntityTypeManager for prompt entities.
 tags:
   - factory
   - plugin-managers
   - di
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  The factory depends on plugin managers without intermediate bridge services,
-  plus EntityTypeManager for prompt entities.
+kk_schema_version: 3
+kk_id: map-factory-plugin-manager-dependencies
+kk_derived_from: []
+kk_relates_to:
+  - map-mcp-server-factory
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpServerFactory` is wired directly with plugin managers — there are no intermediate bridge services between them.
 
 Dependencies:
 - `ToolPluginManager` — tool registration and plugin instantiation
+- `ResourceProviderManager` — concrete resource provider discovery
 - `ResourceTemplateProviderManager` — resource template provider discovery
-- `PromptArgumentCompletionProviderManager` — prompt argument autocompletion
-- `NotificationProviderManager` — notification plugin iteration (phase 1: empty)
+- `ArgumentCompletionProviderManager` — shared prompt and resource URI-variable autocompletion
 - `EntityTypeManagerInterface` — loading `McpPromptConfig` entities
+
+Notification provider iteration is planned but not yet wired into the factory.
+
+<!-- kk:related:start -->
+# Related
+
+- Related: [map-mcp-server-factory](/factory/map-mcp-server-factory.md)
+<!-- kk:related:end -->

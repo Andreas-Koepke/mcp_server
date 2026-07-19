@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-tool-deriver-with-derivative
+type: practice
 title: Derivers clone the base ToolDefinition via withDerivative()
-kind: practice
+description: >-
+  Derivers call $base->withDerivative(...) to emit per-record clones that
+  preserve class/provider and only diverge on overridden fields.
 tags:
   - tools
   - derivers
   - tool-definition
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Derivers call $base->withDerivative(...) to emit per-record clones that
-  preserve class/provider and only diverge on overridden fields.
+kk_schema_version: 3
+kk_id: practice-tool-deriver-with-derivative
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 A `#[Tool]` plugin that declares a `deriver` lets that deriver emit one derivative per backing record by calling `$base->withDerivative(...)`. Typical call shape:
 

@@ -1,16 +1,16 @@
 ---
-schema_version: 2
-id: practice-use-glab-not-drupalorg-cli
+type: practice
 title: Use glab (not drupalorg-cli) for mcp_server issues
-kind: practice
+description: This module's issues live on GitLab; fetch and edit them with the glab CLI.
 tags:
   - tooling
   - gitlab
   - workflow
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: This module's issues live on GitLab; fetch and edit them with the glab CLI.
+kk_schema_version: 3
+kk_id: practice-use-glab-not-drupalorg-cli
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 This is a Drupal module that uses the new GitLab Issues and GitLab MRs. Do not use `drupalorg-cli` to get issue information for this module (mcp_server); instead use the `glab` CLI.

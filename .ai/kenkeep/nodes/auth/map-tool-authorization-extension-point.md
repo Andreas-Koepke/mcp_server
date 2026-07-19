@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-tool-authorization-extension-point
+type: map
 title: Tool-call authorization via Mcp\Event\RequestEvent
-kind: map
+description: >-
+  Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException
+  with an HTTP status hint to deny.
 tags:
   - auth
   - events
   - tools
   - extension-point
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException
-  with an HTTP status hint to deny.
+kk_schema_version: 3
+kk_id: map-tool-authorization-extension-point
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Authorization for tool calls runs before SDK dispatch through `Mcp\Event\RequestEvent`. Subscribers (custom modules, or the OAuth2 companion project) inspect the request, look up any backing configuration they define, and throw `McpAuthorizationDeniedException` with an HTTP status hint to deny.
 

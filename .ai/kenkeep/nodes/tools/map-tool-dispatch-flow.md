@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-tool-dispatch-flow
+type: map
 title: 'Tool dispatch flow: tools/call to plugin execute()'
-kind: map
+description: >-
+  tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler ->
+  plugin->execute(); no custom request handler.
 tags:
   - sdk
   - tools
   - dispatch
   - architecture
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler ->
-  plugin->execute(); no custom request handler.
+kk_schema_version: 3
+kk_id: map-tool-dispatch-flow
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 A `tools/call` JSON-RPC request flows: client -> SDK `Protocol::handleRequest()` -> dispatches `Mcp\Event\RequestEvent` (subscribers may throw `McpAuthorizationDeniedException` to deny) -> SDK `ReferenceHandler` matches the registered tool by name -> calls `$plugin->execute($arguments, $gateway)` -> result returned as JSON-RPC response.
 

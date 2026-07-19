@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-cacheable-resource-content-dto
+type: practice
 title: Declare resource cacheability via CacheableResourceContent
-kind: practice
+description: >-
+  Return CacheableResourceContent from getResourceContent(); attach
+  CacheableMetadata for variance or max-age 0 to opt out.
 tags:
   - resources
   - cache
   - dto
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Return CacheableResourceContent from getResourceContent(); attach
-  CacheableMetadata for variance or max-age 0 to opt out.
+kk_schema_version: 3
+kk_id: practice-cacheable-resource-content-dto
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Resource content is cached automatically by the MCP server layer. Plugins declare cacheability by returning a `CacheableResourceContent` DTO from `getResourceContent()`. Calling `CacheableResourceContent::fromArray($content)` without a `CacheableMetadata` argument stores content with `CACHE_PERMANENT` max-age and no contexts or tags — only appropriate for content that never changes.
 

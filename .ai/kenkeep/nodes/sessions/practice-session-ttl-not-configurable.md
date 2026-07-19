@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-session-ttl-not-configurable
+type: practice
 title: Session TTL inherits SharedTempStoreFactory default; decorate to change
-kind: practice
+description: >-
+  Session TTL is the SharedTempStoreFactory default (1 week on Drupal 11.x) and
+  is not module-configurable.
 tags:
   - sessions
   - ttl
   - configuration
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Session TTL is the SharedTempStoreFactory default (1 week on Drupal 11.x) and
-  is not module-configurable.
+kk_schema_version: 3
+kk_id: practice-session-ttl-not-configurable
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Session TTL is whatever `SharedTempStoreFactory` defaults to (1 week on Drupal 11.x). The module exposes no configuration to change this window.
 

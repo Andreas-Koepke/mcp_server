@@ -1,16 +1,10 @@
----
-schema_version: 2
-nodes_hash: 'sha256:ca2dc7f52a761b7b6e608e3a21f23126830c7ef10730ebeb4f97764c023c6a55'
-node_count: 2
-summary: >-
-  PHP code style, commits, and project conventions; read when formatting code or
-  writing commits
----
 # kenkeep Index: conventions
 
 ↑ Parent: [kenkeep](../index.md)
 
 > kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
+
+> This index only orients you; leaves hold the durable guidance. Open at least one relevant leaf before acting.
 
 ## Subfolders
 _None._

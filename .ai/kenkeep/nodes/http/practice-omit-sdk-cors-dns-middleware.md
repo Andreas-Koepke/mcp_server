@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: practice-omit-sdk-cors-dns-middleware
+type: practice
 title: Omit SDK CORS and DNS-rebinding middleware from HTTP transport
-kind: practice
+description: >-
+  Drupal already owns CORS and Host validation; leaving the SDK middleware in
+  produces duplicate CORS headers and 403s.
 tags:
   - http
   - cors
   - middleware
   - transport
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Drupal already owns CORS and Host validation; leaving the SDK middleware in
-  produces duplicate CORS headers and 403s.
+kk_schema_version: 3
+kk_id: practice-omit-sdk-cors-dns-middleware
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpServerController::handle()` configures `StreamableHttpTransport` with only the `ProtocolVersionMiddleware`. The SDK's default CORS and DNS-rebinding middleware are intentionally omitted.
 

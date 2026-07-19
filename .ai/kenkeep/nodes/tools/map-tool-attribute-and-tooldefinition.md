@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-tool-attribute-and-tooldefinition
+type: map
 title: '#[Tool] attribute and runtime ToolDefinition split'
-kind: map
+description: >-
+  #[Tool] is a pure authoring surface; its get() builds a final ToolDefinition
+  (DerivablePluginDefinitionInterface) the manager returns.
 tags:
   - tools
   - attribute
   - definition
   - derivatives
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  #[Tool] is a pure authoring surface; its get() builds a final ToolDefinition
-  (DerivablePluginDefinitionInterface) the manager returns.
+kk_schema_version: 3
+kk_id: map-tool-attribute-and-tooldefinition
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 The `#[Tool]` attribute extends `Drupal\Component\Plugin\Attribute\Plugin` and is a pure authoring surface. Its `get(): ToolDefinition` method constructs a runtime `Drupal\mcp_server\Definition\ToolDefinition` — `final`, extends `PluginDefinition`, implements `DerivablePluginDefinitionInterface`.
 

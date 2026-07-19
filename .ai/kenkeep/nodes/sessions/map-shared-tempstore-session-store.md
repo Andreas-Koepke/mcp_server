@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-shared-tempstore-session-store
+type: map
 title: SharedTempStoreSessionStore backs MCP session persistence
-kind: map
+description: >-
+  SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting
+  sessions to the mcp_sessions SharedTempStore collection.
 tags:
   - sessions
   - storage
   - tempstore
   - sdk
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting
-  sessions to the mcp_sessions SharedTempStore collection.
+kk_schema_version: 3
+kk_id: map-shared-tempstore-session-store
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `SharedTempStoreSessionStore` lives at `src/Session/SharedTempStoreSessionStore.php` and implements the SDK's `SessionStoreInterface`. It persists raw session data to the `mcp_sessions` SharedTempStore collection, which is backed by `key_value_expire`.
 

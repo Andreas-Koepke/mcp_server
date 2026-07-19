@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-functional-test-budget
+type: practice
 title: Cap Functional and FunctionalJavaScript tests aggressively
-kind: practice
+description: >-
+  One Functional and one FunctionalJavaScript test class per module, each with a
+  single test function and helper methods.
 tags:
   - testing
   - performance
   - functional
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  One Functional and one FunctionalJavaScript test class per module, each with a
-  single test function and helper methods.
+kk_schema_version: 3
+kk_id: practice-functional-test-budget
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Expensive test setup (database, HTTP stack, full bootstrap) must be minimized:
 

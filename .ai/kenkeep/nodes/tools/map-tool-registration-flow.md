@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-tool-registration-flow
+type: map
 title: 'Tool registration flow: McpServerFactory::registerTools()'
-kind: map
+description: >-
+  How the factory walks typed ToolDefinitions and registers each plugin as the
+  SDK's RuntimeToolHandlerInterface.
 tags:
   - tools
   - registration
   - mcp-server-factory
   - wiring
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  How the factory walks typed ToolDefinitions and registers each plugin as the
-  SDK's RuntimeToolHandlerInterface.
+kk_schema_version: 3
+kk_id: map-tool-registration-flow
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `McpServerFactory::registerTools()` is the only consumer that iterates the typed tool definitions and wires them into the SDK builder. The flow:
 

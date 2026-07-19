@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-code-style
+type: practice
 title: Follow the module's PHP code style conventions
-kind: practice
+description: >-
+  Strict types, final classes, readonly promotion, guard clauses, full type
+  hints, why-not-what comments.
 tags:
   - code-style
   - php
   - conventions
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Strict types, final classes, readonly promotion, guard clauses, full type
-  hints, why-not-what comments.
+kk_schema_version: 3
+kk_id: practice-code-style
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Project-wide PHP style rules:
 

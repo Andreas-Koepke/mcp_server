@@ -1,20 +1,20 @@
 ---
-schema_version: 2
-id: map-sdk-handler-interface-implementations
+type: map
 title: SDK handler interfaces and their module implementations
-kind: map
+description: >-
+  Each mcp/sdk handler interface has one bridge class in this module that adapts
+  Drupal plugins/config to SDK dispatch.
 tags:
   - sdk
   - handlers
   - architecture
   - bridge
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Each mcp/sdk handler interface has one bridge class in this module that adapts
-  Drupal plugins/config to SDK dispatch.
+kk_schema_version: 3
+kk_id: map-sdk-handler-interface-implementations
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 The module implements each of the SDK's handler contracts with a dedicated bridge class:
 

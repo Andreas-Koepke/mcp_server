@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-test-module-not-framework
+type: practice
 title: 'Test what the module does, not what the framework does'
-kind: practice
+description: >-
+  If a test would pass or fail regardless of this module's code, it belongs in
+  the framework's test suite, not here.
 tags:
   - testing
   - philosophy
   - scope
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  If a test would pass or fail regardless of this module's code, it belongs in
-  the framework's test suite, not here.
+kk_schema_version: 3
+kk_id: practice-test-module-not-framework
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 **Test module-specific logic**: custom validation/computation/transformation written here, integration between services where module-specific behavior occurs, business rules and workflows unique to this module.
 

@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: practice-commit-message-format
+type: practice
 title: 'Use the 50/72 conventional commit format with a By: byline'
-kind: practice
+description: >-
+  Subject like `feat: #1234 Short summary`, wrapped body, credit byline `By:
+  <handle>`.
 tags:
   - git
   - conventions
   - commits
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Subject like `feat: #1234 Short summary`, wrapped body, credit byline `By:
-  <handle>`.
+kk_schema_version: 3
+kk_id: practice-commit-message-format
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 Use the new commit message format: the typical 50/72 conventional commit message with a credit byline.
 

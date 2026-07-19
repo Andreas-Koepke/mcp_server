@@ -1,19 +1,19 @@
 ---
-schema_version: 2
-id: map-resource-provider-interface
+type: map
 title: 'ResourceProviderInterface: concrete-URI plugins'
-kind: map
+description: >-
+  Plugins discovered via #[ResourceProvider]; enumerate concrete URIs via
+  getResources() and serve content via getResourceContent().
 tags:
   - resources
   - plugins
   - interface
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Plugins discovered via #[ResourceProvider]; enumerate concrete URIs via
-  getResources() and serve content via getResourceContent().
+kk_schema_version: 3
+kk_id: map-resource-provider-interface
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 `ResourceProviderInterface` (`src/Plugin/ResourceProviderInterface.php`) is the contract for concrete-URI resource plugins, discovered via the `#[ResourceProvider]` attribute and instantiated by `ResourceProviderManager` (`src/Plugin/ResourceProviderManager.php`). Unlike resource templates (registered with `Builder::addResourceTemplate()` and surfaced via `resources/templates/list`), providers register fully-qualified URIs via `Builder::addResource()` and appear in `resources/list`.
 

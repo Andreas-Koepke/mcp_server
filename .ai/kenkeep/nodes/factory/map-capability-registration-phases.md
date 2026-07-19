@@ -1,21 +1,21 @@
 ---
-schema_version: 2
-id: map-capability-registration-phases
+type: map
 title: Four capability types registered during server build
-kind: map
+description: >-
+  Build phase registers tools, prompts, resources, and notifications; each uses
+  a distinct registration path.
 tags:
   - capabilities
   - build
   - tools
   - prompts
   - resources
-derived_from: []
-relates_to: []
-depends_on: []
-confidence: high
-summary: >-
-  Build phase registers tools, prompts, resources, and notifications; each uses
-  a distinct registration path.
+kk_schema_version: 3
+kk_id: map-capability-registration-phases
+kk_derived_from: []
+kk_relates_to: []
+kk_depends_on: []
+kk_confidence: high
 ---
 During `McpServerFactory` build, four capability types are registered:
 

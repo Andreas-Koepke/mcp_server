@@ -1,62 +1,84 @@
----
-schema_version: 2
-nodes_hash: 'sha256:72410079847f8309bfd2ef4ae1a77664894c9b1771f5d8254daaaff95d902682'
-node_count: 6
-summary: >-
-  MCP prompt config entities, registration, and argument completion; read when
-  working with prompts or prompt arguments
----
 # kenkeep Index: prompts
 
 ↑ Parent: [kenkeep](../index.md)
 
 > kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
 
+> This index only orients you; leaves hold the durable guidance. Open at least one relevant leaf before acting.
+
 ## Subfolders
 _None._
 
 ## Conventions (how we build)
-- Open [**Completion provider plugins for prompt arguments**](practice-completion-provider-plugin-contract.md) to learn about: PromptArgumentCompletionProvider plugins implement getCompletions() and are configurable; core ships none. #prompts #completion #plugins
+- Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](practice-completion-provider-plugin-contract.md) to learn about: ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources. #prompts #resources #completion #plugins
 - Open [**Core ships no admin UI for prompts; companion project owns CRUD**](practice-prompt-admin-ui-lives-in-companion.md) to learn about: Manage McpPromptConfig via config import in core; CRUD forms and the administer permission live in the admin UI companion. #prompts #admin-ui #companion-project
+- Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) to learn about: PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603. #prompts #validation #sdk #errors
+- Open [**Validate completion values for correctness, not prompt-injection defense**](practice-validate-completion-values-for-correctness-not-prompt-injection-defense.md) to learn about: Completion-provider validation enforces allowed argument values for data integrity; it is not a prompt-injection security control. #prompts #security #validation #completion
 
 ## Components (what exists)
-- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) to learn about: McpPromptConfig stores completion_providers per argument; McpServerFactory passes them keyed by arg name to Builder::add(). #prompts #completion #registration
-- Open [**McpPromptConfig entity fields and structure**](map-mcp-prompt-config-entity-shape.md) to learn about: Config entity at src/Entity/McpPromptConfig.php holds id, label, optional title/description, arguments, messages, status. #prompts #config-entity #schema
+- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) to learn about: PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates. #prompts #handler #sdk #substitution #validation
+- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) to learn about: McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable. #prompts #resources #completion #registration
 - Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) to learn about: McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API. #prompts #sdk #registration #factory
-- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) to learn about: PromptConfigHandler implements PromptHandlerInterface and returns configured message templates for each registered prompt. #prompts #handler #sdk
+- Open [**{{ name }} placeholders are a module convention, not MCP spec**](map-name-placeholders-are-a-module-convention-not-mcp-spec.md) to learn about: MCP defines prompt arguments and composed messages but no placeholder syntax; {{ name }} is this module's template format. #prompts #mcp #spec #templates
+- Open [**McpPromptConfig entity fields and structure**](map-mcp-prompt-config-entity-shape.md) to learn about: Config entity at src/Entity/McpPromptConfig.php holds id, label, optional title/description, arguments, messages, status. #prompts #config-entity #schema
 
 ## By topic
 
 ### #prompts
-- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpPromptConfig stores completion_providers per argument; McpServerFactory passes them keyed by arg name to Builder::add().
-- Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**Completion provider plugins for prompt arguments**](practice-completion-provider-plugin-contract.md) — PromptArgumentCompletionProvider plugins implement getCompletions() and are configurable; core ships none.
+- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
+- Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
+- Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #completion
-- Open [**Completion provider plugins for prompt arguments**](practice-completion-provider-plugin-contract.md) — PromptArgumentCompletionProvider plugins implement getCompletions() and are configurable; core ships none.
-- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpPromptConfig stores completion_providers per argument; McpServerFactory passes them keyed by arg name to Builder::add().
-### #registration
-- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
-- Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpPromptConfig stores completion_providers per argument; McpServerFactory passes them keyed by arg name to Builder::add().
+- Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
+- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
+- Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #sdk
+- Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**Tool dispatch flow: tools/call to plugin execute()**](../tools/map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.
-- Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler implements PromptHandlerInterface and returns configured message templates for each registered prompt.
+- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
+### #validation
+- Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
+- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](../mcp/map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+### #registration
+- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
+- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
+- Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
+### #resources
+- Open [**How completion providers reach the SDK at registration**](map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
+- Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
+- Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #admin-ui
 - Open [**Core ships no admin UI for prompts; companion project owns CRUD**](practice-prompt-admin-ui-lives-in-companion.md) — Manage McpPromptConfig via config import in core; CRUD forms and the administer permission live in the admin UI companion.
 ### #companion-project
 - Open [**Core ships no admin UI for prompts; companion project owns CRUD**](practice-prompt-admin-ui-lives-in-companion.md) — Manage McpPromptConfig via config import in core; CRUD forms and the administer permission live in the admin UI companion.
 ### #config-entity
 - Open [**McpPromptConfig entity fields and structure**](map-mcp-prompt-config-entity-shape.md) — Config entity at src/Entity/McpPromptConfig.php holds id, label, optional title/description, arguments, messages, status.
+### #errors
+- Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](../auth/practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
+- Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
 - Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**McpServerFactory builds per-request Server instances**](../factory/map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
 ### #handler
-- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler implements PromptHandlerInterface and returns configured message templates for each registered prompt.
+- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
+### #mcp
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](../mcp/map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+- Open [**Use '.' as derivative ID separator for wire-exposed plugin managers**](../mcp/practice-derivative-id-dot-separator.md) — mcp_server swaps Drupal core's ':' derivative separator to '.' at discovery for plugin managers whose IDs become MCP wire names.
+- Open [**{{ name }} placeholders are a module convention, not MCP spec**](map-name-placeholders-are-a-module-convention-not-mcp-spec.md) — MCP defines prompt arguments and composed messages but no placeholder syntax; {{ name }} is this module's template format.
 ### #plugins
+- Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**ResourceProviderInterface: concrete-URI plugins**](../resources/map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
-- Open [**Core MCP tool authoring surface**](../tools/map-tool-authoring-surface.md) — Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the #\[Tool\] attribute; discovered automatically on cache rebuild.
-- Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + #\[ResourceTemplateProvider\] attribute, config-driven enablement, registered via McpServerFactory.
+- Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #schema
 - Open [**McpPromptConfig entity fields and structure**](map-mcp-prompt-config-entity-shape.md) — Config entity at src/Entity/McpPromptConfig.php holds id, label, optional title/description, arguments, messages, status.
+### #security
+- Open [**Never use eval() or generate code strings at runtime**](../policy/practice-no-eval-or-runtime-code-strings.md) — Integration with mcp/sdk (or anything else) must not rely on eval() or runtime string-to-code generation.
+- Open [**Validate completion values for correctness, not prompt-injection defense**](practice-validate-completion-values-for-correctness-not-prompt-injection-defense.md) — Completion-provider validation enforces allowed argument values for data integrity; it is not a prompt-injection security control.
+### #spec
+- Open [**{{ name }} placeholders are a module convention, not MCP spec**](map-name-placeholders-are-a-module-convention-not-mcp-spec.md) — MCP defines prompt arguments and composed messages but no placeholder syntax; {{ name }} is this module's template format.
+### #substitution
+- Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
+### #templates
+- Open [**{{ name }} placeholders are a module convention, not MCP spec**](map-name-placeholders-are-a-module-convention-not-mcp-spec.md) — MCP defines prompt arguments and composed messages but no placeholder syntax; {{ name }} is this module's template format.
