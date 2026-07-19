@@ -37,7 +37,7 @@ variables:
 
 composer (next major):
   variables:
-    # drupal/tool backs the mcp_server_test fixture module. Other
+    # mcp_server_tool_test backs the mcp_server_tool_bridge fixture tools. Other
     # next-major incompatibilities must fail the build loudly rather than
     # be silently tolerated, so keep this list as narrow as possible.
     _LENIENT_ALLOW_LIST: tool

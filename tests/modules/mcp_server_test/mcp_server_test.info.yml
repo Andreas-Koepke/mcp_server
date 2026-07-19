@@ -1,9 +1,8 @@
-name: 'MCP Server Test Tool'
+name: 'MCP Server Test Fixtures'
 type: module
-description: 'Provides test Tool API tool for mcp_server testing'
+description: 'Provides core MCP fixtures for mcp_server testing'
 package: Testing
 core_version_requirement: ^10 || ^11
 dependencies:
   - mcp_server:mcp_server
-  - tool:tool
 hidden: true
