@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_test\Plugin\PromptArgumentCompletionProvider;
+namespace Drupal\mcp_server_test\Plugin\ArgumentCompletionProvider;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider;
-use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderBase;
+use Drupal\mcp_server\Attribute\ArgumentCompletionProvider;
+use Drupal\mcp_server\Plugin\ArgumentCompletionProviderBase;
 
 /**
  * A test-only completion provider that returns a static list of values.
  */
-#[PromptArgumentCompletionProvider(
+#[ArgumentCompletionProvider(
   id: 'test_static',
   label: new TranslatableMarkup('Test Static Provider'),
   description: new TranslatableMarkup('Returns a static list of values for testing.'),
 )]
-final class TestStaticCompletionProvider extends PromptArgumentCompletionProviderBase {
+final class TestStaticCompletionProvider extends ArgumentCompletionProviderBase {
 
   /**
    * {@inheritdoc}

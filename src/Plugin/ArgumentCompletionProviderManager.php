@@ -10,12 +10,12 @@ use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\Core\Plugin\Discovery\AttributeClassDiscovery;
 
 /**
- * Manages Prompt Argument Completion Provider plugins.
+ * Manages prompt and resource argument completion provider plugins.
  */
-final class PromptArgumentCompletionProviderManager extends DefaultPluginManager {
+final class ArgumentCompletionProviderManager extends DefaultPluginManager {
 
   /**
-   * Constructs a PromptArgumentCompletionProviderManager object.
+   * Constructs an ArgumentCompletionProviderManager object.
    */
   public function __construct(
     \Traversable $namespaces,
@@ -23,22 +23,25 @@ final class PromptArgumentCompletionProviderManager extends DefaultPluginManager
     ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct(
-      'Plugin/PromptArgumentCompletionProvider',
+      'Plugin/ArgumentCompletionProvider',
       $namespaces,
       $module_handler,
-      'Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderInterface',
-      'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
+      'Drupal\mcp_server\Plugin\ArgumentCompletionProviderInterface',
+      'Drupal\mcp_server\Attribute\ArgumentCompletionProvider'
     );
 
     // Use attribute-based discovery for PHP 8 attributes.
     $this->discovery = new AttributeClassDiscovery(
       $this->subdir,
       $namespaces,
-      'Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider'
+      'Drupal\mcp_server\Attribute\ArgumentCompletionProvider'
     );
 
-    $this->alterInfo('mcp_server_prompt_argument_completion_provider');
-    $this->setCacheBackend($cache_backend, 'mcp_server_prompt_argument_completion_provider_plugins');
+    $this->alterInfo('mcp_server_argument_completion_provider');
+    $this->setCacheBackend(
+      $cache_backend,
+      'mcp_server_argument_completion_provider_plugins',
+    );
   }
 
 }

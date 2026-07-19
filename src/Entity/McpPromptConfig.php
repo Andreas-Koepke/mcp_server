@@ -11,7 +11,7 @@ use Drupal\Core\Entity\Attribute\ConfigEntityType;
 use Drupal\Core\Entity\EntityDeleteForm;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager;
+use Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager;
 
 /**
  * Defines the MCP Prompt Configuration entity.
@@ -121,7 +121,16 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Gets the argument definitions.
    *
-   * @return array<int, array{label: string, machine_name: string, description: string, required: bool}>
+   * @return array<int, array{
+   *   label: string,
+   *   machine_name: string,
+   *   description: string,
+   *   required: bool,
+   *   completion_providers?: array<int, array{
+   *     plugin_id: string,
+   *     configuration?: array<string, mixed>
+   *   }>
+   *   }>
    *   Array of argument definitions.
    */
   public function getArguments(): array {
@@ -248,11 +257,11 @@ final class McpPromptConfig extends ConfigEntityBase {
   /**
    * Gets the completion provider plugin manager.
    *
-   * @return \Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
+   * @return \Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager
    *   The plugin manager.
    */
-  private function getCompletionProviderManager(): PromptArgumentCompletionProviderManager {
-    return \Drupal::service('plugin.manager.mcp_server.prompt_argument_completion_provider');
+  private function getCompletionProviderManager(): ArgumentCompletionProviderManager {
+    return \Drupal::service('plugin.manager.mcp_server.argument_completion_provider');
   }
 
   /**

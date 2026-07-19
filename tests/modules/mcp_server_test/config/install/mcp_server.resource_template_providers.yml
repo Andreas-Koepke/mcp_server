@@ -1,0 +1,6 @@
+plugins:
+  -
+    id: test_completion_template
+    enabled: true
+    configuration:
+      enabled: true

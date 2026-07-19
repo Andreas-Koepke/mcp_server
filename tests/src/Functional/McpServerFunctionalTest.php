@@ -57,7 +57,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->container->get('plugin.manager.mcp_server.tool')
       ->clearCachedDefinitions();
     $this->container
-      ->get('plugin.manager.mcp_server.prompt_argument_completion_provider')
+      ->get('plugin.manager.mcp_server.argument_completion_provider')
+      ->clearCachedDefinitions();
+    $this->container
+      ->get('plugin.manager.mcp_server.resource_template_provider')
       ->clearCachedDefinitions();
 
     user_role_grant_permissions('anonymous', [
@@ -78,6 +81,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertCoreToolIsDiscoverable();
     $this->assertNoInputToolYieldsObjectProperties();
     $this->assertPromptArgumentCompletion();
+    $this->assertResourceArgumentCompletion();
   }
 
   /**
@@ -220,6 +224,55 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $this->assertSame(['beginner'], $body['result']['completion']['values']);
     $this->assertSame(1, $body['result']['completion']['total']);
+    $this->assertFalse($body['result']['completion']['hasMore']);
+  }
+
+  /**
+   * Exercises resource template URI-variable completion through JSON-RPC.
+   *
+   * The resource and prompt fixtures use the same completion plugin ID with
+   * different configuration, proving discovery is shared by both reference
+   * types.
+   *
+   * Lists the registered resource templates, selects the fixture template's URI
+   * from the wire response, then issues a `ref/resource` completion request for
+   * that exact URI and its named variable. Proves Drupal discovery, factory
+   * registration, and SDK protocol dispatch line up for resource completion.
+   */
+  private function assertResourceArgumentCompletion(): void {
+    $session_id = $this->initializeMcpSession();
+
+    $templates = $this->callMcp(
+      'resources/templates/list',
+      [],
+      400,
+      $session_id,
+    );
+    $uri_template = NULL;
+    foreach ($templates['result']['resourceTemplates'] as $template) {
+      if ($template['name'] === 'Fruit') {
+        $uri_template = $template['uriTemplate'];
+        break;
+      }
+    }
+    $this->assertSame('test://fruit/{fruit}', $uri_template);
+
+    $body = $this->callMcp('completion/complete', [
+      'ref' => [
+        'type' => 'ref/resource',
+        'uri' => $uri_template,
+      ],
+      'argument' => [
+        'name' => 'fruit',
+        'value' => 'bl',
+      ],
+    ], 401, $session_id);
+
+    $this->assertSame(
+      ['blackberry', 'blueberry'],
+      $body['result']['completion']['values'],
+    );
+    $this->assertSame(2, $body['result']['completion']['total']);
     $this->assertFalse($body['result']['completion']['hasMore']);
   }
 

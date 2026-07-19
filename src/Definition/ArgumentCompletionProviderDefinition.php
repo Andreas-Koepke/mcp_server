@@ -8,16 +8,15 @@ use Drupal\Component\Plugin\Definition\PluginDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 
 /**
- * Runtime plugin definition for PromptArgumentCompletionProvider plugins.
+ * Runtime plugin definition for ArgumentCompletionProvider plugins.
  *
- * Constructed by the #[PromptArgumentCompletionProvider] attribute via
- * get(); flows through the matching plugin manager's getDefinitions() into
- * the runtime.
+ * Constructed by the #[ArgumentCompletionProvider] attribute via get(); flows
+ * through the matching plugin manager's getDefinitions() into the runtime.
  */
-final class PromptArgumentCompletionProviderDefinition extends PluginDefinition {
+final class ArgumentCompletionProviderDefinition extends PluginDefinition {
 
   /**
-   * Constructs a PromptArgumentCompletionProviderDefinition.
+   * Constructs an ArgumentCompletionProviderDefinition.
    */
   public function __construct(
     string $id,

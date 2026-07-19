@@ -75,6 +75,26 @@ interface ResourceTemplateProviderInterface extends PluginInspectionInterface {
   public function getResources(): array;
 
   /**
+   * Declares completion providers for the template's URI variables.
+   *
+   * Each declaration mirrors the prompt-argument completion shape: a plugin ID
+   * with optional plugin configuration. Multiple providers may be declared for
+   * a single variable, in which case their completions are combined. Array
+   * keys MUST match placeholder names in the supplied URI template so the MCP
+   * SDK can route completion requests to the right provider.
+   *
+   * @param string $uri_template
+   *   The concrete URI template being registered. Providers that expose more
+   *   than one template can use it to configure completions per template.
+   *
+   * @return array<string, array<int, array{plugin_id: string, configuration?: array<string, mixed>}>>
+   *   Provider declarations keyed by URI-template variable name. Each value is
+   *   an ordered list of declarations, where every declaration has a
+   *   'plugin_id' and an optional 'configuration' array passed to the plugin.
+   */
+  public function getCompletionProviders(string $uri_template): array;
+
+  /**
    * Gets the content for a specific resource URI.
    *
    * @param string $uri
