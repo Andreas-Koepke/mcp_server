@@ -57,13 +57,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->container->get('plugin.manager.mcp_server.tool')
       ->clearCachedDefinitions();
     $this->container
-      ->get('plugin.manager.mcp_server.prompt_argument_completion_provider')
+      ->get('plugin.manager.mcp_server.argument_completion_provider')
       ->clearCachedDefinitions();
     $this->container
       ->get('plugin.manager.mcp_server.resource_template_provider')
-      ->clearCachedDefinitions();
-    $this->container
-      ->get('plugin.manager.mcp_server.resource_argument_completion_provider')
       ->clearCachedDefinitions();
 
     user_role_grant_permissions('anonymous', [
@@ -232,6 +229,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   /**
    * Exercises resource template URI-variable completion through JSON-RPC.
+   *
+   * The resource and prompt fixtures use the same completion plugin ID with
+   * different configuration, proving discovery is shared by both reference
+   * types.
    *
    * Lists the registered resource templates, selects the fixture template's URI
    * from the wire response, then issues a `ref/resource` completion request for

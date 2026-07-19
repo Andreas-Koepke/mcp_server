@@ -2,22 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_test\Plugin\PromptArgumentCompletionProvider;
+namespace Drupal\mcp_server_test\Plugin\ArgumentCompletionProvider;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Attribute\PromptArgumentCompletionProvider;
-use Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderBase;
+use Drupal\mcp_server\Attribute\ArgumentCompletionProvider;
+use Drupal\mcp_server\Plugin\ArgumentCompletionProviderBase;
 
 /**
  * A test-only completion provider that simulates an entity query.
  */
-#[PromptArgumentCompletionProvider(
+#[ArgumentCompletionProvider(
   id: 'test_query',
   label: new TranslatableMarkup('Test Query Provider'),
   description: new TranslatableMarkup('Simulates an entity query provider for testing.'),
 )]
-final class TestQueryCompletionProvider extends PromptArgumentCompletionProviderBase {
+final class TestQueryCompletionProvider extends ArgumentCompletionProviderBase {
 
   /**
    * {@inheritdoc}

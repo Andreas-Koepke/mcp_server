@@ -11,9 +11,9 @@ use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Base class for Resource Argument Completion Provider plugins.
+ * Base class for prompt and resource argument completion provider plugins.
  */
-abstract class ResourceArgumentCompletionProviderBase extends PluginBase implements ResourceArgumentCompletionProviderInterface, ContainerFactoryPluginInterface {
+abstract class ArgumentCompletionProviderBase extends PluginBase implements ArgumentCompletionProviderInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;
 

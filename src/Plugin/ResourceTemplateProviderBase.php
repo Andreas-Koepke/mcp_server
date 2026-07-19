@@ -114,7 +114,7 @@ abstract class ResourceTemplateProviderBase extends PluginBase implements Resour
   /**
    * {@inheritdoc}
    */
-  public function getCompletionProviders(): array {
+  public function getCompletionProviders(string $uri_template): array {
     return [];
   }
 

@@ -15,9 +15,8 @@ use Drupal\mcp_server\Resource\CacheableResourceContent;
 /**
  * Test resource template with a named URI variable and a completion provider.
  *
- * Declares the deterministic `test_resource_completion` provider for its single
- * `{fruit}` URI variable so the functional workflow can exercise `ref/resource`
- * argument completion end to end.
+ * Reuses the same `test_static` argument provider as the prompt fixture so the
+ * functional workflow covers shared completion discovery end to end.
  */
 #[ResourceTemplateProvider(
   id: 'test_completion_template',
@@ -55,10 +54,20 @@ final class TestCompletionResourceTemplate extends ResourceTemplateProviderBase 
   /**
    * {@inheritdoc}
    */
-  public function getCompletionProviders(): array {
+  public function getCompletionProviders(string $uri_template): array {
     return [
       'fruit' => [
-        ['plugin_id' => 'test_resource_completion'],
+        [
+          'plugin_id' => 'test_static',
+          'configuration' => [
+            'values' => [
+              'blackberry',
+              'blueberry',
+              'raspberry',
+              'strawberry',
+            ],
+          ],
+        ],
       ],
     ];
   }

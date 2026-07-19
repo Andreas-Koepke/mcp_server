@@ -52,8 +52,7 @@ services:
       - '@plugin.manager.mcp_server.tool'
       - '@plugin.manager.mcp_server.resource_provider'
       - '@plugin.manager.mcp_server.resource_template_provider'
-      - '@plugin.manager.mcp_server.prompt_argument_completion_provider'
-      - '@plugin.manager.mcp_server.resource_argument_completion_provider'
+      - '@plugin.manager.mcp_server.argument_completion_provider'
       - '@entity_type.manager'
       - '@current_user'
       - '@service_container'
@@ -87,16 +86,10 @@ services:
   mcp_server.psr17_factory:
     class: Http\Discovery\Psr17Factory
 
-  # Prompt Argument Completion Provider plugin manager.
-  # Manages completion provider plugins for prompt arguments.
-  plugin.manager.mcp_server.prompt_argument_completion_provider:
-    class: Drupal\mcp_server\Plugin\PromptArgumentCompletionProviderManager
-    parent: default_plugin_manager
-
-  # Resource Argument Completion Provider plugin manager.
-  # Manages completion provider plugins for resource template URI variables.
-  plugin.manager.mcp_server.resource_argument_completion_provider:
-    class: Drupal\mcp_server\Plugin\ResourceArgumentCompletionProviderManager
+  # Argument Completion Provider plugin manager.
+  # Manages completion providers shared by prompts and resource templates.
+  plugin.manager.mcp_server.argument_completion_provider:
+    class: Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager
     parent: default_plugin_manager
 
   # Resource Template Provider plugin manager.

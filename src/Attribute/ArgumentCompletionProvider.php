@@ -6,16 +6,16 @@ namespace Drupal\mcp_server\Attribute;
 
 use Drupal\Component\Plugin\Attribute\Plugin;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\mcp_server\Definition\PromptArgumentCompletionProviderDefinition;
+use Drupal\mcp_server\Definition\ArgumentCompletionProviderDefinition;
 
 /**
- * Defines a Prompt Argument Completion Provider attribute.
+ * Defines an Argument Completion Provider attribute.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
-final class PromptArgumentCompletionProvider extends Plugin {
+final class ArgumentCompletionProvider extends Plugin {
 
   /**
-   * Constructs a PromptArgumentCompletionProvider attribute.
+   * Constructs an ArgumentCompletionProvider attribute.
    *
    * @param string $id
    *   The plugin ID.
@@ -31,10 +31,10 @@ final class PromptArgumentCompletionProvider extends Plugin {
   ) {}
 
   /**
-   * Builds the runtime PromptArgumentCompletionProviderDefinition.
+   * Builds the runtime ArgumentCompletionProviderDefinition.
    */
-  public function get(): PromptArgumentCompletionProviderDefinition {
-    $definition = new PromptArgumentCompletionProviderDefinition(
+  public function get(): ArgumentCompletionProviderDefinition {
+    $definition = new ArgumentCompletionProviderDefinition(
       id: $this->id,
       label: $this->label,
       description: $this->description,
