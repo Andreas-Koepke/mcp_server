@@ -7,8 +7,8 @@ namespace Drupal\mcp_server\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server;
-use Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -41,6 +41,7 @@ final class McpServerController extends ControllerBase {
     private readonly StreamFactoryInterface $streamFactory,
     private readonly LoggerInterface $logger,
     private readonly LockBackendInterface $lock,
+    private readonly TransportMiddlewareCollector $middlewareCollector,
   ) {}
 
   /**
@@ -54,6 +55,7 @@ final class McpServerController extends ControllerBase {
       $container->get('mcp_server.psr17_factory'),
       $container->get('logger.channel.mcp_server'),
       $container->get('lock'),
+      $container->get('mcp_server.transport_middleware_collector'),
     );
   }
 
@@ -93,19 +95,18 @@ final class McpServerController extends ControllerBase {
     }
 
     try {
-      // The SDK's default middleware stack adds CORS and DNS-rebinding
-      // protection, but Drupal already owns both: CORS via the container's
-      // cors.config (see McpCorsConfigPass) and Host validation via
-      // trusted_host_patterns. Installing the SDK versions would emit
-      // duplicate CORS headers and reject every non-localhost Host with a
-      // 403. Keep only the MCP protocol-version validation, which has no
-      // Drupal equivalent.
+      // Middleware come from services tagged mcp_server.transport_middleware,
+      // letting modules extend the stack. The SDK's default CORS and
+      // DNS-rebinding middleware are deliberately not registered: Drupal
+      // already owns CORS via cors.config (see McpCorsConfigPass) and Host
+      // validation via trusted_host_patterns, so the SDK versions would emit
+      // duplicate CORS headers and 403 every non-localhost Host.
       $transport = new StreamableHttpTransport(
         $psrRequest,
         $this->responseFactory,
         $this->streamFactory,
         logger: $this->logger,
-        middleware: [new ProtocolVersionMiddleware()],
+        middleware: $this->middlewareCollector->getMiddleware(),
       );
 
       $psr_response = $this->mcpServer->run($transport);

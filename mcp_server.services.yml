@@ -86,6 +86,22 @@ services:
   mcp_server.psr17_factory:
     class: Http\Discovery\Psr17Factory
 
+  # Collects PSR-15 middleware for the StreamableHttpTransport.
+  # Modules add middleware by tagging a service with
+  # mcp_server.transport_middleware; the priority attribute orders the stack.
+  mcp_server.transport_middleware_collector:
+    class: Drupal\mcp_server\Transport\TransportMiddlewareCollector
+    tags:
+      - { name: service_collector, call: addMiddleware, tag: mcp_server.transport_middleware }
+
+  # Validates the MCP-Protocol-Version header. The SDK's CORS and
+  # DNS-rebinding middleware are intentionally omitted; Drupal already owns
+  # both (see McpCorsConfigPass and trusted_host_patterns).
+  mcp_server.middleware.protocol_version:
+    class: Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware
+    tags:
+      - { name: mcp_server.transport_middleware, priority: 100 }
+
   # Argument Completion Provider plugin manager.
   # Manages completion providers shared by prompts and resource templates.
   plugin.manager.mcp_server.argument_completion_provider:
