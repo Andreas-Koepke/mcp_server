@@ -1,0 +1,9 @@
+name: 'MCP Server Tool API Test Fixtures'
+type: module
+description: 'Provides drupal/tool fixtures for mcp_server_tool_bridge testing'
+package: Testing
+core_version_requirement: ^10 || ^11
+dependencies:
+  - mcp_server:mcp_server
+  - tool:tool
+hidden: true
