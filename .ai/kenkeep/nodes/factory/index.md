@@ -10,11 +10,12 @@
 _None._
 
 ## Conventions (how we build)
-_None yet._
+- Open [**Register SDK-attribute tool directories via addDiscovery method calls**](practice-add-discovery-for-sdk-attribute-tools.md) to learn about: Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities. #factory #discovery #extension-point #container #sdk
 
 ## Components (what exists)
-- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) to learn about: McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared. #sdk #server #factory #lifecycle
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) to learn about: Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path. #capabilities #build #tools #prompts #resources
+- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) to learn about: McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared. #sdk #server #factory #lifecycle
+- Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) to learn about: A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException. #cache #discovery #psr-16 #sdk
 - Open [**McpServerFactory injects plugin managers directly**](map-factory-plugin-manager-dependencies.md) to learn about: The factory depends on plugin managers without intermediate bridge services, plus EntityTypeManager for prompt entities. #factory #plugin-managers #di
 - Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) to learn about: Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess(). #resources #factory #registration
 
@@ -22,18 +23,37 @@ _None yet._
 
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
+- Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
+### #sdk
+- Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
+- Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
+- Open [**Tool dispatch flow: tools/call to plugin execute()**](../tools/map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.
+### #discovery
+- Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
+- Open [**Register SDK-attribute tool directories via addDiscovery method calls**](practice-add-discovery-for-sdk-attribute-tools.md) — Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities.
+- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](../tools/map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
 ### #resources
-- Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
+- Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
 - Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #build
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) — Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path.
+### #cache
+- Open [**Declare resource cacheability via CacheableResourceContent**](../resources/practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
+- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](../resources/map-resource-content-cache-strategy.md) — A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached.
+- Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 ### #capabilities
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) — Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path.
+### #container
+- Open [**McpCorsConfigPass widens Drupal's cors.config for MCP clients**](../http/map-cors-compiler-pass.md) — A compiler pass registered by McpServerServiceProvider adds MCP methods and headers to the cors.config container parameter.
+- Open [**Register SDK-attribute tool directories via addDiscovery method calls**](practice-add-discovery-for-sdk-attribute-tools.md) — Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities.
 ### #di
 - Open [**McpServerFactory injects plugin managers directly**](map-factory-plugin-manager-dependencies.md) — The factory depends on plugin managers without intermediate bridge services, plus EntityTypeManager for prompt entities.
+### #extension-point
+- Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**Notification provider plugin type ships as contract only**](../notifications/map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
+- Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](../auth/map-tool-authorization-extension-point.md) — Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny.
 ### #lifecycle
 - Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
 ### #plugin-managers
@@ -42,14 +62,12 @@ _None yet._
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
+### #psr-16
+- Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 ### #registration
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
 - Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
-### #sdk
-- Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
-- Open [**Tool dispatch flow: tools/call to plugin execute()**](../tools/map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.
-- Open [**PromptConfigHandler bridges config entities to SDK prompts**](../prompts/map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
 ### #server
 - Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
 ### #tools

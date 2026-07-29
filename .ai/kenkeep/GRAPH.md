@@ -1,18 +1,19 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:af21e35479cd3402f61a17de065e180242385e7fb5aa51d35d4442132d23d638'
-node_count: 57
+nodes_hash: 'sha256:0811f7980fb45802bfbf6729726ca25cefbcd26e8d6257f3ca183076112e655d'
+node_count: 69
 ---
 # kenkeep Graph
 
-Total nodes: 57
+Total nodes: 69
 
 ## map-auth-error-www-authenticate-header
 
 - **kind:** map
-- **title:** WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only
+- **title:** Core sets WWW-Authenticate on JSON-RPC -32001 and -32002
 - **path:** auth/map-auth-error-www-authenticate-header.md
 - **tags:** auth, oauth2, jsonrpc, headers
+- **relates_to:** map-companion-projects, map-exception-subscriber-json-rpc-rewrite
 
 ## map-capability-registration-phases
 
@@ -43,6 +44,29 @@ Total nodes: 57
 - **tags:** prompts, resources, completion, registration
 - **relates_to:** practice-completion-provider-plugin-contract, map-prompt-config-handler, map-resource-template-provider-plugin-surface
 
+## map-cors-compiler-pass
+
+- **kind:** map
+- **title:** McpCorsConfigPass widens Drupal's cors.config for MCP clients
+- **path:** http/map-cors-compiler-pass.md
+- **tags:** http, cors, compiler-pass, container
+- **relates_to:** practice-omit-sdk-cors-dns-middleware
+
+## map-discovery-cache-adapter
+
+- **kind:** map
+- **title:** DrupalDiscoveryCache adapts cache.discovery to PSR-16
+- **path:** factory/map-discovery-cache-adapter.md
+- **tags:** cache, discovery, psr-16, sdk
+
+## map-exception-subscriber-json-rpc-rewrite
+
+- **kind:** map
+- **title:** McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors
+- **path:** http/map-exception-subscriber-json-rpc-rewrite.md
+- **tags:** http, auth, errors, jsonrpc, event-subscriber
+- **relates_to:** practice-auth-error-http-status-mapping
+
 ## map-factory-plugin-manager-dependencies
 
 - **kind:** map
@@ -62,9 +86,18 @@ Total nodes: 57
 ## map-http-and-stdio-entrypoints
 
 - **kind:** map
-- **title:** HTTP /_mcp and STDIO drush mcp:server entry points
+- **title:** HTTP /mcp and STDIO drush mcp:server entry points
 - **path:** http/map-http-and-stdio-entrypoints.md
 - **tags:** http, stdio, controller, drush
+- **relates_to:** map-mcp-base-path-parameter, map-session-lock-per-mcp-session-id, practice-register-transport-middleware, map-exception-subscriber-json-rpc-rewrite
+
+## map-mcp-base-path-parameter
+
+- **kind:** map
+- **title:** MCP route path is /mcp, overridable via mcp_server.base_path
+- **path:** http/map-mcp-base-path-parameter.md
+- **tags:** http, routing, configuration, deployment
+- **relates_to:** map-exception-subscriber-json-rpc-rewrite
 
 ## map-mcp-name-validator
 
@@ -94,6 +127,14 @@ Total nodes: 57
 - **path:** factory/map-mcp-server-factory.md
 - **tags:** sdk, server, factory, lifecycle
 
+## map-mcp-server-settings-config
+
+- **kind:** map
+- **title:** mcp_server.settings keys and which ones are read
+- **path:** architecture/map-mcp-server-settings-config.md
+- **tags:** configuration, settings, factory
+- **relates_to:** map-server-instructions-alter-hook, practice-session-ttl-not-configurable, map-mcp-base-path-parameter
+
 ## map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions
 
 - **kind:** map
@@ -110,6 +151,22 @@ Total nodes: 57
 - **tags:** prompts, mcp, spec, templates
 - **relates_to:** map-prompt-config-handler
 
+## map-notification-provider-contract-only
+
+- **kind:** map
+- **title:** Notification provider plugin type ships as contract only
+- **path:** notifications/map-notification-provider-contract-only.md
+- **tags:** notifications, plugins, unimplemented, extension-point
+- **relates_to:** map-capability-registration-phases
+
+## map-platform-requirements
+
+- **kind:** map
+- **title:** Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+
+- **path:** architecture/map-platform-requirements.md
+- **tags:** requirements, php, drupal, drush, install
+- **relates_to:** map-mcp-server-core-scope
+
 ## map-prompt-config-handler
 
 - **kind:** map
@@ -125,12 +182,13 @@ Total nodes: 57
 - **path:** prompts/map-prompt-registration-flow.md
 - **tags:** prompts, sdk, registration, factory
 
-## map-references-doc-tree
+## map-resource-content-cache-strategy
 
 - **kind:** map
-- **title:** references/ documentation branches by concern
-- **path:** references/map-references-doc-tree.md
-- **tags:** docs, navigation, references
+- **title:** ResourceContentCache uses a two-key variation-pointer scheme
+- **path:** resources/map-resource-content-cache-strategy.md
+- **tags:** resources, cache, variation, access
+- **relates_to:** practice-cacheable-resource-content-dto
 
 ## map-resource-provider-interface
 
@@ -167,6 +225,22 @@ Total nodes: 57
 - **title:** SDK handler interfaces and their module implementations
 - **path:** architecture/map-sdk-handler-interface-implementations.md
 - **tags:** sdk, handlers, architecture, bridge
+
+## map-server-instructions-alter-hook
+
+- **kind:** map
+- **title:** hook_mcp_server_instructions_alter is the module's only hook
+- **path:** architecture/map-server-instructions-alter-hook.md
+- **tags:** hooks, api, instructions, handshake, extension-point
+- **relates_to:** map-mcp-server-factory
+
+## map-session-lock-per-mcp-session-id
+
+- **kind:** map
+- **title:** Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock
+- **path:** http/map-session-lock-per-mcp-session-id.md
+- **tags:** http, sessions, concurrency, lock
+- **relates_to:** map-shared-tempstore-session-store
 
 ## map-shared-tempstore-session-store
 
@@ -231,12 +305,21 @@ Total nodes: 57
 - **path:** http/practice-access-mcp-server-permission.md
 - **tags:** permissions, http, breaking-change
 
+## practice-add-discovery-for-sdk-attribute-tools
+
+- **kind:** practice
+- **title:** Register SDK-attribute tool directories via addDiscovery method calls
+- **path:** factory/practice-add-discovery-for-sdk-attribute-tools.md
+- **tags:** factory, discovery, extension-point, container, sdk
+- **relates_to:** map-capability-registration-phases, map-discovery-cache-adapter
+
 ## practice-auth-error-http-status-mapping
 
 - **kind:** practice
 - **title:** Map auth denials to HTTP via McpAuthorizationDeniedException
 - **path:** auth/practice-auth-error-http-status-mapping.md
 - **tags:** auth, errors, http, exceptions
+- **relates_to:** map-exception-subscriber-json-rpc-rewrite
 
 ## practice-authorization-via-requestevent
 
@@ -285,7 +368,7 @@ Total nodes: 57
 
 - **kind:** practice
 - **title:** Use GitLab-native cross-reference syntax in this project
-- **path:** references/practice-cross-reference-syntax.md
+- **path:** gitlab/practice-cross-reference-syntax.md
 - **tags:** gitlab, conventions, references
 
 ## practice-derivative-id-dot-separator
@@ -309,6 +392,13 @@ Total nodes: 57
 - **path:** resources/practice-keep-getresources-cheap.md
 - **tags:** resources, performance, practice
 
+## practice-log-context-via-mcp-context-logger
+
+- **kind:** practice
+- **title:** Log through mcp_server.context_logger to keep context values in watchdog
+- **path:** architecture/practice-log-context-via-mcp-context-logger.md
+- **tags:** logging, watchdog, psr-3, debugging
+
 ## practice-no-bc-layers-pre-release
 
 - **kind:** practice
@@ -329,6 +419,7 @@ Total nodes: 57
 - **title:** Omit SDK CORS and DNS-rebinding middleware from HTTP transport
 - **path:** http/practice-omit-sdk-cors-dns-middleware.md
 - **tags:** http, cors, middleware, transport
+- **relates_to:** map-cors-compiler-pass, practice-register-transport-middleware
 
 ## practice-prompt-admin-ui-lives-in-companion
 
@@ -336,6 +427,14 @@ Total nodes: 57
 - **title:** Core ships no admin UI for prompts; companion project owns CRUD
 - **path:** prompts/practice-prompt-admin-ui-lives-in-companion.md
 - **tags:** prompts, admin-ui, companion-project
+
+## practice-register-transport-middleware
+
+- **kind:** practice
+- **title:** Add PSR-15 transport middleware via the mcp_server.transport_middleware tag
+- **path:** http/practice-register-transport-middleware.md
+- **tags:** http, middleware, transport, extension-point
+- **relates_to:** practice-omit-sdk-cors-dns-middleware
 
 ## practice-reject-invalid-completion-values-with-promptgetexception
 

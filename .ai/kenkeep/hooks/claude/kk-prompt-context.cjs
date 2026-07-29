@@ -3351,10 +3351,10 @@ var require_stringify = __commonJS({
       data = Object.assign({}, file.data, data);
       const open = opts.delimiters[0];
       const close = opts.delimiters[1];
-      const matter4 = engine.stringify(data, options2).trim();
+      const matter6 = engine.stringify(data, options2).trim();
       let buf = "";
-      if (matter4 !== "{}") {
-        buf = newline(open) + newline(matter4) + newline(close);
+      if (matter6 !== "{}") {
+        buf = newline(open) + newline(matter6) + newline(close);
       }
       if (typeof file.excerpt === "string" && file.excerpt !== "") {
         if (str2.indexOf(file.excerpt.trim()) === -1) {
@@ -3383,11 +3383,11 @@ var require_excerpt = __commonJS({
       if (typeof opts.excerpt === "function") {
         return opts.excerpt(file, opts);
       }
-      const sep4 = file.data.excerpt_separator || opts.excerpt_separator;
-      if (sep4 == null && (opts.excerpt === false || opts.excerpt == null)) {
+      const sep6 = file.data.excerpt_separator || opts.excerpt_separator;
+      if (sep6 == null && (opts.excerpt === false || opts.excerpt == null)) {
         return file;
       }
-      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep4 || opts.delimiters[0];
+      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep6 || opts.delimiters[0];
       const idx = file.content.indexOf(delimiter);
       if (idx !== -1) {
         file.excerpt = file.content.slice(0, idx);
@@ -3464,19 +3464,19 @@ var require_gray_matter = __commonJS({
     var toFile = require_to_file();
     var parse2 = require_parse();
     var utils = require_utils();
-    function matter4(input, options2) {
+    function matter6(input, options2) {
       if (input === "") {
         return { data: {}, content: input, excerpt: "", orig: input };
       }
       let file = toFile(input);
-      const cached = matter4.cache[file.content];
+      const cached = matter6.cache[file.content];
       if (!options2) {
         if (cached) {
           file = Object.assign({}, cached);
           file.orig = cached.orig;
           return file;
         }
-        matter4.cache[file.content] = file;
+        matter6.cache[file.content] = file;
       }
       return parseMatter(file, options2);
     }
@@ -3498,7 +3498,7 @@ var require_gray_matter = __commonJS({
       }
       str2 = str2.slice(openLen);
       const len = str2.length;
-      const language = matter4.language(str2, opts);
+      const language = matter6.language(str2, opts);
       if (language.name) {
         file.language = language.name;
         str2 = str2.slice(language.raw.length);
@@ -3533,24 +3533,24 @@ var require_gray_matter = __commonJS({
       }
       return file;
     }
-    matter4.engines = engines2;
-    matter4.stringify = function(file, data, options2) {
-      if (typeof file === "string") file = matter4(file, options2);
+    matter6.engines = engines2;
+    matter6.stringify = function(file, data, options2) {
+      if (typeof file === "string") file = matter6(file, options2);
       return stringify(file, data, options2);
     };
-    matter4.read = function(filepath, options2) {
+    matter6.read = function(filepath, options2) {
       const str2 = fs.readFileSync(filepath, "utf8");
-      const file = matter4(str2, options2);
+      const file = matter6(str2, options2);
       file.path = filepath;
       return file;
     };
-    matter4.test = function(str2, options2) {
+    matter6.test = function(str2, options2) {
       return utils.startsWith(str2, defaults(options2).delimiters[0]);
     };
-    matter4.language = function(str2, options2) {
+    matter6.language = function(str2, options2) {
       const opts = defaults(options2);
       const open = opts.delimiters[0];
-      if (matter4.test(str2)) {
+      if (matter6.test(str2)) {
         str2 = str2.slice(open.length);
       }
       const language = str2.slice(0, str2.search(/\r?\n/));
@@ -3559,17 +3559,17 @@ var require_gray_matter = __commonJS({
         name: language ? language.trim() : ""
       };
     };
-    matter4.cache = {};
-    matter4.clearCache = function() {
-      matter4.cache = {};
+    matter6.cache = {};
+    matter6.clearCache = function() {
+      matter6.cache = {};
     };
-    module2.exports = matter4;
+    module2.exports = matter6;
   }
 });
 
 // src/harnesses/claude/hooks/kk-prompt-context.ts
 init_cjs_shims();
-var import_node_fs12 = require("fs");
+var import_node_fs13 = require("fs");
 
 // src/lib/hook-entry.ts
 init_cjs_shims();
@@ -3757,11 +3757,11 @@ function runHookEntry(options2) {
 
 // src/lib/prompt-retrieval.ts
 init_cjs_shims();
-var import_node_path12 = require("path");
+var import_node_path15 = require("path");
 
 // src/lib/index-gen.ts
 init_cjs_shims();
-var import_node_fs11 = require("fs");
+var import_node_fs12 = require("fs");
 
 // src/lib/fs-atomic.ts
 init_cjs_shims();
@@ -3769,12 +3769,11 @@ var import_node_fs3 = require("fs");
 var import_node_path3 = require("path");
 
 // src/lib/index-gen.ts
-var import_node_path11 = require("path");
-var import_gray_matter3 = __toESM(require_gray_matter(), 1);
+var import_node_path14 = require("path");
+var import_gray_matter5 = __toESM(require_gray_matter(), 1);
 
-// src/lib/nodes.ts
+// src/lib/folder-summaries.ts
 init_cjs_shims();
-var import_node_crypto = require("crypto");
 var import_node_fs4 = require("fs");
 var import_node_path4 = require("path");
 var import_gray_matter = __toESM(require_gray_matter(), 1);
@@ -7839,13 +7838,30 @@ var coerce = {
 };
 var NEVER = INVALID;
 
+// src/lib/folder-summaries.ts
+var FolderSummaryRegistrySchema = external_exports.object({
+  schema_version: external_exports.literal(1),
+  summaries: external_exports.record(external_exports.string())
+}).strict();
+
+// src/lib/nodes.ts
+init_cjs_shims();
+var import_node_crypto = require("crypto");
+var import_node_fs5 = require("fs");
+var import_node_path6 = require("path");
+var import_gray_matter2 = __toESM(require_gray_matter(), 1);
+
 // src/lib/migrate-guidance.ts
 init_cjs_shims();
 var MIGRATE_COMMAND_HINT = "the `/kk-migrate` skill in your agent session (migration now requires an interactive session)";
 
+// src/lib/node-sections.ts
+init_cjs_shims();
+var import_node_path5 = require("path");
+
 // src/lib/schemas.ts
 init_cjs_shims();
-var NODE_SCHEMA_VERSION = 2;
+var NODE_SCHEMA_VERSION = 3;
 var CaptureTriggerSchema = external_exports.enum(["stop", "session_end", "pre_compact", "manual"]);
 var ProposalStatusSchema = external_exports.enum(["pending", "done", "failed", "skipped"]);
 var SessionLogFrontmatterSchema = external_exports.object({
@@ -7897,17 +7913,30 @@ var ModelChoiceSchema = external_exports.discriminatedUnion("harness", [
   CopilotModelChoiceSchema
 ]);
 var ProposalCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var ProposalOutputSchema = external_exports.object({
   practice: external_exports.array(ProposalCandidateSchema),
   map: external_exports.array(ProposalCandidateSchema)
 });
+var PromptEvalFacetJudgmentSchema = external_exports.object({
+  facet_id: external_exports.string().min(1),
+  verdict: external_exports.enum(["entailed", "not_entailed", "contradicted"]),
+  evidence: external_exports.string().min(1).nullable()
+}).strict();
+var PromptEvalComparisonSchema = external_exports.object({
+  expected_point_id: external_exports.string().min(1),
+  proposal_id: external_exports.string().min(1),
+  facets: external_exports.array(PromptEvalFacetJudgmentSchema)
+}).strict();
+var PromptEvalJudgeOutputSchema = external_exports.object({
+  comparisons: external_exports.array(PromptEvalComparisonSchema)
+}).strict();
 var StateFileSchema = external_exports.object({
   schema_version: external_exports.literal(1),
   last_nudged_at: external_exports.string().nullable().optional()
@@ -7926,31 +7955,38 @@ var UsageRecordSchema = external_exports.object({
   used_at: external_exports.string()
 });
 var NodeKindSchema = external_exports.enum(["practice", "map"]);
-var NodeFrontmatterSchema = external_exports.object({
+var PackManifestSchema = external_exports.object({
+  name: external_exports.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  version: external_exports.string().min(1),
   schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
-  id: external_exports.string(),
+  summary: external_exports.string().min(1),
+  homepage: external_exports.string().url().optional()
+}).strict();
+var NodeFrontmatterSchema = external_exports.object({
+  type: NodeKindSchema,
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  description: external_exports.string(),
   tags: external_exports.array(external_exports.string()),
-  derived_from: external_exports.array(external_exports.string()),
-  relates_to: external_exports.array(external_exports.string()),
+  kk_schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
+  kk_id: external_exports.string(),
+  kk_derived_from: external_exports.array(external_exports.string()),
+  kk_relates_to: external_exports.array(external_exports.string()),
   // Cross-tree edges resolved by id. `relates_to` is a loose association;
   // `depends_on` records that this node genuinely depends on another. Both are
   // rendered in GRAPH.md and dangling-checked by lint. Defaulted so nodes
   // written before the field existed still parse.
-  depends_on: external_exports.array(external_exports.string()).default([]),
-  confidence: ConfidenceSchema,
-  summary: external_exports.string()
+  kk_depends_on: external_exports.array(external_exports.string()).default([]),
+  kk_confidence: ConfidenceSchema
 });
 var CuratorProposedNodeSchema = external_exports.object({
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  type: NodeKindSchema,
   tags: external_exports.array(external_exports.string()),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema,
-  relates_to: external_exports.array(external_exports.string()),
-  depends_on: external_exports.array(external_exports.string()).default([])
+  kk_confidence: ConfidenceSchema,
+  kk_relates_to: external_exports.array(external_exports.string()),
+  kk_depends_on: external_exports.array(external_exports.string()).default([])
 }).strict();
 var CuratorActionSchema = external_exports.object({
   action: external_exports.enum(["add", "modify", "contradict", "drop"]),
@@ -7990,12 +8026,12 @@ var GraphFrontmatterSchema = external_exports.object({
   node_count: external_exports.number().int().nonnegative()
 });
 var BootstrapCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var BootstrapOutputSchema = external_exports.object({
   practice: external_exports.array(BootstrapCandidateSchema),
@@ -8011,6 +8047,10 @@ var SettingsSchema = external_exports.object({
   curationThreshold: external_exports.number().int().positive().optional(),
   logsRetentionDays: external_exports.number().int().positive().optional(),
   lintEveryNSessions: external_exports.number().int().positive().optional(),
+  notifications: external_exports.object({
+    enabled: external_exports.boolean().optional(),
+    backends: external_exports.object({}).strict().optional()
+  }).strict().optional(),
   proposalModel: ModelChoiceSchema.optional(),
   curatorModel: ModelChoiceSchema.optional(),
   bootstrapModel: ModelChoiceSchema.optional(),
@@ -8048,6 +8088,7 @@ var MemoryLedgerSchema = external_exports.object({
 
 // src/lib/nodes.ts
 var INDEX_FILENAME = "index.md";
+var RESERVED_NODE_FILENAMES = /* @__PURE__ */ new Set([INDEX_FILENAME, "log.md"]);
 var InvalidNodeFrontmatterError = class extends Error {
   failures;
   constructor(failures) {
@@ -8059,19 +8100,19 @@ var InvalidNodeFrontmatterError = class extends Error {
 var OldLayoutError = class extends Error {
   constructor(detail) {
     super(
-      `${detail} kenkeep now stores nodes in a nested topical folder tree (schema_version ${NODE_SCHEMA_VERSION}); the old flat nodes/<kind>/ layout is no longer readable. Migrate the knowledge base with ${MIGRATE_COMMAND_HINT}, then review the result with \`git diff\`.`
+      `${detail} This knowledge base is not readable by kenkeep's current node schema (schema_version ${NODE_SCHEMA_VERSION}). Migrate the knowledge base with ${MIGRATE_COMMAND_HINT}, then review the result with \`git diff\`.`
     );
     this.name = "OldLayoutError";
   }
 };
 var LEGACY_KIND_DIRS = ["practice", "map"];
 function assertNotOldLayout(nodesDir) {
-  if (!(0, import_node_fs4.existsSync)(nodesDir)) return;
+  if (!(0, import_node_fs5.existsSync)(nodesDir)) return;
   for (const kind of LEGACY_KIND_DIRS) {
-    const dir = (0, import_node_path4.join)(nodesDir, kind);
-    if (!(0, import_node_fs4.existsSync)(dir) || !isDirectory(dir)) continue;
-    const hasLeafDocs = (0, import_node_fs4.readdirSync)(dir).some((name) => name.endsWith(".md") && name !== "index.md");
-    const hasIndex = (0, import_node_fs4.existsSync)((0, import_node_path4.join)(dir, "index.md"));
+    const dir = (0, import_node_path6.join)(nodesDir, kind);
+    if (!(0, import_node_fs5.existsSync)(dir) || !isDirectory(dir)) continue;
+    const hasLeafDocs = (0, import_node_fs5.readdirSync)(dir).some((name) => name.endsWith(".md") && name !== "index.md");
+    const hasIndex = (0, import_node_fs5.existsSync)((0, import_node_path6.join)(dir, "index.md"));
     if (hasLeafDocs && !hasIndex) {
       throw new OldLayoutError(
         `Detected the legacy nodes/${kind}/ bucket with leaf documents and no index.md.`
@@ -8081,7 +8122,7 @@ function assertNotOldLayout(nodesDir) {
 }
 function isDirectory(p) {
   try {
-    return (0, import_node_fs4.statSync)(p).isDirectory();
+    return (0, import_node_fs5.statSync)(p).isDirectory();
   } catch {
     return false;
   }
@@ -8090,7 +8131,7 @@ function readAllNodes(nodesDir) {
   assertNotOldLayout(nodesDir);
   const out = [];
   const failures = [];
-  if ((0, import_node_fs4.existsSync)(nodesDir)) {
+  if ((0, import_node_fs5.existsSync)(nodesDir)) {
     collectLeafNodes(nodesDir, nodesDir, out, failures);
   }
   out.sort((a, b) => a.relPath.localeCompare(b.relPath));
@@ -8100,21 +8141,21 @@ function readAllNodes(nodesDir) {
   return out;
 }
 function collectLeafNodes(rootDir, currentDir, out, failures) {
-  const names = (0, import_node_fs4.readdirSync)(currentDir, { withFileTypes: true }).sort(
+  const names = (0, import_node_fs5.readdirSync)(currentDir, { withFileTypes: true }).sort(
     (a, b) => a.name.localeCompare(b.name)
   );
   for (const entry of names) {
-    const fullPath = (0, import_node_path4.join)(currentDir, entry.name);
+    const fullPath = (0, import_node_path6.join)(currentDir, entry.name);
     if (entry.isDirectory()) {
       collectLeafNodes(rootDir, fullPath, out, failures);
       continue;
     }
     if (!entry.name.endsWith(".md")) continue;
-    if (entry.name === INDEX_FILENAME) continue;
-    const raw = (0, import_node_fs4.readFileSync)(fullPath, "utf8");
+    if (RESERVED_NODE_FILENAMES.has(entry.name)) continue;
+    const raw = (0, import_node_fs5.readFileSync)(fullPath, "utf8");
     let parsed;
     try {
-      parsed = (0, import_gray_matter.default)(raw);
+      parsed = (0, import_gray_matter2.default)(raw);
     } catch (err) {
       failures.push({
         file: fullPath,
@@ -8122,6 +8163,12 @@ function collectLeafNodes(rootDir, currentDir, out, failures) {
         issues: []
       });
       continue;
+    }
+    const legacySchemaVersion = parsed.data.schema_version;
+    if (typeof legacySchemaVersion === "number" && legacySchemaVersion < NODE_SCHEMA_VERSION) {
+      throw new OldLayoutError(
+        `Detected node ${fullPath} with legacy schema_version ${legacySchemaVersion}.`
+      );
     }
     const result = NodeFrontmatterSchema.safeParse(parsed.data);
     if (!result.success) {
@@ -8137,14 +8184,14 @@ function collectLeafNodes(rootDir, currentDir, out, failures) {
       path: fullPath,
       filename: entry.name,
       relPath,
-      relDir: import_node_path4.posix.dirname(relPath) === "." ? "" : import_node_path4.posix.dirname(relPath),
+      relDir: import_node_path6.posix.dirname(relPath) === "." ? "" : import_node_path6.posix.dirname(relPath),
       frontmatter: result.data,
       body: parsed.content
     });
   }
 }
 function toPosixRel(rootDir, fullPath) {
-  return (0, import_node_path4.relative)(rootDir, fullPath).split(import_node_path4.sep).join(import_node_path4.posix.sep);
+  return (0, import_node_path6.relative)(rootDir, fullPath).split(import_node_path6.sep).join(import_node_path6.posix.sep);
 }
 function formatFailures(failures) {
   const lines = [`Invalid node frontmatter in ${failures.length} file(s):`];
@@ -8163,41 +8210,48 @@ function formatIssue(issue) {
 
 // src/lib/session-start.ts
 init_cjs_shims();
-var import_node_fs10 = require("fs");
-var import_node_path10 = require("path");
-var import_gray_matter2 = __toESM(require_gray_matter(), 1);
+var import_node_fs11 = require("fs");
+var import_node_os = require("os");
+var import_node_path13 = require("path");
+var import_gray_matter4 = __toESM(require_gray_matter(), 1);
+
+// src/lib/freshness.ts
+init_cjs_shims();
+var import_node_child_process2 = require("child_process");
+var import_node_path7 = require("path");
 
 // src/lib/lint-state.ts
 init_cjs_shims();
-var import_node_fs9 = require("fs");
-var import_node_path9 = require("path");
+var import_node_fs10 = require("fs");
+var import_node_path12 = require("path");
 
 // src/lib/lint.ts
 init_cjs_shims();
-var import_node_fs7 = require("fs");
-var import_node_path7 = require("path");
+var import_node_fs8 = require("fs");
+var import_node_path10 = require("path");
+var import_gray_matter3 = __toESM(require_gray_matter(), 1);
 
 // src/lib/agents-block.ts
 init_cjs_shims();
-var import_node_fs5 = require("fs");
-var import_node_path5 = require("path");
+var import_node_fs6 = require("fs");
+var import_node_path8 = require("path");
 var AGENTS_POINTER = [
-  "Curated project knowledge lives in [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the entry catalog of the knowledge base. Enter there and descend before designing a non-trivial change:",
+  "You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry catalog for this repo. Enter there and descend using progressive disclosure principles.",
   "",
   KK_NAVIGATION_DIRECTIVE
 ].join("\n");
 
 // src/lib/redirects.ts
 init_cjs_shims();
-var import_node_fs6 = require("fs");
-var import_node_path6 = require("path");
+var import_node_fs7 = require("fs");
+var import_node_path9 = require("path");
 var REDIRECTS_FILENAME = ".redirects.json";
 var RedirectsLedgerSchema = external_exports.record(external_exports.string(), external_exports.array(external_exports.string()));
 function readRedirectsLedger(nodesDir) {
-  const file = (0, import_node_path6.join)(nodesDir, REDIRECTS_FILENAME);
-  if (!(0, import_node_fs6.existsSync)(file)) return {};
+  const file = (0, import_node_path9.join)(nodesDir, REDIRECTS_FILENAME);
+  if (!(0, import_node_fs7.existsSync)(file)) return {};
   try {
-    const parsed = RedirectsLedgerSchema.safeParse(JSON.parse((0, import_node_fs6.readFileSync)(file, "utf8")));
+    const parsed = RedirectsLedgerSchema.safeParse(JSON.parse((0, import_node_fs7.readFileSync)(file, "utf8")));
     return parsed.success ? parsed.data : {};
   } catch {
     return {};
@@ -8224,8 +8278,8 @@ function resolveRedirect(ledger, live, id) {
 
 // src/lib/settings.ts
 init_cjs_shims();
-var import_node_fs8 = require("fs");
-var import_node_path8 = require("path");
+var import_node_fs9 = require("fs");
+var import_node_path11 = require("path");
 
 // node_modules/js-yaml/dist/js-yaml.mjs
 init_cjs_shims();
@@ -10590,6 +10644,10 @@ var import_js_yaml = /* @__PURE__ */ __toESM2((/* @__PURE__ */ __commonJSMin(((e
 var { Type, Schema, FAILSAFE_SCHEMA, JSON_SCHEMA, CORE_SCHEMA, DEFAULT_SCHEMA, load, loadAll, dump, YAMLException, types, safeLoad, safeLoadAll, safeDump } = import_js_yaml.default;
 var index_vite_proxy_tmp_default = import_js_yaml.default;
 
+// src/lib/notifications.ts
+init_cjs_shims();
+var import_node_child_process3 = require("child_process");
+
 // src/lib/state.ts
 init_cjs_shims();
 var STATE_LOCK_OPTIONS = { stale: 30 * 60 * 1e3, realpath: false };
@@ -10600,9 +10658,9 @@ var KK_NAVIGATION_DIRECTIVE = "> kenkeep navigation: the injected body above is 
 // src/lib/index-gen.ts
 function computeInDegree(nodes) {
   const m = /* @__PURE__ */ new Map();
-  for (const n of nodes) m.set(n.frontmatter.id, 0);
+  for (const n of nodes) m.set(n.frontmatter.kk_id, 0);
   for (const n of nodes) {
-    for (const targetId of n.frontmatter.relates_to) {
+    for (const targetId of n.frontmatter.kk_relates_to) {
       m.set(targetId, (m.get(targetId) ?? 0) + 1);
     }
   }
@@ -10674,7 +10732,7 @@ function lexicalScore(node, promptTerms) {
   const fm = node.frontmatter;
   const titleTokens = tokenSet(fm.title);
   const tagTokens = tagTokenSet(fm.tags);
-  const summaryTokens = tokenSet(fm.summary);
+  const summaryTokens = tokenSet(fm.description);
   const bodyTokens = tokenSet(node.body);
   let score = 0;
   for (const term of promptTerms) {
@@ -10690,8 +10748,8 @@ function rankNodes(nodes, prompt, options2 = {}) {
   const promptTerms = tokenSet(prompt);
   if (promptTerms.size === 0 || nodes.length === 0) return [];
   const lexical = /* @__PURE__ */ new Map();
-  for (const node of nodes) lexical.set(node.frontmatter.id, lexicalScore(node, promptTerms));
-  const live = new Set(nodes.map((n) => n.frontmatter.id));
+  for (const node of nodes) lexical.set(node.frontmatter.kk_id, lexicalScore(node, promptTerms));
+  const live = new Set(nodes.map((n) => n.frontmatter.kk_id));
   const ledger = readRedirectsLedger(nodesDirOf(nodes));
   const neighbors = /* @__PURE__ */ new Map();
   const addEdge = (from, to) => {
@@ -10701,14 +10759,14 @@ function rankNodes(nodes, prompt, options2 = {}) {
   };
   for (const node of nodes) {
     const fm = node.frontmatter;
-    for (const ref of [...fm.relates_to, ...fm.depends_on]) {
-      for (const target of resolveRedirect(ledger, live, ref)) addEdge(fm.id, target);
+    for (const ref of [...fm.kk_relates_to, ...fm.kk_depends_on]) {
+      for (const target of resolveRedirect(ledger, live, ref)) addEdge(fm.kk_id, target);
     }
   }
   const inDegree = computeInDegree(nodes);
   const matches = [];
   for (const node of nodes) {
-    const id = node.frontmatter.id;
+    const id = node.frontmatter.kk_id;
     let score = lexical.get(id) ?? 0;
     for (const neighborId of neighbors.get(id) ?? []) {
       if ((lexical.get(neighborId) ?? 0) > 0) score += GRAPH_NEIGHBOR_BOOST;
@@ -10717,22 +10775,22 @@ function rankNodes(nodes, prompt, options2 = {}) {
   }
   matches.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
-    const dIn = (inDegree.get(b.node.frontmatter.id) ?? 0) - (inDegree.get(a.node.frontmatter.id) ?? 0);
+    const dIn = (inDegree.get(b.node.frontmatter.kk_id) ?? 0) - (inDegree.get(a.node.frontmatter.kk_id) ?? 0);
     if (dIn !== 0) return dIn;
-    return a.node.frontmatter.id.localeCompare(b.node.frontmatter.id);
+    return a.node.frontmatter.kk_id.localeCompare(b.node.frontmatter.kk_id);
   });
   return matches.slice(0, maxNodes);
 }
 function nodesDirOf(nodes) {
   const first = nodes[0];
   if (!first) return "";
-  const suffix = first.relPath.split("/").join(import_node_path12.sep);
+  const suffix = first.relPath.split("/").join(import_node_path15.sep);
   if (first.path.endsWith(suffix))
     return first.path.slice(0, first.path.length - suffix.length - 1);
   return "";
 }
 function renderPath(node) {
-  return import_node_path12.posix.join(".ai/kenkeep/nodes", node.relPath);
+  return import_node_path15.posix.join(".ai/kenkeep/nodes", node.relPath);
 }
 function inline(text) {
   return text.replace(/\s+/g, " ").trim().replace(/([\\`[\]])/g, "\\$1");
@@ -10747,9 +10805,9 @@ function renderPromptKnowledgeContext(matches, options2 = {}) {
   for (const { node } of matches) {
     const fm = node.frontmatter;
     const tagPart = fm.tags.length > 0 ? ` ${fm.tags.map((t) => `#${t}`).join(" ")}` : "";
-    const summary = inline(fm.summary);
+    const summary = inline(fm.description);
     const summaryPart = summary ? ` \u2014 ${summary}` : "";
-    const entry = `- [**${inline(fm.title)}**](${renderPath(node)}) (\`${fm.id}\`)${summaryPart}${tagPart}`;
+    const entry = `- [**${inline(fm.title)}**](${renderPath(node)}) (\`${fm.kk_id}\`)${summaryPart}${tagPart}`;
     if (rendered > 0 && total + entry.length + 1 > maxChars) break;
     lines.push(entry);
     total += entry.length + 1;
@@ -10773,7 +10831,7 @@ runHookEntry({
     if (prompt.trim().length === 0) return;
     const startCwd = typeof payload["cwd"] === "string" && payload["cwd"].length > 0 ? payload["cwd"] : process.cwd();
     const paths = repoPaths(findRepoRoot(startCwd));
-    if (!(0, import_node_fs12.existsSync)(paths.installedVersionFile)) return;
+    if (!(0, import_node_fs13.existsSync)(paths.installedVersionFile)) return;
     let context;
     try {
       context = buildPromptKnowledgeContext(paths.nodesDir, prompt);

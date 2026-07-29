@@ -10,41 +10,45 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) to learn about: Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException. #auth #events #extension
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) to learn about: Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response. #auth #errors #http #exceptions
+- Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) to learn about: Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException. #auth #events #extension
 
 ## Components (what exists)
+- Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) to learn about: McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes. #auth #oauth2 #jsonrpc #headers
 - Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](map-tool-authorization-extension-point.md) to learn about: Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny. #auth #events #tools #extension-point
-- Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) to learn about: Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this. #auth #oauth2 #jsonrpc #headers
 
 ## By topic
 
 ### #auth
-- Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) — Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException.
-- Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](map-tool-authorization-extension-point.md) — Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny.
+- Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDenied and McpAuthorizationDenied into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
+- Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) — Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException.
 ### #events
 - Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) — Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException.
 - Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](map-tool-authorization-extension-point.md) — Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny.
 ### #errors
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
+- Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDenied and McpAuthorizationDenied into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #exceptions
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
 ### #extension
 - Open [**Implement per-call authorization via the SDK's RequestEvent**](practice-authorization-via-requestevent.md) — Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException.
 ### #extension-point
+- Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**Notification provider plugin type ships as contract only**](../notifications/map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
 - Open [**Tool-call authorization via Mcp\\Event\\RequestEvent**](map-tool-authorization-extension-point.md) — Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException with an HTTP status hint to deny.
 ### #headers
-- Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) — Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this.
+- Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.
 ### #http
-- Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](../http/practice-access-mcp-server-permission.md) — The /_mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access.
 - Open [**Omit SDK CORS and DNS-rebinding middleware from HTTP transport**](../http/practice-omit-sdk-cors-dns-middleware.md) — Drupal already owns CORS and Host validation; leaving the SDK middleware in produces duplicate CORS headers and 403s.
-- Open [**HTTP /_mcp and STDIO drush mcp:server entry points**](../http/map-http-and-stdio-entrypoints.md) — Two entry points run the same server: McpServerController serves /_mcp (cookie auth); drush mcp:server runs it over STDIN/STDOUT.
+- Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
 ### #jsonrpc
-- Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) — Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this.
+- Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDenied and McpAuthorizationDenied into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
+- Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.
 ### #oauth2
-- Open [**WWW-Authenticate header on JSON-RPC -32001 is OAuth2-only**](map-auth-error-www-authenticate-header.md) — Observing JSON-RPC -32001 to set WWW-Authenticate: Bearer lives in the OAuth2 companion project; core does not do this.
+- Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.
 ### #tools
 - Open [**Derivers clone the base ToolDefinition via withDerivative()**](../tools/practice-tool-deriver-with-derivative.md) — Derivers call $base->withDerivative(...) to emit per-record clones that preserve class/provider and only diverge on overridden fields.
 - Open [**ToolDefinition exposes deriver via getDeriver() for typed discovery**](../tools/practice-tool-definition-deriver-getter.md) — The \`deriver\` field is private and exposed through getDeriver()/setDeriver() so DerivativeDiscoveryDecorator sees the typed definition correctly.

@@ -17,4 +17,4 @@ kk_confidence: high
 ---
 Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core `mcp_server` intentionally ships no auth-aware subscribers — the runtime is permissive at the protocol layer beyond the endpoint-level permission.
 
-To enforce authorization, either install the OAuth2 companion project (for OAuth2 scope enforcement) or write a custom event subscriber that throws `McpAuthorizationDeniedException` for your policy (role checks, allowlists, API keys, mTLS, etc.). The contract and examples live in `references/auth/index.md`.
+To enforce authorization, either install the OAuth2 companion project (for OAuth2 scope enforcement) or write a custom event subscriber that throws `McpAuthorizationDeniedException` for your policy (role checks, allowlists, API keys, mTLS, etc.).

@@ -32,8 +32,8 @@ _None._
 - Open [**Use the typed ToolDefinition, not a parallel registration DTO**](practice-use-typed-tooldefinition-not-dto.md) — Plugin metadata flows through $this->pluginDefinition (ToolDefinition); do not reintroduce ToolRegistration or parseToolId helpers.
 ### #sdk
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
+- Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
 - Open [**Tool dispatch flow: tools/call to plugin execute()**](map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.
-- Open [**PromptConfigHandler bridges config entities to SDK prompts**](../prompts/map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
 ### #definition
 - Open [**#\[Tool\] attribute and runtime ToolDefinition split**](map-tool-attribute-and-tooldefinition.md) — #\[Tool\] is a pure authoring surface; its get() builds a final ToolDefinition (DerivablePluginDefinitionInterface) the manager returns.
 - Open [**Use the typed ToolDefinition, not a parallel registration DTO**](practice-use-typed-tooldefinition-not-dto.md) — Plugin metadata flows through $this->pluginDefinition (ToolDefinition); do not reintroduce ToolRegistration or parseToolId helpers.
@@ -64,6 +64,8 @@ _None._
 - Open [**#\[Tool\] attribute and runtime ToolDefinition split**](map-tool-attribute-and-tooldefinition.md) — #\[Tool\] is a pure authoring surface; its get() builds a final ToolDefinition (DerivablePluginDefinitionInterface) the manager returns.
 - Open [**Use '.' as derivative ID separator for wire-exposed plugin managers**](../mcp/practice-derivative-id-dot-separator.md) — mcp_server swaps Drupal core's ':' derivative separator to '.' at discovery for plugin managers whose IDs become MCP wire names.
 ### #discovery
+- Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](../factory/map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
+- Open [**Register SDK-attribute tool directories via addDiscovery method calls**](../factory/practice-add-discovery-for-sdk-attribute-tools.md) — Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities.
 - Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
 ### #dispatch
 - Open [**Tool dispatch flow: tools/call to plugin execute()**](map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.

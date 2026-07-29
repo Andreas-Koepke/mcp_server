@@ -1,23 +1,23 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:af21e35479cd3402f61a17de065e180242385e7fb5aa51d35d4442132d23d638'
-node_count: 57
+nodes_hash: 'sha256:0811f7980fb45802bfbf6729726ca25cefbcd26e8d6257f3ca183076112e655d'
+node_count: 69
 ---
 # kenkeep
 
 > kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
 
 ## Branches
-- Load [`architecture/`](nodes/architecture/index.md) for more information on Core scope, companion projects, and SDK handler bridge architecture; read when changing module boundaries or dependencies.
+- Load [`architecture/`](nodes/architecture/index.md) for more information on Core scope, platform requirements, companion projects, settings, logging, the instructions alter hook, and SDK handler bridge architecture; read when changing module boundaries, configuration, or dependencies.
 - Load [`auth/`](nodes/auth/index.md) for more information on MCP authorization and auth-error wiring in core; read when working with per-call authorization, RequestEvent, or HTTP error mapping.
 - Load [`conventions/`](nodes/conventions/index.md) for more information on PHP code style, commits, and project conventions; read when formatting code or writing commits.
-- Load [`factory/`](nodes/factory/index.md) for more information on the four MCP capability types and their factory registration paths; read when changing server build or capability registration.
-- Load [`gitlab/`](nodes/gitlab/index.md) for more information on GitLab workflow, issue labels, and CLI tooling; read when managing issues or merge requests.
-- Load [`http/`](nodes/http/index.md) for more information on HTTP /_mcp endpoint, transport, and permission setup; read when changing HTTP entry points or middleware.
+- Load [`factory/`](nodes/factory/index.md) for more information on the four MCP capability types, their factory registration paths, and the SDK-attribute discovery escape hatch; read when changing server build or capability registration.
+- Load [`gitlab/`](nodes/gitlab/index.md) for more information on GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read when managing issues or merge requests.
+- Load [`http/`](nodes/http/index.md) for more information on the /mcp endpoint, its base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, or endpoint access.
 - Load [`mcp/`](nodes/mcp/index.md) for more information on MCP protocol naming and wire-name validation; read when working with MCP wire identifiers or derivatives.
+- Load [`notifications/`](nodes/notifications/index.md) for more information on the contract-only MCP notification provider plugin type; read before assuming notifications are wired up.
 - Load [`policy/`](nodes/policy/index.md) for more information on Project policies such as no BC layers and no runtime code generation; read when considering compatibility or security policy.
 - Load [`prompts/`](nodes/prompts/index.md) for more information on MCP prompt config entities, registration, and argument completion; read when working with prompts or prompt arguments.
-- Load [`references/`](nodes/references/index.md) for more information on Topical references/ documentation tree and cross-reference conventions; read when updating docs or cross-references.
 - Load [`resources/`](nodes/resources/index.md) for more information on MCP resource providers, templates, and cacheability; read when adding or changing resource providers.
 - Load [`sessions/`](nodes/sessions/index.md) for more information on MCP session persistence, TTL, and garbage collection; read when working with session storage or lifecycle.
 - Load [`testing/`](nodes/testing/index.md) for more information on Test commands, scope, and functional-test budget; read when adding tests or changing test strategy.

@@ -12,10 +12,14 @@ tags:
 kk_schema_version: 3
 kk_id: practice-omit-sdk-cors-dns-middleware
 kk_derived_from: []
-kk_relates_to: []
+kk_relates_to:
+  - map-cors-compiler-pass
+  - practice-register-transport-middleware
 kk_depends_on: []
 kk_confidence: high
 ---
-`McpServerController::handle()` configures `StreamableHttpTransport` with only the `ProtocolVersionMiddleware`. The SDK's default CORS and DNS-rebinding middleware are intentionally omitted.
+`McpServerController::handle()` configures `StreamableHttpTransport` from `TransportMiddlewareCollector::getMiddleware()`, and core tags exactly one service into that collector: `ProtocolVersionMiddleware`. The SDK's default CORS and DNS-rebinding middleware are intentionally never tagged.
 
-Rationale: Drupal already owns CORS (`McpCorsConfigPass`) and Host validation (`trusted_host_patterns`). Leaving the SDK middleware in would emit duplicate CORS headers and 403 every non-localhost Host request.
+Rationale: Drupal already owns CORS (`McpCorsConfigPass` — see [[map-cors-compiler-pass]]) and Host validation (`trusted_host_patterns`). Leaving the SDK middleware in would emit duplicate CORS headers and 403 every non-localhost Host request.
+
+The stack is extensible ([[practice-register-transport-middleware]]), so this is a standing rule about *what not to tag* rather than a claim that the stack has exactly one entry. A module that tags the SDK's CORS middleware reintroduces the duplicate-header bug.

@@ -3351,10 +3351,10 @@ var require_stringify = __commonJS({
       data = Object.assign({}, file.data, data);
       const open = opts.delimiters[0];
       const close = opts.delimiters[1];
-      const matter3 = engine.stringify(data, options2).trim();
+      const matter5 = engine.stringify(data, options2).trim();
       let buf = "";
-      if (matter3 !== "{}") {
-        buf = newline(open) + newline(matter3) + newline(close);
+      if (matter5 !== "{}") {
+        buf = newline(open) + newline(matter5) + newline(close);
       }
       if (typeof file.excerpt === "string" && file.excerpt !== "") {
         if (str2.indexOf(file.excerpt.trim()) === -1) {
@@ -3383,11 +3383,11 @@ var require_excerpt = __commonJS({
       if (typeof opts.excerpt === "function") {
         return opts.excerpt(file, opts);
       }
-      const sep3 = file.data.excerpt_separator || opts.excerpt_separator;
-      if (sep3 == null && (opts.excerpt === false || opts.excerpt == null)) {
+      const sep5 = file.data.excerpt_separator || opts.excerpt_separator;
+      if (sep5 == null && (opts.excerpt === false || opts.excerpt == null)) {
         return file;
       }
-      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep3 || opts.delimiters[0];
+      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep5 || opts.delimiters[0];
       const idx = file.content.indexOf(delimiter);
       if (idx !== -1) {
         file.excerpt = file.content.slice(0, idx);
@@ -3464,19 +3464,19 @@ var require_gray_matter = __commonJS({
     var toFile = require_to_file();
     var parse2 = require_parse();
     var utils = require_utils();
-    function matter3(input, options2) {
+    function matter5(input, options2) {
       if (input === "") {
         return { data: {}, content: input, excerpt: "", orig: input };
       }
       let file = toFile(input);
-      const cached = matter3.cache[file.content];
+      const cached = matter5.cache[file.content];
       if (!options2) {
         if (cached) {
           file = Object.assign({}, cached);
           file.orig = cached.orig;
           return file;
         }
-        matter3.cache[file.content] = file;
+        matter5.cache[file.content] = file;
       }
       return parseMatter(file, options2);
     }
@@ -3498,7 +3498,7 @@ var require_gray_matter = __commonJS({
       }
       str2 = str2.slice(openLen);
       const len = str2.length;
-      const language = matter3.language(str2, opts);
+      const language = matter5.language(str2, opts);
       if (language.name) {
         file.language = language.name;
         str2 = str2.slice(language.raw.length);
@@ -3533,24 +3533,24 @@ var require_gray_matter = __commonJS({
       }
       return file;
     }
-    matter3.engines = engines2;
-    matter3.stringify = function(file, data, options2) {
-      if (typeof file === "string") file = matter3(file, options2);
+    matter5.engines = engines2;
+    matter5.stringify = function(file, data, options2) {
+      if (typeof file === "string") file = matter5(file, options2);
       return stringify(file, data, options2);
     };
-    matter3.read = function(filepath, options2) {
+    matter5.read = function(filepath, options2) {
       const str2 = fs.readFileSync(filepath, "utf8");
-      const file = matter3(str2, options2);
+      const file = matter5(str2, options2);
       file.path = filepath;
       return file;
     };
-    matter3.test = function(str2, options2) {
+    matter5.test = function(str2, options2) {
       return utils.startsWith(str2, defaults(options2).delimiters[0]);
     };
-    matter3.language = function(str2, options2) {
+    matter5.language = function(str2, options2) {
       const opts = defaults(options2);
       const open = opts.delimiters[0];
-      if (matter3.test(str2)) {
+      if (matter5.test(str2)) {
         str2 = str2.slice(open.length);
       }
       const language = str2.slice(0, str2.search(/\r?\n/));
@@ -3559,18 +3559,18 @@ var require_gray_matter = __commonJS({
         name: language ? language.trim() : ""
       };
     };
-    matter3.cache = {};
-    matter3.clearCache = function() {
-      matter3.cache = {};
+    matter5.cache = {};
+    matter5.clearCache = function() {
+      matter5.cache = {};
     };
-    module2.exports = matter3;
+    module2.exports = matter5;
   }
 });
 
 // src/harnesses/opencode/hooks/kk-session-start.ts
 init_cjs_shims();
-var import_node_fs11 = require("fs");
-var import_node_path11 = require("path");
+var import_node_fs12 = require("fs");
+var import_node_path14 = require("path");
 
 // src/lib/hook-entry.ts
 init_cjs_shims();
@@ -3621,6 +3621,11 @@ init_cjs_shims();
 var import_node_fs2 = require("fs");
 var import_node_path2 = require("path");
 var import_node_url = require("url");
+var NOTIFICATION_ICON_PNG = "notification-icon.png";
+function notificationIconPath(kkDir) {
+  const png = (0, import_node_path2.join)(kkDir, "assets", NOTIFICATION_ICON_PNG);
+  return (0, import_node_fs2.existsSync)(png) ? png : null;
+}
 function findRepoRoot(from = process.cwd()) {
   let cur = (0, import_node_path2.resolve)(from);
   while (true) {
@@ -3758,16 +3763,22 @@ function runHookEntry(options2) {
 
 // src/lib/session-start.ts
 init_cjs_shims();
-var import_node_fs10 = require("fs");
-var import_node_path10 = require("path");
-var import_gray_matter2 = __toESM(require_gray_matter(), 1);
+var import_node_fs11 = require("fs");
+var import_node_os = require("os");
+var import_node_path13 = require("path");
+var import_gray_matter4 = __toESM(require_gray_matter(), 1);
+
+// src/lib/freshness.ts
+init_cjs_shims();
+var import_node_child_process2 = require("child_process");
+var import_node_path7 = require("path");
 
 // src/lib/nodes.ts
 init_cjs_shims();
 var import_node_crypto = require("crypto");
-var import_node_fs3 = require("fs");
-var import_node_path3 = require("path");
-var import_gray_matter = __toESM(require_gray_matter(), 1);
+var import_node_fs5 = require("fs");
+var import_node_path6 = require("path");
+var import_gray_matter2 = __toESM(require_gray_matter(), 1);
 
 // node_modules/zod/index.js
 init_cjs_shims();
@@ -7829,12 +7840,52 @@ var coerce = {
 };
 var NEVER = INVALID;
 
+// src/lib/folder-summaries.ts
+init_cjs_shims();
+var import_node_fs4 = require("fs");
+var import_node_path4 = require("path");
+var import_gray_matter = __toESM(require_gray_matter(), 1);
+
+// src/lib/fs-atomic.ts
+init_cjs_shims();
+var import_node_fs3 = require("fs");
+var import_node_path3 = require("path");
+function atomicWriteJson(file, data) {
+  (0, import_node_fs3.mkdirSync)((0, import_node_path3.dirname)(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  (0, import_node_fs3.writeFileSync)(tmp, `${JSON.stringify(data, null, 2)}
+`);
+  (0, import_node_fs3.renameSync)(tmp, file);
+}
+function readJsonValidated(file, schema, fallback) {
+  if (!(0, import_node_fs3.existsSync)(file)) return fallback;
+  try {
+    const raw = JSON.parse((0, import_node_fs3.readFileSync)(file, "utf8"));
+    const parsed = schema.safeParse(raw);
+    if (parsed.success) return parsed.data;
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// src/lib/folder-summaries.ts
+var FolderSummaryRegistrySchema = external_exports.object({
+  schema_version: external_exports.literal(1),
+  summaries: external_exports.record(external_exports.string())
+}).strict();
+
 // src/lib/migrate-guidance.ts
 init_cjs_shims();
+var MIGRATE_COMMAND_HINT = "the `/kk-migrate` skill in your agent session (migration now requires an interactive session)";
+
+// src/lib/node-sections.ts
+init_cjs_shims();
+var import_node_path5 = require("path");
 
 // src/lib/schemas.ts
 init_cjs_shims();
-var NODE_SCHEMA_VERSION = 2;
+var NODE_SCHEMA_VERSION = 3;
 var CaptureTriggerSchema = external_exports.enum(["stop", "session_end", "pre_compact", "manual"]);
 var ProposalStatusSchema = external_exports.enum(["pending", "done", "failed", "skipped"]);
 var SessionLogFrontmatterSchema = external_exports.object({
@@ -7886,17 +7937,30 @@ var ModelChoiceSchema = external_exports.discriminatedUnion("harness", [
   CopilotModelChoiceSchema
 ]);
 var ProposalCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var ProposalOutputSchema = external_exports.object({
   practice: external_exports.array(ProposalCandidateSchema),
   map: external_exports.array(ProposalCandidateSchema)
 });
+var PromptEvalFacetJudgmentSchema = external_exports.object({
+  facet_id: external_exports.string().min(1),
+  verdict: external_exports.enum(["entailed", "not_entailed", "contradicted"]),
+  evidence: external_exports.string().min(1).nullable()
+}).strict();
+var PromptEvalComparisonSchema = external_exports.object({
+  expected_point_id: external_exports.string().min(1),
+  proposal_id: external_exports.string().min(1),
+  facets: external_exports.array(PromptEvalFacetJudgmentSchema)
+}).strict();
+var PromptEvalJudgeOutputSchema = external_exports.object({
+  comparisons: external_exports.array(PromptEvalComparisonSchema)
+}).strict();
 var StateFileSchema = external_exports.object({
   schema_version: external_exports.literal(1),
   last_nudged_at: external_exports.string().nullable().optional()
@@ -7915,31 +7979,38 @@ var UsageRecordSchema = external_exports.object({
   used_at: external_exports.string()
 });
 var NodeKindSchema = external_exports.enum(["practice", "map"]);
-var NodeFrontmatterSchema = external_exports.object({
+var PackManifestSchema = external_exports.object({
+  name: external_exports.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  version: external_exports.string().min(1),
   schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
-  id: external_exports.string(),
+  summary: external_exports.string().min(1),
+  homepage: external_exports.string().url().optional()
+}).strict();
+var NodeFrontmatterSchema = external_exports.object({
+  type: NodeKindSchema,
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  description: external_exports.string(),
   tags: external_exports.array(external_exports.string()),
-  derived_from: external_exports.array(external_exports.string()),
-  relates_to: external_exports.array(external_exports.string()),
+  kk_schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
+  kk_id: external_exports.string(),
+  kk_derived_from: external_exports.array(external_exports.string()),
+  kk_relates_to: external_exports.array(external_exports.string()),
   // Cross-tree edges resolved by id. `relates_to` is a loose association;
   // `depends_on` records that this node genuinely depends on another. Both are
   // rendered in GRAPH.md and dangling-checked by lint. Defaulted so nodes
   // written before the field existed still parse.
-  depends_on: external_exports.array(external_exports.string()).default([]),
-  confidence: ConfidenceSchema,
-  summary: external_exports.string()
+  kk_depends_on: external_exports.array(external_exports.string()).default([]),
+  kk_confidence: ConfidenceSchema
 });
 var CuratorProposedNodeSchema = external_exports.object({
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  type: NodeKindSchema,
   tags: external_exports.array(external_exports.string()),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema,
-  relates_to: external_exports.array(external_exports.string()),
-  depends_on: external_exports.array(external_exports.string()).default([])
+  kk_confidence: ConfidenceSchema,
+  kk_relates_to: external_exports.array(external_exports.string()),
+  kk_depends_on: external_exports.array(external_exports.string()).default([])
 }).strict();
 var CuratorActionSchema = external_exports.object({
   action: external_exports.enum(["add", "modify", "contradict", "drop"]),
@@ -7979,12 +8050,12 @@ var GraphFrontmatterSchema = external_exports.object({
   node_count: external_exports.number().int().nonnegative()
 });
 var BootstrapCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var BootstrapOutputSchema = external_exports.object({
   practice: external_exports.array(BootstrapCandidateSchema),
@@ -8000,6 +8071,10 @@ var SettingsSchema = external_exports.object({
   curationThreshold: external_exports.number().int().positive().optional(),
   logsRetentionDays: external_exports.number().int().positive().optional(),
   lintEveryNSessions: external_exports.number().int().positive().optional(),
+  notifications: external_exports.object({
+    enabled: external_exports.boolean().optional(),
+    backends: external_exports.object({}).strict().optional()
+  }).strict().optional(),
   proposalModel: ModelChoiceSchema.optional(),
   curatorModel: ModelChoiceSchema.optional(),
   bootstrapModel: ModelChoiceSchema.optional(),
@@ -8037,82 +8112,340 @@ var MemoryLedgerSchema = external_exports.object({
 
 // src/lib/nodes.ts
 var INDEX_FILENAME = "index.md";
+var RESERVED_NODE_FILENAMES = /* @__PURE__ */ new Set([INDEX_FILENAME, "log.md"]);
+var InvalidNodeFrontmatterError = class extends Error {
+  failures;
+  constructor(failures) {
+    super(formatFailures(failures));
+    this.name = "InvalidNodeFrontmatterError";
+    this.failures = failures;
+  }
+};
+var OldLayoutError = class extends Error {
+  constructor(detail) {
+    super(
+      `${detail} This knowledge base is not readable by kenkeep's current node schema (schema_version ${NODE_SCHEMA_VERSION}). Migrate the knowledge base with ${MIGRATE_COMMAND_HINT}, then review the result with \`git diff\`.`
+    );
+    this.name = "OldLayoutError";
+  }
+};
+var LEGACY_KIND_DIRS = ["practice", "map"];
+function assertNotOldLayout(nodesDir) {
+  if (!(0, import_node_fs5.existsSync)(nodesDir)) return;
+  for (const kind of LEGACY_KIND_DIRS) {
+    const dir = (0, import_node_path6.join)(nodesDir, kind);
+    if (!(0, import_node_fs5.existsSync)(dir) || !isDirectory(dir)) continue;
+    const hasLeafDocs = (0, import_node_fs5.readdirSync)(dir).some((name) => name.endsWith(".md") && name !== "index.md");
+    const hasIndex = (0, import_node_fs5.existsSync)((0, import_node_path6.join)(dir, "index.md"));
+    if (hasLeafDocs && !hasIndex) {
+      throw new OldLayoutError(
+        `Detected the legacy nodes/${kind}/ bucket with leaf documents and no index.md.`
+      );
+    }
+  }
+}
+function isDirectory(p) {
+  try {
+    return (0, import_node_fs5.statSync)(p).isDirectory();
+  } catch {
+    return false;
+  }
+}
+function readAllNodes(nodesDir) {
+  assertNotOldLayout(nodesDir);
+  const out = [];
+  const failures = [];
+  if ((0, import_node_fs5.existsSync)(nodesDir)) {
+    collectLeafNodes(nodesDir, nodesDir, out, failures);
+  }
+  out.sort((a, b) => a.relPath.localeCompare(b.relPath));
+  if (failures.length > 0) {
+    throw new InvalidNodeFrontmatterError(failures);
+  }
+  return out;
+}
+function collectLeafNodes(rootDir, currentDir, out, failures) {
+  const names = (0, import_node_fs5.readdirSync)(currentDir, { withFileTypes: true }).sort(
+    (a, b) => a.name.localeCompare(b.name)
+  );
+  for (const entry of names) {
+    const fullPath = (0, import_node_path6.join)(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      collectLeafNodes(rootDir, fullPath, out, failures);
+      continue;
+    }
+    if (!entry.name.endsWith(".md")) continue;
+    if (RESERVED_NODE_FILENAMES.has(entry.name)) continue;
+    const raw = (0, import_node_fs5.readFileSync)(fullPath, "utf8");
+    let parsed;
+    try {
+      parsed = (0, import_gray_matter2.default)(raw);
+    } catch (err) {
+      failures.push({
+        file: fullPath,
+        reason: `YAML frontmatter parse error: ${err.message}`,
+        issues: []
+      });
+      continue;
+    }
+    const legacySchemaVersion = parsed.data.schema_version;
+    if (typeof legacySchemaVersion === "number" && legacySchemaVersion < NODE_SCHEMA_VERSION) {
+      throw new OldLayoutError(
+        `Detected node ${fullPath} with legacy schema_version ${legacySchemaVersion}.`
+      );
+    }
+    const result = NodeFrontmatterSchema.safeParse(parsed.data);
+    if (!result.success) {
+      failures.push({
+        file: fullPath,
+        reason: "frontmatter does not match NodeFrontmatterSchema",
+        issues: result.error.issues
+      });
+      continue;
+    }
+    const relPath = toPosixRel(rootDir, fullPath);
+    out.push({
+      path: fullPath,
+      filename: entry.name,
+      relPath,
+      relDir: import_node_path6.posix.dirname(relPath) === "." ? "" : import_node_path6.posix.dirname(relPath),
+      frontmatter: result.data,
+      body: parsed.content
+    });
+  }
+}
+function toPosixRel(rootDir, fullPath) {
+  return (0, import_node_path6.relative)(rootDir, fullPath).split(import_node_path6.sep).join(import_node_path6.posix.sep);
+}
+function formatFailures(failures) {
+  const lines = [`Invalid node frontmatter in ${failures.length} file(s):`];
+  for (const f of failures) {
+    lines.push(`  ${f.file}: ${f.reason}`);
+    for (const issue of f.issues) {
+      lines.push(`    - ${formatIssue(issue)}`);
+    }
+  }
+  return lines.join("\n");
+}
+function formatIssue(issue) {
+  const path = issue.path.length > 0 ? issue.path.join(".") : "(root)";
+  return `${path}: ${issue.message}`;
+}
 function computeNodesHash(nodesDir) {
   const entries = [];
-  if ((0, import_node_fs3.existsSync)(nodesDir)) {
+  if ((0, import_node_fs5.existsSync)(nodesDir)) {
     walkMarkdown(nodesDir, nodesDir, entries);
   }
   entries.sort();
   return (0, import_node_crypto.createHash)("sha256").update(entries.join("\n"), "utf8").digest("hex");
 }
 function walkMarkdown(rootDir, currentDir, out) {
-  for (const name of (0, import_node_fs3.readdirSync)(currentDir, { withFileTypes: true })) {
-    const fullPath = (0, import_node_path3.join)(currentDir, name.name);
+  for (const name of (0, import_node_fs5.readdirSync)(currentDir, { withFileTypes: true })) {
+    const fullPath = (0, import_node_path6.join)(currentDir, name.name);
     if (name.isDirectory()) {
       walkMarkdown(rootDir, fullPath, out);
       continue;
     }
     if (!name.name.endsWith(".md")) continue;
-    if (name.name === INDEX_FILENAME) continue;
-    const rel = (0, import_node_path3.relative)(rootDir, fullPath).split(import_node_path3.sep).join(import_node_path3.posix.sep);
-    const sha = (0, import_node_crypto.createHash)("sha256").update((0, import_node_fs3.readFileSync)(fullPath)).digest("hex");
+    if (RESERVED_NODE_FILENAMES.has(name.name)) continue;
+    const rel = (0, import_node_path6.relative)(rootDir, fullPath).split(import_node_path6.sep).join(import_node_path6.posix.sep);
+    const sha = (0, import_node_crypto.createHash)("sha256").update((0, import_node_fs5.readFileSync)(fullPath)).digest("hex");
     out.push(`${rel}	${sha}`);
   }
 }
 
-// src/lib/lint-state.ts
-init_cjs_shims();
-var import_node_fs9 = require("fs");
-var import_node_path9 = require("path");
-
-// src/lib/fs-atomic.ts
-init_cjs_shims();
-var import_node_fs4 = require("fs");
-var import_node_path4 = require("path");
-function atomicWriteJson(file, data) {
-  (0, import_node_fs4.mkdirSync)((0, import_node_path4.dirname)(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  (0, import_node_fs4.writeFileSync)(tmp, `${JSON.stringify(data, null, 2)}
-`);
-  (0, import_node_fs4.renameSync)(tmp, file);
-}
-function readJsonValidated(file, schema, fallback) {
-  if (!(0, import_node_fs4.existsSync)(file)) return fallback;
+// src/lib/freshness.ts
+var ROOT_BRANCH_LABEL = "(root)";
+var KK_PATH_PREFIX = ".ai/kenkeep/";
+var EMPTY_REPORT = {
+  available: false,
+  consideredNodes: 0,
+  flaggedCount: 0,
+  flagged: [],
+  perBranch: []
+};
+function computeFreshness(opts) {
   try {
-    const raw = JSON.parse((0, import_node_fs4.readFileSync)(file, "utf8"));
-    const parsed = schema.safeParse(raw);
-    if (parsed.success) return parsed.data;
-    return fallback;
+    let nodes;
+    try {
+      nodes = readAllNodes(opts.nodesDir);
+    } catch {
+      return EMPTY_REPORT;
+    }
+    if (nodes.length === 0) return EMPTY_REPORT;
+    if (!isGitWorkTree(opts.root)) return EMPTY_REPORT;
+    const tracked = trackedFiles(opts.root);
+    const pathToRecency = pathRecencyIndex(opts.root, opts.maxCommits);
+    if (pathToRecency.size === 0) return EMPTY_REPORT;
+    const flagged = [];
+    for (const node of nodes) {
+      const nodeRel = toPosixRel2(opts.root, node.path);
+      const baseline = pathToRecency.get(nodeRel);
+      if (baseline === void 0) continue;
+      const referenced = referencedSourcePaths(node, tracked, nodeRel);
+      const changed = [];
+      for (const ref of referenced) {
+        const changeIndex = pathToRecency.get(ref);
+        if (changeIndex !== void 0 && changeIndex < baseline) changed.push(ref);
+      }
+      if (changed.length > 0) {
+        flagged.push({
+          id: node.frontmatter.kk_id,
+          branch: branchOf(node),
+          changedPaths: changed.sort((a, b) => a.localeCompare(b))
+        });
+      }
+    }
+    flagged.sort((a, b) => a.id.localeCompare(b.id));
+    return {
+      available: true,
+      consideredNodes: nodes.length,
+      flaggedCount: flagged.length,
+      flagged,
+      perBranch: rollupByBranch(flagged)
+    };
   } catch {
-    return fallback;
+    return EMPTY_REPORT;
   }
 }
+function branchOf(node) {
+  if (node.relDir === "") return ROOT_BRANCH_LABEL;
+  const top = node.relDir.split("/")[0];
+  return top && top.length > 0 ? top : ROOT_BRANCH_LABEL;
+}
+function rollupByBranch(flagged) {
+  const counts = /* @__PURE__ */ new Map();
+  for (const f of flagged) counts.set(f.branch, (counts.get(f.branch) ?? 0) + 1);
+  return [...counts.entries()].map(([branch, count]) => ({ branch, flagged: count })).sort((a, b) => b.flagged - a.flagged || a.branch.localeCompare(b.branch));
+}
+function referencedSourcePaths(node, tracked, nodeRel) {
+  const out = /* @__PURE__ */ new Set();
+  const add = (candidate) => {
+    if (candidate === null) return;
+    if (candidate === nodeRel) return;
+    if (candidate.startsWith(KK_PATH_PREFIX)) return;
+    if (tracked.has(candidate)) out.add(candidate);
+  };
+  for (const token of extractBodyPathTokens(node.body)) {
+    add(resolveToRepoRel(token, node.relDir));
+  }
+  for (const ref of node.frontmatter.kk_derived_from) {
+    add(resolveToRepoRel(ref, node.relDir));
+  }
+  return out;
+}
+var MD_LINK_RE = /\]\(([^)\s]+)\)/g;
+var INLINE_CODE_RE = /`([^`\n]+)`/g;
+function extractBodyPathTokens(body) {
+  const tokens = [];
+  for (const m of body.matchAll(MD_LINK_RE)) {
+    if (m[1] !== void 0) tokens.push(m[1]);
+  }
+  for (const m of body.matchAll(INLINE_CODE_RE)) {
+    if (m[1] !== void 0) tokens.push(m[1]);
+  }
+  return tokens;
+}
+function resolveToRepoRel(raw, nodeRelDir) {
+  let token = raw.trim();
+  if (token.length === 0) return null;
+  const hash = token.indexOf("#");
+  if (hash >= 0) token = token.slice(0, hash);
+  if (token.length === 0) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(token) || token.startsWith("//")) return null;
+  if (token.startsWith("./")) token = token.slice(2);
+  const candidates = [];
+  if (token.startsWith("/")) {
+    candidates.push(import_node_path7.posix.normalize(token.slice(1)));
+  } else {
+    candidates.push(import_node_path7.posix.normalize(token));
+    if (nodeRelDir.length > 0) {
+      candidates.push(import_node_path7.posix.normalize(import_node_path7.posix.join(".ai/kenkeep/nodes", nodeRelDir, token)));
+    }
+  }
+  for (const c of candidates) {
+    if (c.length === 0 || c === "." || c.startsWith("..")) continue;
+    if (!c.includes("/")) continue;
+    return c;
+  }
+  return null;
+}
+function toPosixRel2(root, absPath) {
+  return (0, import_node_path7.relative)(root, absPath).split(import_node_path7.sep).join(import_node_path7.posix.sep);
+}
+function isGitWorkTree(root) {
+  try {
+    const out = (0, import_node_child_process2.execFileSync)("git", ["rev-parse", "--is-inside-work-tree"], {
+      cwd: root,
+      stdio: "pipe"
+    }).toString().trim();
+    return out === "true";
+  } catch {
+    return false;
+  }
+}
+function trackedFiles(root) {
+  const out = (0, import_node_child_process2.execFileSync)("git", ["ls-files", "-z"], { cwd: root, stdio: "pipe" }).toString();
+  const set = /* @__PURE__ */ new Set();
+  for (const p of out.split("\0")) {
+    if (p.length > 0) set.add(p);
+  }
+  return set;
+}
+var COMMIT_MARK = "commit";
+function pathRecencyIndex(root, maxCommits) {
+  const args = ["log", `--format=${COMMIT_MARK}%H`, "--name-only", "--no-renames"];
+  if (maxCommits !== void 0 && maxCommits > 0) args.push("-n", String(maxCommits));
+  args.push("HEAD");
+  const out = (0, import_node_child_process2.execFileSync)("git", args, {
+    cwd: root,
+    stdio: "pipe",
+    maxBuffer: 64 * 1024 * 1024
+  }).toString();
+  const map = /* @__PURE__ */ new Map();
+  let index = -1;
+  for (const line of out.split("\n")) {
+    if (line.startsWith(COMMIT_MARK)) {
+      index += 1;
+      continue;
+    }
+    if (line.length === 0 || index < 0) continue;
+    if (!map.has(line)) map.set(line, index);
+  }
+  return map;
+}
+
+// src/lib/lint-state.ts
+init_cjs_shims();
+var import_node_fs10 = require("fs");
+var import_node_path12 = require("path");
 
 // src/lib/lint.ts
 init_cjs_shims();
-var import_node_fs7 = require("fs");
-var import_node_path7 = require("path");
+var import_node_fs8 = require("fs");
+var import_node_path10 = require("path");
+var import_gray_matter3 = __toESM(require_gray_matter(), 1);
 
 // src/lib/agents-block.ts
 init_cjs_shims();
-var import_node_fs5 = require("fs");
-var import_node_path5 = require("path");
+var import_node_fs6 = require("fs");
+var import_node_path8 = require("path");
 var AGENTS_POINTER = [
-  "Curated project knowledge lives in [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the entry catalog of the knowledge base. Enter there and descend before designing a non-trivial change:",
+  "You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry catalog for this repo. Enter there and descend using progressive disclosure principles.",
   "",
   KK_NAVIGATION_DIRECTIVE
 ].join("\n");
 
 // src/lib/redirects.ts
 init_cjs_shims();
-var import_node_fs6 = require("fs");
-var import_node_path6 = require("path");
+var import_node_fs7 = require("fs");
+var import_node_path9 = require("path");
 var RedirectsLedgerSchema = external_exports.record(external_exports.string(), external_exports.array(external_exports.string()));
 
 // src/lib/settings.ts
 init_cjs_shims();
-var import_node_fs8 = require("fs");
-var import_node_path8 = require("path");
+var import_node_fs9 = require("fs");
+var import_node_path11 = require("path");
 
 // node_modules/js-yaml/dist/js-yaml.mjs
 init_cjs_shims();
@@ -10481,7 +10814,11 @@ var index_vite_proxy_tmp_default = import_js_yaml.default;
 var SETTINGS_DEFAULTS = {
   curationThreshold: 20,
   logsRetentionDays: 30,
-  lintEveryNSessions: 50
+  lintEveryNSessions: 50,
+  notifications: {
+    enabled: true,
+    backends: {}
+  }
 };
 var MODEL_CHOICE_KEYS = ["proposalModel", "curatorModel", "bootstrapModel"];
 function resolveSettings(opts = {}) {
@@ -10499,7 +10836,14 @@ function applyOverrides(target, src) {
   for (const key of Object.keys(SETTINGS_DEFAULTS)) {
     const value = src[key];
     if (value !== void 0) {
-      target[key] = value;
+      if (key === "notifications") {
+        target.notifications = {
+          enabled: src.notifications?.enabled ?? SETTINGS_DEFAULTS.notifications.enabled,
+          backends: src.notifications?.backends ?? SETTINGS_DEFAULTS.notifications.backends
+        };
+      } else {
+        target[key] = value;
+      }
     }
   }
   for (const key of MODEL_CHOICE_KEYS) {
@@ -10509,8 +10853,8 @@ function applyOverrides(target, src) {
   if (src.cliDefaultHarness !== void 0) target.cliDefaultHarness = src.cliDefaultHarness;
 }
 function loadFile(file) {
-  if (!(0, import_node_fs8.existsSync)(file)) return null;
-  const raw = (0, import_node_fs8.readFileSync)(file, "utf8");
+  if (!(0, import_node_fs9.existsSync)(file)) return null;
+  const raw = (0, import_node_fs9.readFileSync)(file, "utf8");
   let parsed;
   try {
     parsed = index_vite_proxy_tmp_default.load(raw);
@@ -10533,10 +10877,57 @@ var DEFAULT_LINT_STATE = {
   last_findings: 0
 };
 function lintStateFile(stateDir) {
-  return (0, import_node_path9.join)(stateDir, "lint-state.json");
+  return (0, import_node_path12.join)(stateDir, "lint-state.json");
 }
 function readLintState(file) {
   return readJsonValidated(file, LintStateFileSchema, { ...DEFAULT_LINT_STATE });
+}
+
+// src/lib/notifications.ts
+init_cjs_shims();
+var import_node_child_process3 = require("child_process");
+function escapeAppleScriptString(value) {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n");
+}
+function buildNotificationCommand(platform, notification, iconPath) {
+  if (platform === "darwin") {
+    return {
+      command: "osascript",
+      args: [
+        "-e",
+        `display notification "${escapeAppleScriptString(notification.body)}" with title "${escapeAppleScriptString(notification.title)}"`
+      ]
+    };
+  }
+  if (platform === "linux") {
+    const args = ["--app-name=kenkeep"];
+    if (iconPath) {
+      args.push(`--icon=${iconPath}`);
+    }
+    args.push(notification.title, notification.body);
+    return {
+      command: "notify-send",
+      args
+    };
+  }
+  return null;
+}
+function sendOsNotification(notification, opts = {}) {
+  const platform = opts.platform ?? process.platform;
+  const command = buildNotificationCommand(platform, notification, opts.iconPath);
+  if (command === null) return;
+  const spawn2 = opts.spawn ?? import_node_child_process3.spawn;
+  try {
+    const child = spawn2(command.command, command.args, {
+      detached: true,
+      shell: false,
+      stdio: "ignore"
+    });
+    child.on?.("error", () => {
+    });
+    child.unref?.();
+  } catch {
+  }
 }
 
 // src/lib/state.ts
@@ -10552,11 +10943,32 @@ function writeState(file, state) {
 // src/lib/session-start.ts
 var DEFAULT_NUDGE_THRESHOLD = 20;
 var DEFAULT_STALE_DAYS = 7;
+var SESSION_START_FRESHNESS_MAX_COMMITS = 500;
+function budgetedFreshnessProbe(opts) {
+  try {
+    return computeFreshness({
+      root: opts.root,
+      nodesDir: opts.nodesDir,
+      maxCommits: SESSION_START_FRESHNESS_MAX_COMMITS
+    });
+  } catch {
+    return null;
+  }
+}
+function freshnessAdvisoryLine(report) {
+  if (report === null || !report.available || report.flaggedCount === 0) return null;
+  const branches = report.perBranch.slice(0, 2).map((b) => `\`${b.branch}/\``).join(", ");
+  const suffix = branches.length > 0 ? ` (most affected: ${branches})` : "";
+  return `${report.flaggedCount} node(s) may be stale \u2014 code changed since curation${suffix}.`;
+}
 var KK_NAVIGATION_DIRECTIVE = "> kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.";
 function buildSessionStartContext(ctx) {
   const now = ctx.now ?? (() => /* @__PURE__ */ new Date());
   const threshold = ctx.threshold ?? DEFAULT_NUDGE_THRESHOLD;
   const staleDays = ctx.staleDays ?? DEFAULT_STALE_DAYS;
+  const repoRoot = ctx.repoRoot ?? (0, import_node_path13.dirname)((0, import_node_path13.dirname)(ctx.kkDir));
+  const projectName = (0, import_node_path13.basename)(repoRoot) || repoRoot;
+  const hostName = ctx.hostName ?? (0, import_node_os.hostname)();
   const { content: indexBody, frontmatterHash, missing } = loadIndex(ctx.kkDir);
   const liveHash = computeNodesHash(ctx.nodesDir);
   const indexStale = !missing && frontmatterHash !== null && frontmatterHash !== liveHash;
@@ -10581,66 +10993,57 @@ function buildSessionStartContext(ctx) {
     lines.push("");
     lines.push(KK_NAVIGATION_DIRECTIVE);
   }
-  if (indexStale) {
-    lines.push("");
-    lines.push(
-      `> kenkeep index is stale, run \`npx kenkeep index rebuild\` to refresh (live hash differs from ENTRY.md \`nodes_hash\`).`
-    );
-  }
-  if (shouldNudge) {
-    const oldestPhrase = oldestAgeDays === 0 ? "captured today" : `oldest pending: ${oldestAgeDays} day(s)`;
-    const copyPaste = "Run `/kk-curate` (or `npx kenkeep curate`). Curation is simple; a mid-tier model at moderate effort is sufficient and cheaper.";
-    lines.push("");
-    if (loud) {
-      lines.push("> \u{1F6A8} kenkeep curation queue is overdue");
-      lines.push(
-        `> ${pending} pending session log(s), ${summary.candidateCount} candidate proposal(s), ${oldestPhrase}`
-      );
-      lines.push(`> ${copyPaste}`);
-    } else {
-      lines.push(
-        `> ${pending} pending session log(s), ${summary.candidateCount} candidate proposal(s), ${oldestPhrase}`
-      );
-      lines.push(`> ${copyPaste}`);
-    }
-  }
   let lintNudged = false;
   if (ctx.lintStateFile !== void 0) {
     const lintState = readLintState(ctx.lintStateFile);
     if (lintState.last_errors > 0 || lintState.last_findings > 0) {
-      lines.push("");
-      lines.push(
-        `> Last kenkeep lint ${lintState.last_lint_at}: ${lintState.last_errors} error(s), ${lintState.last_findings} finding(s). Run \`npx kenkeep lint --verbose\` for details.`
-      );
       lintNudged = true;
     }
   }
-  if (shouldNudge) {
-    writeState(ctx.stateFile, { ...state, last_nudged_at: nowDate.toISOString() });
-  }
-  return {
-    additionalContext: lines.join("\n") + "\n",
+  const freshnessReport = (ctx.freshness ?? budgetedFreshnessProbe)({
+    root: repoRoot,
+    nodesDir: ctx.nodesDir
+  });
+  const freshnessAdvisory = freshnessAdvisoryLine(freshnessReport);
+  const result = {
+    additionalContext: "",
     nudged: shouldNudge,
     lintNudged,
     indexMissing: missing,
     indexStale,
+    curationLoud: loud,
     pendingSessions: pending,
-    candidateCount: summary.candidateCount
+    candidateCount: summary.candidateCount,
+    oldestPendingAgeDays: summary.oldestCapturedAt === null ? null : oldestAgeDays,
+    freshnessAdvisory,
+    repoRoot,
+    projectName,
+    hostName
   };
+  const attentionBlock = buildActionableBlock(result, { includeLabel: true });
+  if (attentionBlock !== null) {
+    lines.push("");
+    lines.push(attentionBlock);
+  }
+  if (shouldNudge) {
+    writeState(ctx.stateFile, { ...state, last_nudged_at: nowDate.toISOString() });
+  }
+  result.additionalContext = lines.join("\n") + "\n";
+  return result;
 }
 function loadIndex(kkDir) {
   const base = kkDir.replace(/[\\/]$/, "");
   const entryFile = `${base}/ENTRY.md`;
-  const indexFile = (0, import_node_fs10.existsSync)(entryFile) ? entryFile : `${base}/INDEX.md`;
-  if (!(0, import_node_fs10.existsSync)(indexFile)) {
+  const indexFile = (0, import_node_fs11.existsSync)(entryFile) ? entryFile : `${base}/INDEX.md`;
+  if (!(0, import_node_fs11.existsSync)(indexFile)) {
     return {
       content: stubIndex(),
       frontmatterHash: null,
       missing: true
     };
   }
-  const raw = (0, import_node_fs10.readFileSync)(indexFile, "utf8");
-  const parsed = (0, import_gray_matter2.default)(raw);
+  const raw = (0, import_node_fs11.readFileSync)(indexFile, "utf8");
+  const parsed = (0, import_gray_matter4.default)(raw);
   const result = IndexFrontmatterSchema.safeParse(parsed.data);
   const hash = result.success ? normalizeNodesHash(result.data.nodes_hash) : null;
   return {
@@ -10660,17 +11063,17 @@ function normalizeNodesHash(value) {
   return value.startsWith("sha256:") ? value.slice(7) : value;
 }
 function summarizePendingSessions(sessionsDir) {
-  if (!(0, import_node_fs10.existsSync)(sessionsDir)) {
+  if (!(0, import_node_fs11.existsSync)(sessionsDir)) {
     return { pending: 0, candidateCount: 0, oldestCapturedAt: null };
   }
   let pending = 0;
   let candidateCount = 0;
   let oldest = null;
-  for (const name of (0, import_node_fs10.readdirSync)(sessionsDir)) {
+  for (const name of (0, import_node_fs11.readdirSync)(sessionsDir)) {
     if (!name.endsWith(".md")) continue;
-    const file = (0, import_node_path10.join)(sessionsDir, name);
+    const file = (0, import_node_path13.join)(sessionsDir, name);
     try {
-      const parsed = (0, import_gray_matter2.default)((0, import_node_fs10.readFileSync)(file, "utf8"));
+      const parsed = (0, import_gray_matter4.default)((0, import_node_fs11.readFileSync)(file, "utf8"));
       const fm = SessionLogFrontmatterSchema.safeParse(parsed.data);
       if (!fm.success) continue;
       const status = fm.data.proposal_status;
@@ -10695,17 +11098,92 @@ function summarizePendingSessions(sessionsDir) {
   return { pending, candidateCount, oldestCapturedAt: oldest };
 }
 function buildNudgeContent(result) {
-  const statusLine = result.nudged ? `\u{1F6A8} kenkeep curation overdue: ${result.pendingSessions} pending, ${result.candidateCount} candidates \u2014 run /kk-curate` : `\u{1F4CB} kenkeep queue: ${result.pendingSessions} pending session log(s), ${result.candidateCount} candidate(s)`;
+  const identity = `${result.projectName} on ${result.hostName}`;
+  const statusLine = primaryAction(result) ?? `kenkeep: ${identity}. Curation queue: ${result.pendingSessions} session log(s) awaiting curation, ${result.candidateCount} candidate(s).`;
   let content = statusLine + "\n\n" + result.additionalContext;
   if (result.nudged) {
     const box = `\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510
 \u2502 \u{1F6A8} kenkeep curation is overdue       \u2502
 \u2502 Run /kk-curate to process them.      \u2502
 \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518
-${result.pendingSessions} pending session(s), ${result.candidateCount} candidate(s)`;
-    content += "\n> IMPORTANT: After completing your response, append the following block verbatim inside a code fence as an addendum at the very end:\n>\n> ```\n> " + box.split("\n").join("\n> ") + "\n> ```\n";
+${result.pendingSessions} session(s) awaiting curation, ${result.candidateCount} candidate(s)`;
+    content += "\nIMPORTANT: After completing your response, append the following block verbatim at the very end:\n" + box + "\n";
   }
   return { statusLine, content };
+}
+function buildSessionStartNotifications(result) {
+  const body = buildActionableBlock(result, { includeLabel: false });
+  if (body === null) return [];
+  return [
+    {
+      title: `kenkeep: ${result.projectName} on ${result.hostName}`,
+      body
+    }
+  ];
+}
+function sendSessionStartNotifications(settings, result, kkDir) {
+  if (!settings.notifications.enabled) return;
+  const iconPath = notificationIconPath(kkDir);
+  for (const notification of buildSessionStartNotifications(result)) {
+    sendOsNotification(notification, { iconPath });
+  }
+}
+function buildActionableSignals(result) {
+  const signals = [];
+  if (result.indexStale) {
+    signals.push({
+      severity: 2,
+      issue: "ENTRY.md is stale because nodes changed since the last index rebuild.",
+      action: "Run npx kenkeep index rebuild."
+    });
+  }
+  if (result.nudged) {
+    const ageSuffix = result.oldestPendingAgeDays === null ? "" : result.oldestPendingAgeDays === 0 ? " Oldest uncurated capture: today." : ` Oldest uncurated capture: ${result.oldestPendingAgeDays} day(s) old.`;
+    signals.push({
+      severity: result.curationLoud ? 3 : 1,
+      issue: `${result.curationLoud ? "Curation queue is overdue" : "Curation queue awaits review"}: ${result.pendingSessions} session log(s) awaiting curation, ${result.candidateCount} candidate proposal(s).${ageSuffix}`,
+      action: "Run /kk-curate."
+    });
+  }
+  if (result.lintNudged) {
+    signals.push({
+      severity: 2,
+      issue: "Lint findings were recorded in the last kenkeep lint run.",
+      action: "Run npx kenkeep lint --verbose."
+    });
+  }
+  if (result.freshnessAdvisory !== null) {
+    signals.push({
+      severity: 2,
+      issue: result.freshnessAdvisory,
+      action: "Run npx kenkeep freshness --verbose."
+    });
+  }
+  return signals.sort((a, b) => b.severity - a.severity);
+}
+function buildActionableBlock(result, opts) {
+  const signals = buildActionableSignals(result);
+  if (signals.length === 0) return null;
+  const lines = [];
+  if (opts.includeLabel) {
+    lines.push("KENKEEP ATTENTION");
+  }
+  lines.push(`Project: ${result.projectName}`);
+  lines.push(`Host: ${result.hostName}`);
+  lines.push(`Path: ${result.repoRoot}`);
+  for (const signal of signals) {
+    lines.push("");
+    lines.push(`Issue: ${signal.issue}`);
+    lines.push(`Action: ${signal.action}`);
+  }
+  return lines.join("\n");
+}
+function primaryAction(result) {
+  const identity = `${result.projectName} on ${result.hostName}`;
+  const signals = buildActionableSignals(result);
+  const firstSignal = signals[0];
+  if (firstSignal === void 0) return null;
+  return `kenkeep: ${identity}. Action needed: ${firstSignal.action}`;
 }
 
 // src/harnesses/opencode/hooks/kk-session-start.ts
@@ -10719,7 +11197,7 @@ runHookEntry({
     const startCwd = typeof payload["cwd"] === "string" && payload["cwd"].length > 0 ? payload["cwd"] : process.cwd();
     const root = findRepoRoot(startCwd);
     const paths = repoPaths(root);
-    if (!(0, import_node_fs11.existsSync)(paths.installedVersionFile)) return;
+    if (!(0, import_node_fs12.existsSync)(paths.installedVersionFile)) return;
     try {
       process.stderr.write("\u{1F4D6} kenkeep Index: Loading knowledge base\u2026\n");
       const { settings } = resolveSettings({ projectFile: paths.projectConfigFile });
@@ -10727,14 +11205,15 @@ runHookEntry({
         kkDir: paths.kkDir,
         nodesDir: paths.nodesDir,
         sessionsDir: paths.sessionsDir,
-        stateFile: (0, import_node_path11.join)(paths.stateDir, "state.json"),
+        stateFile: (0, import_node_path14.join)(paths.stateDir, "state.json"),
         lintStateFile: lintStateFile(paths.stateDir),
         threshold: settings.curationThreshold
       });
+      sendSessionStartNotifications(settings, result, paths.kkDir);
       const { statusLine, content } = buildNudgeContent(result);
-      const target = (0, import_node_path11.join)(root, ".opencode", "AGENTS.md");
-      (0, import_node_fs11.mkdirSync)((0, import_node_path11.dirname)(target), { recursive: true });
-      (0, import_node_fs11.writeFileSync)(target, `${AGENTS_HEADER}${content}`);
+      const target = (0, import_node_path14.join)(root, ".opencode", "AGENTS.md");
+      (0, import_node_fs12.mkdirSync)((0, import_node_path14.dirname)(target), { recursive: true });
+      (0, import_node_fs12.writeFileSync)(target, `${AGENTS_HEADER}${content}`);
       process.stderr.write(`${statusLine}
 `);
       process.stderr.write("\u{1F9E0} kenkeep Index: Knowledge base loaded.\n");

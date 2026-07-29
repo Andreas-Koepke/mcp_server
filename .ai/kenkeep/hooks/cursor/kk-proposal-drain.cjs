@@ -10061,7 +10061,7 @@ var coerce = {
 var NEVER = INVALID;
 
 // src/lib/schemas.ts
-var NODE_SCHEMA_VERSION = 2;
+var NODE_SCHEMA_VERSION = 3;
 var CaptureTriggerSchema = external_exports.enum(["stop", "session_end", "pre_compact", "manual"]);
 var ProposalStatusSchema = external_exports.enum(["pending", "done", "failed", "skipped"]);
 var SessionLogFrontmatterSchema = external_exports.object({
@@ -10113,17 +10113,30 @@ var ModelChoiceSchema = external_exports.discriminatedUnion("harness", [
   CopilotModelChoiceSchema
 ]);
 var ProposalCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var ProposalOutputSchema = external_exports.object({
   practice: external_exports.array(ProposalCandidateSchema),
   map: external_exports.array(ProposalCandidateSchema)
 });
+var PromptEvalFacetJudgmentSchema = external_exports.object({
+  facet_id: external_exports.string().min(1),
+  verdict: external_exports.enum(["entailed", "not_entailed", "contradicted"]),
+  evidence: external_exports.string().min(1).nullable()
+}).strict();
+var PromptEvalComparisonSchema = external_exports.object({
+  expected_point_id: external_exports.string().min(1),
+  proposal_id: external_exports.string().min(1),
+  facets: external_exports.array(PromptEvalFacetJudgmentSchema)
+}).strict();
+var PromptEvalJudgeOutputSchema = external_exports.object({
+  comparisons: external_exports.array(PromptEvalComparisonSchema)
+}).strict();
 var StateFileSchema = external_exports.object({
   schema_version: external_exports.literal(1),
   last_nudged_at: external_exports.string().nullable().optional()
@@ -10142,31 +10155,38 @@ var UsageRecordSchema = external_exports.object({
   used_at: external_exports.string()
 });
 var NodeKindSchema = external_exports.enum(["practice", "map"]);
-var NodeFrontmatterSchema = external_exports.object({
+var PackManifestSchema = external_exports.object({
+  name: external_exports.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  version: external_exports.string().min(1),
   schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
-  id: external_exports.string(),
+  summary: external_exports.string().min(1),
+  homepage: external_exports.string().url().optional()
+}).strict();
+var NodeFrontmatterSchema = external_exports.object({
+  type: NodeKindSchema,
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  description: external_exports.string(),
   tags: external_exports.array(external_exports.string()),
-  derived_from: external_exports.array(external_exports.string()),
-  relates_to: external_exports.array(external_exports.string()),
+  kk_schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
+  kk_id: external_exports.string(),
+  kk_derived_from: external_exports.array(external_exports.string()),
+  kk_relates_to: external_exports.array(external_exports.string()),
   // Cross-tree edges resolved by id. `relates_to` is a loose association;
   // `depends_on` records that this node genuinely depends on another. Both are
   // rendered in GRAPH.md and dangling-checked by lint. Defaulted so nodes
   // written before the field existed still parse.
-  depends_on: external_exports.array(external_exports.string()).default([]),
-  confidence: ConfidenceSchema,
-  summary: external_exports.string()
+  kk_depends_on: external_exports.array(external_exports.string()).default([]),
+  kk_confidence: ConfidenceSchema
 });
 var CuratorProposedNodeSchema = external_exports.object({
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  type: NodeKindSchema,
   tags: external_exports.array(external_exports.string()),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema,
-  relates_to: external_exports.array(external_exports.string()),
-  depends_on: external_exports.array(external_exports.string()).default([])
+  kk_confidence: ConfidenceSchema,
+  kk_relates_to: external_exports.array(external_exports.string()),
+  kk_depends_on: external_exports.array(external_exports.string()).default([])
 }).strict();
 var CuratorActionSchema = external_exports.object({
   action: external_exports.enum(["add", "modify", "contradict", "drop"]),
@@ -10206,12 +10226,12 @@ var GraphFrontmatterSchema = external_exports.object({
   node_count: external_exports.number().int().nonnegative()
 });
 var BootstrapCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var BootstrapOutputSchema = external_exports.object({
   practice: external_exports.array(BootstrapCandidateSchema),
@@ -10227,6 +10247,10 @@ var SettingsSchema = external_exports.object({
   curationThreshold: external_exports.number().int().positive().optional(),
   logsRetentionDays: external_exports.number().int().positive().optional(),
   lintEveryNSessions: external_exports.number().int().positive().optional(),
+  notifications: external_exports.object({
+    enabled: external_exports.boolean().optional(),
+    backends: external_exports.object({}).strict().optional()
+  }).strict().optional(),
   proposalModel: ModelChoiceSchema.optional(),
   curatorModel: ModelChoiceSchema.optional(),
   bootstrapModel: ModelChoiceSchema.optional(),
@@ -12637,7 +12661,11 @@ var index_vite_proxy_tmp_default = import_js_yaml.default;
 var SETTINGS_DEFAULTS = {
   curationThreshold: 20,
   logsRetentionDays: 30,
-  lintEveryNSessions: 50
+  lintEveryNSessions: 50,
+  notifications: {
+    enabled: true,
+    backends: {}
+  }
 };
 var MODEL_CHOICE_KEYS = ["proposalModel", "curatorModel", "bootstrapModel"];
 function resolveSettings(opts = {}) {
@@ -12655,7 +12683,14 @@ function applyOverrides(target, src) {
   for (const key of Object.keys(SETTINGS_DEFAULTS)) {
     const value = src[key];
     if (value !== void 0) {
-      target[key] = value;
+      if (key === "notifications") {
+        target.notifications = {
+          enabled: src.notifications?.enabled ?? SETTINGS_DEFAULTS.notifications.enabled,
+          backends: src.notifications?.backends ?? SETTINGS_DEFAULTS.notifications.backends
+        };
+      } else {
+        target[key] = value;
+      }
     }
   }
   for (const key of MODEL_CHOICE_KEYS) {
@@ -20029,7 +20064,8 @@ async function runHeadlessCursor(promptBody, stdin, schema, opts = {}) {
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
-    reject: false
+    reject: false,
+    ...opts.cwd ? { cwd: opts.cwd } : {}
   });
   const stdout = proc.stdout;
   const stderr = proc.stderr;

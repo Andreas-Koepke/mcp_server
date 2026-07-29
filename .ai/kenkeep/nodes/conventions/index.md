@@ -20,7 +20,7 @@ _None yet._
 
 ### #conventions
 - Open [**Follow the module's PHP code style conventions**](practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
-- Open [**Use GitLab-native cross-reference syntax in this project**](../references/practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
+- Open [**Use GitLab-native cross-reference syntax in this project**](../gitlab/practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
 - Open [**Use the 50/72 conventional commit format with a By: byline**](practice-commit-message-format.md) — Subject like \`feat: #1234 Short summary\`, wrapped body, credit byline \`By: <handle>\`.
 ### #code-style
 - Open [**Follow the module's PHP code style conventions**](practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
@@ -30,3 +30,4 @@ _None yet._
 - Open [**Use the 50/72 conventional commit format with a By: byline**](practice-commit-message-format.md) — Subject like \`feat: #1234 Short summary\`, wrapped body, credit byline \`By: <handle>\`.
 ### #php
 - Open [**Follow the module's PHP code style conventions**](practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.

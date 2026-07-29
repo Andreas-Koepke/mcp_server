@@ -3351,10 +3351,10 @@ var require_stringify = __commonJS({
       data = Object.assign({}, file.data, data);
       const open = opts.delimiters[0];
       const close = opts.delimiters[1];
-      const matter3 = engine.stringify(data, options2).trim();
+      const matter5 = engine.stringify(data, options2).trim();
       let buf = "";
-      if (matter3 !== "{}") {
-        buf = newline(open) + newline(matter3) + newline(close);
+      if (matter5 !== "{}") {
+        buf = newline(open) + newline(matter5) + newline(close);
       }
       if (typeof file.excerpt === "string" && file.excerpt !== "") {
         if (str2.indexOf(file.excerpt.trim()) === -1) {
@@ -3383,11 +3383,11 @@ var require_excerpt = __commonJS({
       if (typeof opts.excerpt === "function") {
         return opts.excerpt(file, opts);
       }
-      const sep3 = file.data.excerpt_separator || opts.excerpt_separator;
-      if (sep3 == null && (opts.excerpt === false || opts.excerpt == null)) {
+      const sep5 = file.data.excerpt_separator || opts.excerpt_separator;
+      if (sep5 == null && (opts.excerpt === false || opts.excerpt == null)) {
         return file;
       }
-      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep3 || opts.delimiters[0];
+      const delimiter = typeof opts.excerpt === "string" ? opts.excerpt : sep5 || opts.delimiters[0];
       const idx = file.content.indexOf(delimiter);
       if (idx !== -1) {
         file.excerpt = file.content.slice(0, idx);
@@ -3464,19 +3464,19 @@ var require_gray_matter = __commonJS({
     var toFile = require_to_file();
     var parse2 = require_parse();
     var utils = require_utils();
-    function matter3(input, options2) {
+    function matter5(input, options2) {
       if (input === "") {
         return { data: {}, content: input, excerpt: "", orig: input };
       }
       let file = toFile(input);
-      const cached = matter3.cache[file.content];
+      const cached = matter5.cache[file.content];
       if (!options2) {
         if (cached) {
           file = Object.assign({}, cached);
           file.orig = cached.orig;
           return file;
         }
-        matter3.cache[file.content] = file;
+        matter5.cache[file.content] = file;
       }
       return parseMatter(file, options2);
     }
@@ -3498,7 +3498,7 @@ var require_gray_matter = __commonJS({
       }
       str2 = str2.slice(openLen);
       const len = str2.length;
-      const language = matter3.language(str2, opts);
+      const language = matter5.language(str2, opts);
       if (language.name) {
         file.language = language.name;
         str2 = str2.slice(language.raw.length);
@@ -3533,24 +3533,24 @@ var require_gray_matter = __commonJS({
       }
       return file;
     }
-    matter3.engines = engines2;
-    matter3.stringify = function(file, data, options2) {
-      if (typeof file === "string") file = matter3(file, options2);
+    matter5.engines = engines2;
+    matter5.stringify = function(file, data, options2) {
+      if (typeof file === "string") file = matter5(file, options2);
       return stringify(file, data, options2);
     };
-    matter3.read = function(filepath, options2) {
+    matter5.read = function(filepath, options2) {
       const str2 = fs.readFileSync(filepath, "utf8");
-      const file = matter3(str2, options2);
+      const file = matter5(str2, options2);
       file.path = filepath;
       return file;
     };
-    matter3.test = function(str2, options2) {
+    matter5.test = function(str2, options2) {
       return utils.startsWith(str2, defaults(options2).delimiters[0]);
     };
-    matter3.language = function(str2, options2) {
+    matter5.language = function(str2, options2) {
       const opts = defaults(options2);
       const open = opts.delimiters[0];
-      if (matter3.test(str2)) {
+      if (matter5.test(str2)) {
         str2 = str2.slice(open.length);
       }
       const language = str2.slice(0, str2.search(/\r?\n/));
@@ -3559,11 +3559,11 @@ var require_gray_matter = __commonJS({
         name: language ? language.trim() : ""
       };
     };
-    matter3.cache = {};
-    matter3.clearCache = function() {
-      matter3.cache = {};
+    matter5.cache = {};
+    matter5.clearCache = function() {
+      matter5.cache = {};
     };
-    module2.exports = matter3;
+    module2.exports = matter5;
   }
 });
 
@@ -3756,8 +3756,8 @@ function runHookEntry(options2) {
 
 // src/lib/lint-state.ts
 init_cjs_shims();
-var import_node_fs10 = require("fs");
-var import_node_path10 = require("path");
+var import_node_fs11 = require("fs");
+var import_node_path13 = require("path");
 
 // src/lib/fs-atomic.ts
 init_cjs_shims();
@@ -3784,26 +3784,33 @@ function readJsonValidated(file, schema, fallback) {
 
 // src/lib/lint.ts
 init_cjs_shims();
-var import_node_fs8 = require("fs");
-var import_node_path8 = require("path");
+var import_node_fs9 = require("fs");
+var import_node_path11 = require("path");
+var import_gray_matter4 = __toESM(require_gray_matter(), 1);
 
 // src/lib/agents-block.ts
 init_cjs_shims();
-var import_node_fs6 = require("fs");
-var import_node_path6 = require("path");
+var import_node_fs7 = require("fs");
+var import_node_path9 = require("path");
 
 // src/lib/session-start.ts
 init_cjs_shims();
-var import_node_fs5 = require("fs");
-var import_node_path5 = require("path");
-var import_gray_matter2 = __toESM(require_gray_matter(), 1);
+var import_node_fs6 = require("fs");
+var import_node_os = require("os");
+var import_node_path8 = require("path");
+var import_gray_matter3 = __toESM(require_gray_matter(), 1);
+
+// src/lib/freshness.ts
+init_cjs_shims();
+var import_node_child_process2 = require("child_process");
+var import_node_path7 = require("path");
 
 // src/lib/nodes.ts
 init_cjs_shims();
 var import_node_crypto = require("crypto");
-var import_node_fs4 = require("fs");
-var import_node_path4 = require("path");
-var import_gray_matter = __toESM(require_gray_matter(), 1);
+var import_node_fs5 = require("fs");
+var import_node_path6 = require("path");
+var import_gray_matter2 = __toESM(require_gray_matter(), 1);
 
 // node_modules/zod/index.js
 init_cjs_shims();
@@ -7865,13 +7872,32 @@ var coerce = {
 };
 var NEVER = INVALID;
 
+// src/lib/folder-summaries.ts
+init_cjs_shims();
+var import_node_fs4 = require("fs");
+var import_node_path4 = require("path");
+var import_gray_matter = __toESM(require_gray_matter(), 1);
+var FOLDER_SUMMARIES_FILENAME = "FOLDER_SUMMARIES.md";
+var FolderSummaryRegistrySchema = external_exports.object({
+  schema_version: external_exports.literal(1),
+  summaries: external_exports.record(external_exports.string())
+}).strict();
+function folderSummariesFileForNodesDir(nodesDir) {
+  if ((0, import_node_path4.basename)(nodesDir) === "nodes") return (0, import_node_path4.join)((0, import_node_path4.dirname)(nodesDir), FOLDER_SUMMARIES_FILENAME);
+  return (0, import_node_path4.join)((0, import_node_path4.dirname)(nodesDir), `${(0, import_node_path4.basename)(nodesDir)}.${FOLDER_SUMMARIES_FILENAME}`);
+}
+
 // src/lib/migrate-guidance.ts
 init_cjs_shims();
 var MIGRATE_COMMAND_HINT = "the `/kk-migrate` skill in your agent session (migration now requires an interactive session)";
 
+// src/lib/node-sections.ts
+init_cjs_shims();
+var import_node_path5 = require("path");
+
 // src/lib/schemas.ts
 init_cjs_shims();
-var NODE_SCHEMA_VERSION = 2;
+var NODE_SCHEMA_VERSION = 3;
 var CaptureTriggerSchema = external_exports.enum(["stop", "session_end", "pre_compact", "manual"]);
 var ProposalStatusSchema = external_exports.enum(["pending", "done", "failed", "skipped"]);
 var SessionLogFrontmatterSchema = external_exports.object({
@@ -7923,17 +7949,30 @@ var ModelChoiceSchema = external_exports.discriminatedUnion("harness", [
   CopilotModelChoiceSchema
 ]);
 var ProposalCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var ProposalOutputSchema = external_exports.object({
   practice: external_exports.array(ProposalCandidateSchema),
   map: external_exports.array(ProposalCandidateSchema)
 });
+var PromptEvalFacetJudgmentSchema = external_exports.object({
+  facet_id: external_exports.string().min(1),
+  verdict: external_exports.enum(["entailed", "not_entailed", "contradicted"]),
+  evidence: external_exports.string().min(1).nullable()
+}).strict();
+var PromptEvalComparisonSchema = external_exports.object({
+  expected_point_id: external_exports.string().min(1),
+  proposal_id: external_exports.string().min(1),
+  facets: external_exports.array(PromptEvalFacetJudgmentSchema)
+}).strict();
+var PromptEvalJudgeOutputSchema = external_exports.object({
+  comparisons: external_exports.array(PromptEvalComparisonSchema)
+}).strict();
 var StateFileSchema = external_exports.object({
   schema_version: external_exports.literal(1),
   last_nudged_at: external_exports.string().nullable().optional()
@@ -7952,31 +7991,38 @@ var UsageRecordSchema = external_exports.object({
   used_at: external_exports.string()
 });
 var NodeKindSchema = external_exports.enum(["practice", "map"]);
-var NodeFrontmatterSchema = external_exports.object({
+var PackManifestSchema = external_exports.object({
+  name: external_exports.string().regex(/^[a-z0-9][a-z0-9-]*$/),
+  version: external_exports.string().min(1),
   schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
-  id: external_exports.string(),
+  summary: external_exports.string().min(1),
+  homepage: external_exports.string().url().optional()
+}).strict();
+var NodeFrontmatterSchema = external_exports.object({
+  type: NodeKindSchema,
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  description: external_exports.string(),
   tags: external_exports.array(external_exports.string()),
-  derived_from: external_exports.array(external_exports.string()),
-  relates_to: external_exports.array(external_exports.string()),
+  kk_schema_version: external_exports.literal(NODE_SCHEMA_VERSION),
+  kk_id: external_exports.string(),
+  kk_derived_from: external_exports.array(external_exports.string()),
+  kk_relates_to: external_exports.array(external_exports.string()),
   // Cross-tree edges resolved by id. `relates_to` is a loose association;
   // `depends_on` records that this node genuinely depends on another. Both are
   // rendered in GRAPH.md and dangling-checked by lint. Defaulted so nodes
   // written before the field existed still parse.
-  depends_on: external_exports.array(external_exports.string()).default([]),
-  confidence: ConfidenceSchema,
-  summary: external_exports.string()
+  kk_depends_on: external_exports.array(external_exports.string()).default([]),
+  kk_confidence: ConfidenceSchema
 });
 var CuratorProposedNodeSchema = external_exports.object({
   title: external_exports.string(),
-  kind: NodeKindSchema,
+  type: NodeKindSchema,
   tags: external_exports.array(external_exports.string()),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema,
-  relates_to: external_exports.array(external_exports.string()),
-  depends_on: external_exports.array(external_exports.string()).default([])
+  kk_confidence: ConfidenceSchema,
+  kk_relates_to: external_exports.array(external_exports.string()),
+  kk_depends_on: external_exports.array(external_exports.string()).default([])
 }).strict();
 var CuratorActionSchema = external_exports.object({
   action: external_exports.enum(["add", "modify", "contradict", "drop"]),
@@ -8016,12 +8062,12 @@ var GraphFrontmatterSchema = external_exports.object({
   node_count: external_exports.number().int().nonnegative()
 });
 var BootstrapCandidateSchema = external_exports.object({
-  kind: external_exports.enum(["practice", "map"]),
+  type: external_exports.enum(["practice", "map"]),
   tags: external_exports.array(external_exports.string()),
   title: external_exports.string(),
-  summary: external_exports.string(),
+  description: external_exports.string(),
   body: external_exports.string(),
-  confidence: ConfidenceSchema
+  kk_confidence: ConfidenceSchema
 }).strict();
 var BootstrapOutputSchema = external_exports.object({
   practice: external_exports.array(BootstrapCandidateSchema),
@@ -8037,6 +8083,10 @@ var SettingsSchema = external_exports.object({
   curationThreshold: external_exports.number().int().positive().optional(),
   logsRetentionDays: external_exports.number().int().positive().optional(),
   lintEveryNSessions: external_exports.number().int().positive().optional(),
+  notifications: external_exports.object({
+    enabled: external_exports.boolean().optional(),
+    backends: external_exports.object({}).strict().optional()
+  }).strict().optional(),
   proposalModel: ModelChoiceSchema.optional(),
   curatorModel: ModelChoiceSchema.optional(),
   bootstrapModel: ModelChoiceSchema.optional(),
@@ -8074,6 +8124,7 @@ var MemoryLedgerSchema = external_exports.object({
 
 // src/lib/nodes.ts
 var INDEX_FILENAME = "index.md";
+var RESERVED_NODE_FILENAMES = /* @__PURE__ */ new Set([INDEX_FILENAME, "log.md"]);
 var InvalidNodeFrontmatterError = class extends Error {
   failures;
   constructor(failures) {
@@ -8085,19 +8136,19 @@ var InvalidNodeFrontmatterError = class extends Error {
 var OldLayoutError = class extends Error {
   constructor(detail) {
     super(
-      `${detail} kenkeep now stores nodes in a nested topical folder tree (schema_version ${NODE_SCHEMA_VERSION}); the old flat nodes/<kind>/ layout is no longer readable. Migrate the knowledge base with ${MIGRATE_COMMAND_HINT}, then review the result with \`git diff\`.`
+      `${detail} This knowledge base is not readable by kenkeep's current node schema (schema_version ${NODE_SCHEMA_VERSION}). Migrate the knowledge base with ${MIGRATE_COMMAND_HINT}, then review the result with \`git diff\`.`
     );
     this.name = "OldLayoutError";
   }
 };
 var LEGACY_KIND_DIRS = ["practice", "map"];
 function assertNotOldLayout(nodesDir) {
-  if (!(0, import_node_fs4.existsSync)(nodesDir)) return;
+  if (!(0, import_node_fs5.existsSync)(nodesDir)) return;
   for (const kind of LEGACY_KIND_DIRS) {
-    const dir = (0, import_node_path4.join)(nodesDir, kind);
-    if (!(0, import_node_fs4.existsSync)(dir) || !isDirectory(dir)) continue;
-    const hasLeafDocs = (0, import_node_fs4.readdirSync)(dir).some((name) => name.endsWith(".md") && name !== "index.md");
-    const hasIndex = (0, import_node_fs4.existsSync)((0, import_node_path4.join)(dir, "index.md"));
+    const dir = (0, import_node_path6.join)(nodesDir, kind);
+    if (!(0, import_node_fs5.existsSync)(dir) || !isDirectory(dir)) continue;
+    const hasLeafDocs = (0, import_node_fs5.readdirSync)(dir).some((name) => name.endsWith(".md") && name !== "index.md");
+    const hasIndex = (0, import_node_fs5.existsSync)((0, import_node_path6.join)(dir, "index.md"));
     if (hasLeafDocs && !hasIndex) {
       throw new OldLayoutError(
         `Detected the legacy nodes/${kind}/ bucket with leaf documents and no index.md.`
@@ -8107,7 +8158,7 @@ function assertNotOldLayout(nodesDir) {
 }
 function isDirectory(p) {
   try {
-    return (0, import_node_fs4.statSync)(p).isDirectory();
+    return (0, import_node_fs5.statSync)(p).isDirectory();
   } catch {
     return false;
   }
@@ -8116,7 +8167,7 @@ function readAllNodes(nodesDir) {
   assertNotOldLayout(nodesDir);
   const out = [];
   const failures = [];
-  if ((0, import_node_fs4.existsSync)(nodesDir)) {
+  if ((0, import_node_fs5.existsSync)(nodesDir)) {
     collectLeafNodes(nodesDir, nodesDir, out, failures);
   }
   out.sort((a, b) => a.relPath.localeCompare(b.relPath));
@@ -8126,21 +8177,21 @@ function readAllNodes(nodesDir) {
   return out;
 }
 function collectLeafNodes(rootDir, currentDir, out, failures) {
-  const names = (0, import_node_fs4.readdirSync)(currentDir, { withFileTypes: true }).sort(
+  const names = (0, import_node_fs5.readdirSync)(currentDir, { withFileTypes: true }).sort(
     (a, b) => a.name.localeCompare(b.name)
   );
   for (const entry of names) {
-    const fullPath = (0, import_node_path4.join)(currentDir, entry.name);
+    const fullPath = (0, import_node_path6.join)(currentDir, entry.name);
     if (entry.isDirectory()) {
       collectLeafNodes(rootDir, fullPath, out, failures);
       continue;
     }
     if (!entry.name.endsWith(".md")) continue;
-    if (entry.name === INDEX_FILENAME) continue;
-    const raw = (0, import_node_fs4.readFileSync)(fullPath, "utf8");
+    if (RESERVED_NODE_FILENAMES.has(entry.name)) continue;
+    const raw = (0, import_node_fs5.readFileSync)(fullPath, "utf8");
     let parsed;
     try {
-      parsed = (0, import_gray_matter.default)(raw);
+      parsed = (0, import_gray_matter2.default)(raw);
     } catch (err) {
       failures.push({
         file: fullPath,
@@ -8148,6 +8199,12 @@ function collectLeafNodes(rootDir, currentDir, out, failures) {
         issues: []
       });
       continue;
+    }
+    const legacySchemaVersion = parsed.data.schema_version;
+    if (typeof legacySchemaVersion === "number" && legacySchemaVersion < NODE_SCHEMA_VERSION) {
+      throw new OldLayoutError(
+        `Detected node ${fullPath} with legacy schema_version ${legacySchemaVersion}.`
+      );
     }
     const result = NodeFrontmatterSchema.safeParse(parsed.data);
     if (!result.success) {
@@ -8163,14 +8220,14 @@ function collectLeafNodes(rootDir, currentDir, out, failures) {
       path: fullPath,
       filename: entry.name,
       relPath,
-      relDir: import_node_path4.posix.dirname(relPath) === "." ? "" : import_node_path4.posix.dirname(relPath),
+      relDir: import_node_path6.posix.dirname(relPath) === "." ? "" : import_node_path6.posix.dirname(relPath),
       frontmatter: result.data,
       body: parsed.content
     });
   }
 }
 function toPosixRel(rootDir, fullPath) {
-  return (0, import_node_path4.relative)(rootDir, fullPath).split(import_node_path4.sep).join(import_node_path4.posix.sep);
+  return (0, import_node_path6.relative)(rootDir, fullPath).split(import_node_path6.sep).join(import_node_path6.posix.sep);
 }
 function formatFailures(failures) {
   const lines = [`Invalid node frontmatter in ${failures.length} file(s):`];
@@ -8190,6 +8247,33 @@ function slugify(input) {
   const slug = input.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return slug || "untitled";
 }
+function nodeFilename(id) {
+  return `${id}.md`;
+}
+function validateNodeNaming(node) {
+  const { kk_id: id, type } = node.frontmatter;
+  if (id.trim() === "") {
+    return "leaf has an empty id; every leaf must carry a stable id";
+  }
+  const prefix = `${type}-`;
+  if (!id.startsWith(prefix)) {
+    return `id ${id} does not start with type prefix ${prefix}`;
+  }
+  const bare = id.slice(prefix.length);
+  const canonicalBare = slugify(bare);
+  if (bare !== canonicalBare) {
+    return `id ${id} is not canonical; expected ${type}-${canonicalBare}`;
+  }
+  const expectedFilename = nodeFilename(id);
+  if (node.filename !== expectedFilename) {
+    return `filename ${node.filename} does not match expected ${expectedFilename}`;
+  }
+  return null;
+}
+
+// src/lib/notifications.ts
+init_cjs_shims();
+var import_node_child_process3 = require("child_process");
 
 // src/lib/state.ts
 init_cjs_shims();
@@ -8202,14 +8286,14 @@ var KK_NAVIGATION_DIRECTIVE = "> kenkeep navigation: the injected body above is 
 var AGENTS_BLOCK_START = "<!-- >>> kenkeep:kk-index >>> -->";
 var AGENTS_BLOCK_END = "<!-- <<< kenkeep:kk-index <<< -->";
 var AGENTS_POINTER = [
-  "Curated project knowledge lives in [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the entry catalog of the knowledge base. Enter there and descend before designing a non-trivial change:",
+  "You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry catalog for this repo. Enter there and descend using progressive disclosure principles.",
   "",
   KK_NAVIGATION_DIRECTIVE
 ].join("\n");
 function checkAgentsKkBlock(root, kkDir, nodeCount) {
   const issues = [];
-  const agentsFile = (0, import_node_path6.join)(root, "AGENTS.md");
-  if (!(0, import_node_fs6.existsSync)(agentsFile)) {
+  const agentsFile = (0, import_node_path9.join)(root, "AGENTS.md");
+  if (!(0, import_node_fs7.existsSync)(agentsFile)) {
     issues.push({
       file: "AGENTS.md",
       message: "AGENTS.md does not exist, so agents-file surfaces never discover the knowledge base",
@@ -8217,7 +8301,7 @@ function checkAgentsKkBlock(root, kkDir, nodeCount) {
     });
     return issues;
   }
-  const body = (0, import_node_fs6.readFileSync)(agentsFile, "utf8");
+  const body = (0, import_node_fs7.readFileSync)(agentsFile, "utf8");
   if (!body.includes(AGENTS_BLOCK_START) || !body.includes(AGENTS_BLOCK_END)) {
     issues.push({
       file: "AGENTS.md",
@@ -8225,7 +8309,7 @@ function checkAgentsKkBlock(root, kkDir, nodeCount) {
       action: "run `npx kenkeep index rebuild` (or `init --upgrade`) to restore it"
     });
   }
-  if (nodeCount > 0 && !(0, import_node_fs6.existsSync)((0, import_node_path6.join)(kkDir, "ENTRY.md"))) {
+  if (nodeCount > 0 && !(0, import_node_fs7.existsSync)((0, import_node_path9.join)(kkDir, "ENTRY.md"))) {
     issues.push({
       file: ".ai/kenkeep/ENTRY.md",
       message: "the pointer block targets .ai/kenkeep/ENTRY.md, which does not exist despite a populated tree",
@@ -8237,15 +8321,15 @@ function checkAgentsKkBlock(root, kkDir, nodeCount) {
 
 // src/lib/redirects.ts
 init_cjs_shims();
-var import_node_fs7 = require("fs");
-var import_node_path7 = require("path");
+var import_node_fs8 = require("fs");
+var import_node_path10 = require("path");
 var REDIRECTS_FILENAME = ".redirects.json";
 var RedirectsLedgerSchema = external_exports.record(external_exports.string(), external_exports.array(external_exports.string()));
 function readRedirectsLedger(nodesDir) {
-  const file = (0, import_node_path7.join)(nodesDir, REDIRECTS_FILENAME);
-  if (!(0, import_node_fs7.existsSync)(file)) return {};
+  const file = (0, import_node_path10.join)(nodesDir, REDIRECTS_FILENAME);
+  if (!(0, import_node_fs8.existsSync)(file)) return {};
   try {
-    const parsed = RedirectsLedgerSchema.safeParse(JSON.parse((0, import_node_fs7.readFileSync)(file, "utf8")));
+    const parsed = RedirectsLedgerSchema.safeParse(JSON.parse((0, import_node_fs8.readFileSync)(file, "utf8")));
     return parsed.success ? parsed.data : {};
   } catch {
     return {};
@@ -8273,10 +8357,12 @@ function resolveRedirect(ledger, live, id) {
 // src/lib/lint.ts
 var LEGACY_COMPATIBILITY_DIRS = /* @__PURE__ */ new Set(["map", "practice"]);
 function runLint(opts) {
-  const nodes = readAllNodes(opts.nodesDir);
   const errors = [];
   const findings = [];
-  const idSet = new Set(nodes.map((n) => n.frontmatter.id));
+  errors.push(...checkOkfConformance(opts.nodesDir));
+  if (errors.length > 0) return { errors: errors.sort(compareEntries), findings };
+  const nodes = readAllNodes(opts.nodesDir);
+  const idSet = new Set(nodes.map((n) => n.frontmatter.kk_id));
   const incomingRefs = /* @__PURE__ */ new Map();
   for (const node of nodes) {
     for (const ref of edgeRefs(node)) {
@@ -8285,7 +8371,7 @@ function runLint(opts) {
         set = /* @__PURE__ */ new Set();
         incomingRefs.set(ref, set);
       }
-      set.add(node.frontmatter.id);
+      set.add(node.frontmatter.kk_id);
     }
   }
   const ledger = readRedirectsLedger(opts.nodesDir);
@@ -8323,11 +8409,11 @@ function runLint(opts) {
   }
   for (const dir of foldersUnder(opts.nodesDir)) {
     if (isEmptyLegacyCompatibilityFolder(opts.nodesDir, dir)) continue;
-    if (!(0, import_node_fs8.existsSync)((0, import_node_path8.join)(dir, INDEX_FILENAME))) {
+    if (!(0, import_node_fs9.existsSync)((0, import_node_path11.join)(dir, INDEX_FILENAME))) {
       errors.push({
         rule: "missing-folder-index",
         file: dir,
-        message: `folder ${import_node_path8.posix.normalize((0, import_node_path8.relative)(opts.nodesDir, dir).split(import_node_path8.sep).join(import_node_path8.posix.sep)) || "."} has no index.md`,
+        message: `folder ${import_node_path11.posix.normalize((0, import_node_path11.relative)(opts.nodesDir, dir).split(import_node_path11.sep).join(import_node_path11.posix.sep)) || "."} has no index.md`,
         action: "Run `npx kenkeep index rebuild` to regenerate the per-folder index nodes."
       });
     }
@@ -8343,7 +8429,7 @@ function runLint(opts) {
         clusters.set(key, entry);
       }
       entry.original.add(tag);
-      entry.nodeIds.add(node.frontmatter.id);
+      entry.nodeIds.add(node.frontmatter.kk_id);
     }
   }
   for (const entry of clusters.values()) {
@@ -8358,14 +8444,28 @@ function runLint(opts) {
     }
   }
   for (const node of nodes) {
+    for (const tag of node.frontmatter.tags) {
+      const normalized = normalizeTagWhitespace(tag);
+      if (tag !== normalized) {
+        findings.push({
+          rule: "tag-whitespace",
+          file: node.path,
+          message: `tag "${tag}" has stray whitespace`,
+          action: `Use "${normalized}" instead.`
+        });
+      }
+    }
+  }
+  findings.push(...checkEmptyFolderSummaries(opts.nodesDir));
+  for (const node of nodes) {
     const outgoing = edgeRefs(node).length;
-    const incoming = incomingRefs.get(node.frontmatter.id);
-    const incomingFromOthers = incoming ? [...incoming].filter((src) => src !== node.frontmatter.id).length : 0;
+    const incoming = incomingRefs.get(node.frontmatter.kk_id);
+    const incomingFromOthers = incoming ? [...incoming].filter((src) => src !== node.frontmatter.kk_id).length : 0;
     if (outgoing === 0 && incomingFromOthers === 0) {
       findings.push({
         rule: "orphan",
         file: node.path,
-        message: `orphan node ${node.frontmatter.id}`,
+        message: `orphan node ${node.frontmatter.kk_id}`,
         action: "Add cross-links to neighboring nodes, or accept that this node legitimately stands alone."
       });
     }
@@ -8384,49 +8484,133 @@ function runLint(opts) {
   findings.sort(compareEntries);
   return { errors, findings };
 }
+function checkOkfConformance(nodesDir) {
+  const errors = [];
+  if (!(0, import_node_fs9.existsSync)(nodesDir)) return errors;
+  const walk = (dir) => {
+    for (const entry of (0, import_node_fs9.readdirSync)(dir, { withFileTypes: true })) {
+      const full = (0, import_node_path11.join)(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".md")) continue;
+      if (entry.name === INDEX_FILENAME) {
+        errors.push(...checkIndexConformance(nodesDir, full));
+      } else if (entry.name === "log.md") {
+        continue;
+      } else {
+        errors.push(...checkLeafConformance(full));
+      }
+    }
+  };
+  walk(nodesDir);
+  return errors;
+}
+function checkIndexConformance(nodesDir, file) {
+  const parsed = (0, import_gray_matter4.default)((0, import_node_fs9.readFileSync)(file, "utf8"));
+  const rel = (0, import_node_path11.relative)(nodesDir, file).split(import_node_path11.sep).join(import_node_path11.posix.sep);
+  const keys = Object.keys(parsed.data).sort();
+  if (rel === INDEX_FILENAME) {
+    if (keys.length === 1 && keys[0] === "okf_version" && parsed.data.okf_version === "0.1") {
+      return [];
+    }
+    return [
+      {
+        rule: "okf-conformance",
+        file,
+        message: 'bundle-root nodes/index.md frontmatter must be exactly okf_version: "0.1"',
+        action: "Run `npx kenkeep index rebuild` to regenerate OKF reserved index files."
+      }
+    ];
+  }
+  if (keys.length === 0) return [];
+  return [
+    {
+      rule: "okf-conformance",
+      file,
+      message: "reserved index.md files below the bundle root must not have frontmatter",
+      action: "Run `npx kenkeep index rebuild` to regenerate OKF reserved index files."
+    }
+  ];
+}
+function checkLeafConformance(file) {
+  let parsed;
+  try {
+    parsed = (0, import_gray_matter4.default)((0, import_node_fs9.readFileSync)(file, "utf8"));
+  } catch (err) {
+    return [
+      {
+        rule: "okf-conformance",
+        file,
+        message: `frontmatter is not parseable YAML: ${err.message}`,
+        action: "Fix the YAML frontmatter block so the file is a valid OKF concept document."
+      }
+    ];
+  }
+  const type = parsed.data.type;
+  if (typeof type === "string" && type.trim() !== "") return [];
+  return [
+    {
+      rule: "okf-conformance",
+      file,
+      message: "OKF concept document is missing a non-empty type field",
+      action: "Add a non-empty `type` frontmatter field or run the schema migration."
+    }
+  ];
+}
 function edgeRefs(node) {
-  return [...node.frontmatter.relates_to, ...node.frontmatter.depends_on];
+  return [...node.frontmatter.kk_relates_to, ...node.frontmatter.kk_depends_on];
 }
 function checkSlugId(node) {
-  const { id, kind } = node.frontmatter;
-  if (id.trim() === "") {
-    return "leaf has an empty id; every leaf must carry a stable id";
-  }
-  const prefix = `${kind}-`;
-  if (!id.startsWith(prefix)) {
-    return `id ${id} does not start with kind prefix ${prefix}`;
-  }
-  const bare = id.slice(prefix.length);
-  const canonicalBare = slugify(bare);
-  if (bare !== canonicalBare) {
-    return `id ${id} is not canonical; expected ${kind}-${canonicalBare}`;
-  }
-  const expectedFilename = `${id}.md`;
-  if (node.filename !== expectedFilename) {
-    return `filename ${node.filename} does not match expected ${expectedFilename}`;
-  }
-  return null;
+  return validateNodeNaming(node);
 }
 function foldersUnder(nodesDir) {
-  if (!(0, import_node_fs8.existsSync)(nodesDir)) return [];
+  if (!(0, import_node_fs9.existsSync)(nodesDir)) return [];
   const out = [];
   const walk = (dir) => {
     out.push(dir);
-    for (const entry of (0, import_node_fs8.readdirSync)(dir, { withFileTypes: true })) {
-      if (entry.isDirectory()) walk((0, import_node_path8.join)(dir, entry.name));
+    for (const entry of (0, import_node_fs9.readdirSync)(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk((0, import_node_path11.join)(dir, entry.name));
     }
   };
   walk(nodesDir);
   return out;
 }
 function isEmptyLegacyCompatibilityFolder(nodesDir, dir) {
-  const rel = (0, import_node_path8.relative)(nodesDir, dir).split(import_node_path8.sep).join(import_node_path8.posix.sep);
+  const rel = (0, import_node_path11.relative)(nodesDir, dir).split(import_node_path11.sep).join(import_node_path11.posix.sep);
   if (!LEGACY_COMPATIBILITY_DIRS.has(rel)) return false;
-  const entries = (0, import_node_fs8.readdirSync)(dir, { withFileTypes: true });
+  const entries = (0, import_node_fs9.readdirSync)(dir, { withFileTypes: true });
   return entries.length > 0 && entries.every((entry) => entry.name.startsWith(".")) && entries.every((entry) => !entry.name.endsWith(".md"));
 }
 function normalizeTag(tag) {
   return tag.toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/s$/, "");
+}
+function normalizeTagWhitespace(tag) {
+  return tag.replace(/\s+/g, " ").trim();
+}
+function checkEmptyFolderSummaries(nodesDir) {
+  const file = folderSummariesFileForNodesDir(nodesDir);
+  if (!(0, import_node_fs9.existsSync)(file)) return [];
+  try {
+    const parsed = (0, import_gray_matter4.default)((0, import_node_fs9.readFileSync)(file, "utf8"));
+    const registry = FolderSummaryRegistrySchema.safeParse(parsed.data);
+    if (!registry.success) return [];
+    const out = [];
+    for (const [path, summary] of Object.entries(registry.data.summaries)) {
+      if (typeof summary !== "string" || summary.trim() !== "") continue;
+      const label = path === "" ? "." : path;
+      out.push({
+        rule: "empty-summary",
+        file,
+        message: `folder "${label}" has an empty summary`,
+        action: "Author a non-empty one-line folder summary in FOLDER_SUMMARIES.md, or run rebalance/migrate clustering to generate one."
+      });
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }
 function compareEntries(a, b) {
   if (a.rule !== b.rule) return a.rule < b.rule ? -1 : 1;
@@ -8437,8 +8621,8 @@ function compareEntries(a, b) {
 
 // src/lib/settings.ts
 init_cjs_shims();
-var import_node_fs9 = require("fs");
-var import_node_path9 = require("path");
+var import_node_fs10 = require("fs");
+var import_node_path12 = require("path");
 
 // node_modules/js-yaml/dist/js-yaml.mjs
 init_cjs_shims();
@@ -10807,7 +10991,11 @@ var index_vite_proxy_tmp_default = import_js_yaml.default;
 var SETTINGS_DEFAULTS = {
   curationThreshold: 20,
   logsRetentionDays: 30,
-  lintEveryNSessions: 50
+  lintEveryNSessions: 50,
+  notifications: {
+    enabled: true,
+    backends: {}
+  }
 };
 var MODEL_CHOICE_KEYS = ["proposalModel", "curatorModel", "bootstrapModel"];
 function resolveSettings(opts = {}) {
@@ -10825,7 +11013,14 @@ function applyOverrides(target, src) {
   for (const key of Object.keys(SETTINGS_DEFAULTS)) {
     const value = src[key];
     if (value !== void 0) {
-      target[key] = value;
+      if (key === "notifications") {
+        target.notifications = {
+          enabled: src.notifications?.enabled ?? SETTINGS_DEFAULTS.notifications.enabled,
+          backends: src.notifications?.backends ?? SETTINGS_DEFAULTS.notifications.backends
+        };
+      } else {
+        target[key] = value;
+      }
     }
   }
   for (const key of MODEL_CHOICE_KEYS) {
@@ -10835,8 +11030,8 @@ function applyOverrides(target, src) {
   if (src.cliDefaultHarness !== void 0) target.cliDefaultHarness = src.cliDefaultHarness;
 }
 function loadFile(file) {
-  if (!(0, import_node_fs9.existsSync)(file)) return null;
-  const raw = (0, import_node_fs9.readFileSync)(file, "utf8");
+  if (!(0, import_node_fs10.existsSync)(file)) return null;
+  const raw = (0, import_node_fs10.readFileSync)(file, "utf8");
   let parsed;
   try {
     parsed = index_vite_proxy_tmp_default.load(raw);
@@ -10859,7 +11054,7 @@ var DEFAULT_LINT_STATE = {
   last_findings: 0
 };
 function lintStateFile(stateDir) {
-  return (0, import_node_path10.join)(stateDir, "lint-state.json");
+  return (0, import_node_path13.join)(stateDir, "lint-state.json");
 }
 function readLintState(file) {
   return readJsonValidated(file, LintStateFileSchema, { ...DEFAULT_LINT_STATE });
@@ -10871,7 +11066,7 @@ async function runLintTick(startCwd, harnessTag) {
   const PACKAGE_TAG = "[kenkeep]";
   const root = findRepoRoot(startCwd);
   const paths = repoPaths(root);
-  if (!(0, import_node_fs10.existsSync)(paths.installedVersionFile)) return;
+  if (!(0, import_node_fs11.existsSync)(paths.installedVersionFile)) return;
   try {
     const { settings } = resolveSettings({ projectFile: paths.projectConfigFile });
     const stateFile = lintStateFile(paths.stateDir);

@@ -11,6 +11,7 @@ _None._
 
 ## Conventions (how we build)
 - Open [**Apply exactly one scoped label per scope on issues**](practice-scoped-issue-labels.md) to learn about: Drupal.org migrated metadata to GitLab scoped labels; transition issues with glab issue edit --label/--unlabel. #gitlab #workflow #labels #issues
+- Open [**Use GitLab-native cross-reference syntax in this project**](practice-cross-reference-syntax.md) to learn about: Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab. #gitlab #conventions #references
 - Open [**Use glab (not drupalorg-cli) for mcp_server issues**](practice-use-glab-not-drupalorg-cli.md) to learn about: This module's issues live on GitLab; fetch and edit them with the glab CLI. #tooling #gitlab #workflow
 
 ## Components (what exists)
@@ -21,15 +22,21 @@ _None yet._
 ### #gitlab
 - Open [**Use glab (not drupalorg-cli) for mcp_server issues**](practice-use-glab-not-drupalorg-cli.md) — This module's issues live on GitLab; fetch and edit them with the glab CLI.
 - Open [**Apply exactly one scoped label per scope on issues**](practice-scoped-issue-labels.md) — Drupal.org migrated metadata to GitLab scoped labels; transition issues with glab issue edit --label/--unlabel.
-- Open [**Use GitLab-native cross-reference syntax in this project**](../references/practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
+- Open [**Use GitLab-native cross-reference syntax in this project**](practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
 ### #workflow
 - Open [**Use glab (not drupalorg-cli) for mcp_server issues**](practice-use-glab-not-drupalorg-cli.md) — This module's issues live on GitLab; fetch and edit them with the glab CLI.
 - Open [**Run tests, lint, and static analysis from the Drupal docroot**](../testing/practice-build-test-commands.md) — Standard commands all run from /var/www/html and point vendor tools at the module path.
 - Open [**Apply exactly one scoped label per scope on issues**](practice-scoped-issue-labels.md) — Drupal.org migrated metadata to GitLab scoped labels; transition issues with glab issue edit --label/--unlabel.
+### #conventions
+- Open [**Follow the module's PHP code style conventions**](../conventions/practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
+- Open [**Use GitLab-native cross-reference syntax in this project**](practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
+- Open [**Use the 50/72 conventional commit format with a By: byline**](../conventions/practice-commit-message-format.md) — Subject like \`feat: #1234 Short summary\`, wrapped body, credit byline \`By: <handle>\`.
 ### #issues
 - Open [**Apply exactly one scoped label per scope on issues**](practice-scoped-issue-labels.md) — Drupal.org migrated metadata to GitLab scoped labels; transition issues with glab issue edit --label/--unlabel.
 ### #labels
 - Open [**Apply exactly one scoped label per scope on issues**](practice-scoped-issue-labels.md) — Drupal.org migrated metadata to GitLab scoped labels; transition issues with glab issue edit --label/--unlabel.
+### #references
+- Open [**Use GitLab-native cross-reference syntax in this project**](practice-cross-reference-syntax.md) — Use #123 / !45 inside the project; full URLs across hosts; never the legacy \[#123\] form in GitLab.
 ### #tooling
 - Open [**Run tests, lint, and static analysis from the Drupal docroot**](../testing/practice-build-test-commands.md) — Standard commands all run from /var/www/html and point vendor tools at the module path.
 - Open [**Use glab (not drupalorg-cli) for mcp_server issues**](practice-use-glab-not-drupalorg-cli.md) — This module's issues live on GitLab; fetch and edit them with the glab CLI.

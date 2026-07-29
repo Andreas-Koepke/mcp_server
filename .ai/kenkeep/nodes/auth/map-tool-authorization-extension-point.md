@@ -18,4 +18,4 @@ kk_confidence: high
 ---
 Authorization for tool calls runs before SDK dispatch through `Mcp\Event\RequestEvent`. Subscribers (custom modules, or the OAuth2 companion project) inspect the request, look up any backing configuration they define, and throw `McpAuthorizationDeniedException` with an HTTP status hint to deny.
 
-On failure the exception propagates to the controller, which translates it to the appropriate HTTP status code. See `references/auth/index.md` and `references/auth/error-handling.md`.
+On failure the exception propagates to the controller, which translates it to the appropriate HTTP status code.

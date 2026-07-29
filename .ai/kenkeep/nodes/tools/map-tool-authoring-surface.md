@@ -22,4 +22,4 @@ Core MCP tools are Drupal plugins. The authoring surface is:
 - Carry the `#[Drupal\mcp_server\Attribute\Tool]` attribute (id, label, description, inputSchema).
 - Implement `execute(array $arguments, ClientGateway $gateway): mixed`.
 
-No configuration entity or admin step is required — discovery happens via the plugin manager on cache rebuild, after which the tool is available via `tools/list` and `tools/call`. The full contract lives in `references/tools/index.md`.
+No configuration entity or admin step is required — discovery happens via the plugin manager on cache rebuild, after which the tool is available via `tools/list` and `tools/call`.
