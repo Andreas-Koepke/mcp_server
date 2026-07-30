@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\ParamConverter;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\ParamConverter\ParamConverterInterface;
 use Drupal\mcp_server\Entity\McpServer;
@@ -15,13 +16,14 @@ use Symfony\Component\Routing\Route;
  * Resolves by the entity's "path" property rather than its ID, so the
  * public URL is decoupled from the machine name. Only enabled, non-default
  * servers match: disabled servers and unknown paths return NULL, which the
- * routing system turns into a 404. The default server has no path and is
- * served by the static mcp_server.handle route instead.
+ * routing system turns into a 404. The default server's path is dormant —
+ * it is served exclusively at the base path by mcp_server.handle.
  */
 final class McpServerPathConverter implements ParamConverterInterface {
 
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
+    private readonly ConfigFactoryInterface $configFactory,
   ) {}
 
   /**
@@ -31,14 +33,21 @@ final class McpServerPathConverter implements ParamConverterInterface {
     if (!is_string($value) || $value === '') {
       return NULL;
     }
+    $default_id = $this->configFactory
+      ->get('mcp_server.settings')
+      ->get('default_server');
     $servers = $this->entityTypeManager
       ->getStorage('mcp_server')
       ->loadByProperties(['path' => $value, 'status' => TRUE]);
     // Duplicate paths can only come from hand-edited config imports;
     // degrade deterministically rather than failing the request.
     ksort($servers);
-    $server = reset($servers);
-    return $server instanceof McpServer ? $server : NULL;
+    foreach ($servers as $server) {
+      if ($server instanceof McpServer && $server->id() !== $default_id) {
+        return $server;
+      }
+    }
+    return NULL;
   }
 
   /**

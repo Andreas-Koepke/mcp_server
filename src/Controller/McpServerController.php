@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Controller;
 
+use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Lock\LockBackendInterface;
@@ -30,9 +31,11 @@ use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
  * HTTP endpoint that lets MCP clients interact with Drupal. The
  * mcp_server.handle route serves the default McpServer entity at the base
  * path; mcp_server.handle_server upcasts {mcp_server} from an entity's
- * path property and serves that entity. Route access uses `_permission:
- * 'access mcp server'`. Denials and SDK-side authorization failures are
- * rewritten to JSON-RPC by McpExceptionSubscriber.
+ * path property and serves that entity. Route access is per server: the
+ * _mcp_server_access requirement checks the served entity's 'use'
+ * operation (see McpServerEndpointAccessCheck). Denials and SDK-side
+ * authorization failures are rewritten to JSON-RPC by
+ * McpExceptionSubscriber.
  */
 final class McpServerController extends ControllerBase {
 
@@ -42,6 +45,7 @@ final class McpServerController extends ControllerBase {
   public function __construct(
     private readonly McpServerFactory $serverFactory,
     private readonly EntityTypeManagerInterface $serverEntityTypeManager,
+    private readonly ConfigFactoryInterface $serverConfigFactory,
     private readonly HttpFoundationFactoryInterface $httpFoundationFactory,
     private readonly ResponseFactoryInterface $responseFactory,
     private readonly StreamFactoryInterface $streamFactory,
@@ -57,6 +61,7 @@ final class McpServerController extends ControllerBase {
     return new static(
       $container->get('mcp_server.server.factory'),
       $container->get('entity_type.manager'),
+      $container->get('config.factory'),
       $container->get('psr7.http_foundation_factory'),
       $container->get('mcp_server.psr17_factory'),
       $container->get('mcp_server.psr17_factory'),
@@ -171,21 +176,26 @@ final class McpServerController extends ControllerBase {
   /**
    * Resolves the default server entity for the base-path route.
    *
+   * The default is named by the mcp_server.settings "default_server" key.
+   *
    * @return \Drupal\mcp_server\Entity\McpServer
    *   The enabled default server.
    *
    * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
-   *   When no server is an enabled default: the base-path endpoint is
-   *   unclaimed.
+   *   When no enabled default server is configured: the base-path endpoint
+   *   is unclaimed.
    */
   private function resolveDefaultServer(): McpServer {
-    $servers = $this->serverEntityTypeManager
-      ->getStorage('mcp_server')
-      ->loadByProperties(['is_default' => TRUE, 'status' => TRUE]);
-    ksort($servers);
-    $server = reset($servers);
-    if ($server instanceof McpServer) {
-      return $server;
+    $default_id = $this->serverConfigFactory
+      ->get('mcp_server.settings')
+      ->get('default_server');
+    if (is_string($default_id) && $default_id !== '') {
+      $server = $this->serverEntityTypeManager
+        ->getStorage('mcp_server')
+        ->load($default_id);
+      if ($server instanceof McpServer && $server->status()) {
+        return $server;
+      }
     }
 
     throw new NotFoundHttpException('No enabled default MCP server is configured.');

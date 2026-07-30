@@ -1,18 +1,30 @@
 mcp_server.handle:
-  # Serves the default MCP server entity (is_default = TRUE). Effective
-  # base path; overridable at deploy time via the mcp_server.base_path
-  # parameter, applied by McpRouteSubscriber.
+  # Serves the default MCP server entity (the mcp_server.settings
+  # default_server key). Effective base path; overridable at deploy time
+  # via the mcp_server.base_path parameter, applied by McpRouteSubscriber.
   path: '/mcp'
   defaults:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
     _title: 'MCP Server'
   requirements:
-    _permission: 'access mcp server'
+    _mcp_server_access: 'TRUE'
     _format: 'json'
   methods: [GET, POST, DELETE, OPTIONS]
   options:
     _auth: ['cookie']
     no_cache: TRUE
+
+# Global settings: default server selection and pending coordination.
+# Shown as the "Settings" tab beside the server collection.
+mcp_server.settings:
+  path: '/admin/config/services/mcp-server/settings'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerSettingsForm'
+    _title: 'MCP Server settings'
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
 
 # Per-server tool management UI. {mcp_server} here is upcast by entity ID
 # via the standard entity param converter, matching the admin entity routes,
@@ -109,7 +121,7 @@ mcp_server.handle_server:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
     _title: 'MCP Server'
   requirements:
-    _permission: 'access mcp server'
+    _mcp_server_access: 'TRUE'
     _format: 'json'
     mcp_server: '[a-z0-9_-]+'
   methods: [GET, POST, DELETE, OPTIONS]

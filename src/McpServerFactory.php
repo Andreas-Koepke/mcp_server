@@ -231,9 +231,10 @@ final class McpServerFactory {
       try {
         // Being on the server's list means enabled unless the stored
         // configuration explicitly says otherwise.
+        $configuration = ($tool_row['configuration'] ?? []) + ['enabled' => TRUE];
         $plugin = $this->toolPluginManager->createInstance(
           $plugin_id,
-          ($tool_row['configuration'] ?? []) + ['enabled' => TRUE],
+          $configuration,
         );
         if (!$plugin instanceof ToolPluginInterface) {
           continue;
@@ -242,7 +243,10 @@ final class McpServerFactory {
           continue;
         }
 
-        $name = $definition->id();
+        // The per-server configuration may override the advertised wire
+        // name and description for any tool plugin.
+        $name_override = trim((string) ($configuration['name'] ?? ''));
+        $name = $name_override !== '' ? $name_override : $definition->id();
         if (!$name_validator->isValid($name)) {
           $this->logger->warning(
             'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
@@ -270,11 +274,14 @@ final class McpServerFactory {
           openWorldHint: $definition->openWorld,
         );
 
+        $description_override = trim((string) ($configuration['description'] ?? ''));
         $tool = new Tool(
           name: $name,
           title: (string) $definition->label,
           inputSchema: $this->normalizeObjectSchema($definition->inputSchema),
-          description: (string) $definition->description,
+          description: $description_override !== ''
+            ? $description_override
+            : (string) $definition->description,
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
         );
@@ -667,15 +674,21 @@ final class McpServerFactory {
 
   /**
    * Loads the enabled default server entity, if one exists.
+   *
+   * The default is named by the mcp_server.settings "default_server" key.
    */
   private function loadDefaultServer(): ?McpServer {
     try {
-      $servers = $this->entityTypeManager
+      $id = $this->configFactory
+        ->get('mcp_server.settings')
+        ->get('default_server');
+      if (!is_string($id) || $id === '') {
+        return NULL;
+      }
+      $server = $this->entityTypeManager
         ->getStorage('mcp_server')
-        ->loadByProperties(['is_default' => TRUE, 'status' => TRUE]);
-      ksort($servers);
-      $server = reset($servers);
-      return $server instanceof McpServer ? $server : NULL;
+        ->load($id);
+      return $server instanceof McpServer && $server->status() ? $server : NULL;
     }
     catch (\Exception $e) {
       $this->logger->error('Failed to load the default MCP server: @message', [

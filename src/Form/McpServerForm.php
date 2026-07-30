@@ -7,17 +7,17 @@ namespace Drupal\mcp_server\Form;
 use Drupal\Core\Entity\EntityForm;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Url;
 use Drupal\mcp_server\Entity\McpServer;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Add/edit form for MCP server entities.
  *
- * The endpoint path field is hidden while "Default server" is checked: the
- * default server owns the base path itself, so a sub-path would be
- * meaningless. Unchecking default on the current default server is not
- * offered — promote another server instead — which keeps the base path
- * claimed at all times.
+ * Every server defines an endpoint path. Which server answers at the base
+ * path instead is a site-wide choice made on the module's Settings tab;
+ * when editing that default server, the path field explains that the path
+ * is dormant for as long as the server stays the default.
  */
 final class McpServerForm extends EntityForm {
 
@@ -65,17 +65,6 @@ final class McpServerForm extends EntityForm {
       '#disabled' => !$server->isNew(),
     ];
 
-    $is_current_default = !$server->isNew() && $server->isDefaultServer();
-    $form['is_default'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Default server'),
-      '#description' => $is_current_default
-        ? $this->t('This is the default server, answering at %path. To move the default, mark another server as default instead.', ['%path' => $this->basePath])
-        : $this->t('The default server answers at %path. Checking this demotes the current default server.', ['%path' => $this->basePath]),
-      '#default_value' => $server->isDefaultServer(),
-      '#disabled' => $is_current_default,
-    ];
-
     $form['path'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Endpoint path'),
@@ -83,12 +72,23 @@ final class McpServerForm extends EntityForm {
       '#default_value' => $server->getPath(),
       '#field_prefix' => $this->basePath . '/',
       '#maxlength' => 255,
-      '#states' => [
-        'visible' => [
-          ':input[name="is_default"]' => ['checked' => FALSE],
-        ],
-      ],
+      '#required' => TRUE,
     ];
+    if (!$server->isNew() && $server->isDefaultServer()) {
+      $form['path']['#description'] = [
+        'base' => [
+          '#markup' => $form['path']['#description'],
+        ],
+        'default_notice' => [
+          '#prefix' => '<br><strong>',
+          '#suffix' => '</strong>',
+          '#markup' => $this->t('This server is currently the default server and answers at %base. This path is not used for as long as it remains the default. The default server is chosen on the <a href=":url">Settings</a> tab.', [
+            '%base' => $this->basePath,
+            ':url' => Url::fromRoute('mcp_server.settings')->toString(),
+          ]),
+        ],
+      ];
+    }
 
     $form['server_version'] = [
       '#type' => 'textfield',
@@ -132,20 +132,22 @@ final class McpServerForm extends EntityForm {
    */
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
+    $server = $this->entity;
+    assert($server instanceof McpServer);
 
-    if ($form_state->getValue('is_default')) {
-      // A disabled default would 404 the base path and break the STDIO
-      // transport; the way to retire a default is to promote another
-      // server, mirroring the delete protection.
-      if (!$form_state->getValue('status')) {
-        $form_state->setErrorByName('status', (string) $this->t('The default server cannot be disabled. Mark another server as default first.'));
-      }
-      return;
+    // A disabled default would 404 the base path and break the STDIO
+    // transport; the way to retire a default is to pick another one on the
+    // Settings tab, mirroring the delete protection.
+    if (!$server->isNew()
+      && $server->isDefaultServer()
+      && !$form_state->getValue('status')
+    ) {
+      $form_state->setErrorByName('status', (string) $this->t('The default server cannot be disabled. Choose another default server on the Settings tab first.'));
     }
 
     $path = trim((string) $form_state->getValue('path'), "/ \t");
     if ($path === '') {
-      $form_state->setErrorByName('path', (string) $this->t('The endpoint path is required for non-default servers.'));
+      $form_state->setErrorByName('path', (string) $this->t('The endpoint path is required.'));
       return;
     }
     if (!preg_match('/^[a-z0-9_-]+$/', $path)) {
@@ -154,14 +156,14 @@ final class McpServerForm extends EntityForm {
     }
 
     $storage = $this->entityTypeManager->getStorage('mcp_server');
-    foreach ($storage->loadMultiple() as $server) {
-      if ($server instanceof McpServer
-        && $server->id() !== $form_state->getValue('id')
-        && $server->getPath() === $path
+    foreach ($storage->loadMultiple() as $existing) {
+      if ($existing instanceof McpServer
+        && $existing->id() !== $form_state->getValue('id')
+        && $existing->getPath() === $path
       ) {
         $form_state->setErrorByName('path', (string) $this->t('The endpoint path %path is already used by the %label server.', [
           '%path' => $path,
-          '%label' => $server->label(),
+          '%label' => $existing->label(),
         ]));
         return;
       }
@@ -178,10 +180,8 @@ final class McpServerForm extends EntityForm {
     assert($server instanceof McpServer);
 
     // Normalize form scalar types onto the typed entity properties.
-    $is_default = (bool) $form_state->getValue('is_default');
     $server
-      ->setDefaultServer($is_default)
-      ->setPath($is_default ? NULL : trim((string) $form_state->getValue('path')))
+      ->setPath(trim((string) $form_state->getValue('path')))
       ->setStatus((bool) $form_state->getValue('status'))
       ->set('pagination_limit', (int) $form_state->getValue('pagination_limit'));
 

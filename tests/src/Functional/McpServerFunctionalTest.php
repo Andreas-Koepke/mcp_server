@@ -65,9 +65,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     user_role_grant_permissions('anonymous', [
       'access content',
-      'access mcp server',
-      'access mcp server prompts',
-      'access mcp server tools',
+      'access default mcp server',
     ]);
 
     // Servers expose exactly the tools added to them; attach the fixture
@@ -107,7 +105,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'id' => 'second',
       'label' => 'Second Server',
       'path' => 'second',
-      'is_default' => FALSE,
       'server_version' => '2.0.0',
       'pagination_limit' => 50,
       'status' => TRUE,
@@ -118,7 +115,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // second server: session stores are namespaced per entity.
     $default_session = $this->initializeMcpSession();
 
-    // The second endpoint answers with its own serverInfo.
     $init_request = [
       'jsonrpc' => '2.0',
       'method' => 'initialize',
@@ -129,6 +125,19 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       ],
       'id' => 500,
     ];
+
+    // Endpoint access is per server: the anonymous role holds only the
+    // default server's permission, so the second endpoint denies it.
+    $response = $this->drupalPost(
+      '/mcp/second',
+      Json::encode($init_request),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(401, $response->getStatusCode());
+
+    user_role_grant_permissions('anonymous', ['access second mcp server']);
+
+    // The second endpoint answers with its own serverInfo.
     $response = $this->drupalPost(
       '/mcp/second',
       Json::encode($init_request),
@@ -179,6 +188,15 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     // Unknown sub-paths 404.
     $response = $this->drupalPost(
       '/mcp/unknown',
+      Json::encode($init_request),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(404, $response->getStatusCode());
+
+    // The default server's own path is dormant while it holds the default
+    // role: it answers at /mcp only.
+    $response = $this->drupalPost(
+      '/mcp/default',
       Json::encode($init_request),
       ['Content-Type' => 'application/json'],
     );

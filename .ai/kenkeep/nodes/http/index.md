@@ -12,7 +12,7 @@ _None._
 ## Conventions (how we build)
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](practice-register-transport-middleware.md) to learn about: Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport. #http #middleware #transport #extension-point
 - Open [**Omit SDK CORS and DNS-rebinding middleware from HTTP transport**](practice-omit-sdk-cors-dns-middleware.md) to learn about: Drupal already owns CORS and Host validation; leaving the SDK middleware in produces duplicate CORS headers and 403s. #http #cors #middleware #transport
-- Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) to learn about: The /mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access. #permissions #http #breaking-change
+- Open [**Grant the per-server \`access <id> mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) to learn about: Endpoint access is per server: each McpServer entity generates an \`access <id> mcp server\` permission; the blanket \`access mcp server\` permission no longer exists. #permissions #http #breaking-change
 
 ## Components (what exists)
 - Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](map-exception-subscriber-json-rpc-rewrite.md) to learn about: On the mcp_server.handle route it converts AccessDenied and McpAuthorizationDenied into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate. #http #auth #errors #jsonrpc #event-subscriber
@@ -45,7 +45,7 @@ _None._
 - Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](../auth/practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
 - Open [**Implement per-call authorization via the SDK's RequestEvent**](../auth/practice-authorization-via-requestevent.md) — Core ships no auth-aware subscribers. Plug authorization in by subscribing to Mcp\\Event\\RequestEvent and throwing McpAuthorizationDeniedException.
 ### #breaking-change
-- Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) — The /mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access.
+- Open [**Grant the per-server \`access <id> mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) — Endpoint access is per server: each McpServer entity generates an \`access <id> mcp server\` permission; the blanket \`access mcp server\` permission no longer exists.
 ### #compiler-pass
 - Open [**McpCorsConfigPass widens Drupal's cors.config for MCP clients**](map-cors-compiler-pass.md) — A compiler pass registered by McpServerServiceProvider adds MCP methods and headers to the cors.config container parameter.
 ### #concurrency
@@ -83,7 +83,7 @@ _None._
 ### #lock
 - Open [**Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerController acquires lock 'mcp_session:<sha256 of session id>' around the whole run, returning 503 on timeout.
 ### #permissions
-- Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) — The /mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access.
+- Open [**Grant the per-server \`access <id> mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) — Endpoint access is per server: each McpServer entity generates an \`access <id> mcp server\` permission; the blanket \`access mcp server\` permission no longer exists.
 ### #sessions
 - Open [**Session TTL inherits SharedTempStoreFactory default; decorate to change**](../sessions/practice-session-ttl-not-configurable.md) — Session TTL is the SharedTempStoreFactory default (1 week on Drupal 11.x) and is not module-configurable.
 - Open [**Session GC piggybacks on system_cron; module adds no hook_cron**](../sessions/practice-session-gc-via-system-cron.md) — Session garbage collection runs via system_cron executing keyvalue.expirable GC; the store's gc() is a no-op.

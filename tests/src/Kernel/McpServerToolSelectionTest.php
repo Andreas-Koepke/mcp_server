@@ -89,6 +89,16 @@ final class McpServerToolSelectionTest extends KernelTestBase {
       'Adding a tool to one server does not affect another.',
     );
 
+    // Per-server configuration can override the advertised wire name and
+    // description without touching the plugin.
+    $default->addTool('test_echo', [
+      'name' => 'echo',
+      'description' => 'Overridden for AI context.',
+    ])->save();
+    $this->assertSame(['echo'], $this->registeredToolNames($default));
+    $tools = $this->registeredTools($default);
+    $this->assertSame('Overridden for AI context.', $tools['echo']->description);
+
     // Removing a tool removes it from the wire.
     $default->removeTool('test_echo')->save();
     $this->assertSame([], $this->registeredToolNames($default));
@@ -101,15 +111,26 @@ final class McpServerToolSelectionTest extends KernelTestBase {
    *   The tool wire names, sorted.
    */
   private function registeredToolNames(McpServer $server): array {
+    $names = array_keys($this->registeredTools($server));
+    sort($names);
+    return $names;
+  }
+
+  /**
+   * Builds the server entity and returns its registered SDK Tool schemas.
+   *
+   * @return array<string, \Mcp\Schema\Tool>
+   *   The Tool schema objects keyed by wire name.
+   */
+  private function registeredTools(McpServer $server): array {
     $built = $this->container->get('mcp_server.server.factory')
       ->create($server);
     $page = $this->extractRegistry($built)->getTools();
-    $names = array_map(
-      static fn(object $tool): string => $tool->name,
-      $page->references,
-    );
-    sort($names);
-    return $names;
+    $tools = [];
+    foreach ($page->references as $tool) {
+      $tools[$tool->name] = $tool;
+    }
+    return $tools;
   }
 
   /**

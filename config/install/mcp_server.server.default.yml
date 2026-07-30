@@ -1,7 +1,6 @@
 id: default
 label: 'Drupal MCP Server'
-path: null
-is_default: true
+path: default
 server_version: '1.0.0'
 server_instructions: ''
 pagination_limit: 50

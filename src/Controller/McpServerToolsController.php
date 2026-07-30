@@ -76,12 +76,20 @@ final class McpServerToolsController extends ControllerBase {
         $status = $enabled ? $this->t('Enabled') : $this->t('Disabled');
       }
 
+      $name_override = trim((string) ($configuration['name'] ?? ''));
+      $description_override = trim((string) ($configuration['description'] ?? ''));
+      $default_description = $definition?->description !== NULL
+        ? (string) $definition->description
+        : '';
+
       $rows[] = [
         'label' => $definition !== NULL ? (string) $definition->label : $plugin_id,
-        'id' => $plugin_id,
-        'description' => $definition?->description !== NULL
-          ? (string) $definition->description
-          : '',
+        'id' => $name_override !== '' && $name_override !== $plugin_id
+          ? $this->t('@name (@id)', ['@name' => $name_override, '@id' => $plugin_id])
+          : $plugin_id,
+        'description' => $description_override !== ''
+          ? $description_override
+          : $default_description,
         'status' => $status,
         'operations' => [
           'data' => [
@@ -97,7 +105,7 @@ final class McpServerToolsController extends ControllerBase {
         '#type' => 'table',
         '#header' => [
           $this->t('Tool'),
-          $this->t('Plugin ID'),
+          $this->t('Exposed name'),
           $this->t('Description'),
           $this->t('Status'),
           $this->t('Operations'),

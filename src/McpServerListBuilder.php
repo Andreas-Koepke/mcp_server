@@ -40,7 +40,6 @@ final class McpServerListBuilder extends ConfigEntityListBuilder {
     return [
       'label' => $this->t('Label'),
       'endpoint' => $this->t('Endpoint'),
-      'is_default' => $this->t('Default'),
       'status' => $this->t('Status'),
     ] + parent::buildHeader();
   }
@@ -51,11 +50,14 @@ final class McpServerListBuilder extends ConfigEntityListBuilder {
   public function buildRow(EntityInterface $entity): array {
     assert($entity instanceof McpServer);
     return [
-      'label' => $entity->label(),
+      // "(default)" rides on the label, matching the appearance page's
+      // "(default theme)" convention.
+      'label' => $entity->isDefaultServer()
+        ? $this->t('@label (default)', ['@label' => $entity->label()])
+        : $entity->label(),
       'endpoint' => $entity->isDefaultServer()
         ? $this->basePath
         : $this->basePath . '/' . $entity->getPath(),
-      'is_default' => $entity->isDefaultServer() ? $this->t('Yes') : '',
       'status' => $entity->status() ? $this->t('Enabled') : $this->t('Disabled'),
     ] + parent::buildRow($entity);
   }

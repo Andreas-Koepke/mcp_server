@@ -19,16 +19,15 @@ use Drupal\mcp_server\McpServerListBuilder;
 /**
  * Defines the MCP Server configuration entity.
  *
- * Each entity is an independently addressable MCP endpoint. The default
- * server (is_default = TRUE) answers at the base path (/mcp by default);
- * every other server answers at {base_path}/{path}, resolved by
- * McpServerPathConverter without any route rebuilds.
+ * Each entity is an independently addressable MCP endpoint answering at
+ * {base_path}/{path}, resolved by McpServerPathConverter without any route
+ * rebuilds. Which server answers at the base path itself is a site-wide
+ * choice stored in the mcp_server.settings "default_server" key (edited on
+ * the module's Settings tab); while a server is the default its path lies
+ * dormant and only the base path serves it.
  *
- * Invariants, enforced in preSave() (skipped during config sync):
- * - Exactly one entity has is_default = TRUE; marking a server default
- *   demotes the previous default.
- * - The default server has no path; non-default servers require a path
- *   that is unique across all servers.
+ * preSave() (skipped during config sync) requires every server to define a
+ * path that is valid and unique across all servers.
  */
 #[ConfigEntityType(
   id: 'mcp_server',
@@ -72,7 +71,6 @@ use Drupal\mcp_server\McpServerListBuilder;
     'id',
     'label',
     'path',
-    'is_default',
     'server_version',
     'server_instructions',
     'pagination_limit',
@@ -85,14 +83,10 @@ final class McpServer extends ConfigEntityBase {
   /**
    * The endpoint sub-path under the MCP base path.
    *
-   * NULL for the default server, which owns the base path itself.
+   * Required and unique across servers. Dormant while this server is the
+   * site's default server, which answers at the base path instead.
    */
   protected ?string $path = NULL;
-
-  /**
-   * Whether this server answers at the base path (/mcp).
-   */
-  protected bool $is_default = FALSE;
 
   /**
    * The version reported in the MCP initialize handshake.
@@ -122,7 +116,7 @@ final class McpServer extends ConfigEntityBase {
   protected array $tools = [];
 
   /**
-   * Gets the endpoint sub-path, or NULL for the default server.
+   * Gets the endpoint sub-path.
    */
   public function getPath(): ?string {
     return $this->path;
@@ -137,18 +131,21 @@ final class McpServer extends ConfigEntityBase {
   }
 
   /**
-   * Whether this server answers at the base path.
+   * The permission granting use of this server's endpoint.
+   *
+   * Generated per server by McpServerPermissions and checked by the access
+   * control handler's 'use' operation.
    */
-  public function isDefaultServer(): bool {
-    return $this->is_default;
+  public function accessPermission(): string {
+    return sprintf('access %s mcp server', $this->id());
   }
 
   /**
-   * Marks this server as the default (base path) server.
+   * Whether this server is the site default answering at the base path.
    */
-  public function setDefaultServer(bool $is_default): static {
-    $this->is_default = $is_default;
-    return $this;
+  public function isDefaultServer(): bool {
+    return \Drupal::config('mcp_server.settings')
+      ->get('default_server') === $this->id();
   }
 
   /**
@@ -233,28 +230,40 @@ final class McpServer extends ConfigEntityBase {
 
   /**
    * Loads the enabled default server, if one exists.
+   *
+   * The default is the entity named by the mcp_server.settings
+   * "default_server" key. A missing or disabled entity yields NULL: the
+   * base path is deliberately unclaimed.
    */
   public static function loadDefault(): ?self {
-    $servers = \Drupal::entityTypeManager()
-      ->getStorage('mcp_server')
-      ->loadByProperties(['is_default' => TRUE, 'status' => TRUE]);
-    // Duplicate defaults can only come from hand-edited config imports;
-    // degrade deterministically rather than failing the request.
-    ksort($servers);
-    $server = reset($servers);
-    return $server instanceof self ? $server : NULL;
+    $id = \Drupal::config('mcp_server.settings')->get('default_server');
+    if (!is_string($id) || $id === '') {
+      return NULL;
+    }
+    $server = self::load($id);
+    return $server instanceof self && $server->status() ? $server : NULL;
   }
 
   /**
    * Loads the enabled server answering at the given sub-path, if any.
+   *
+   * The default server never matches: while a server is the default its
+   * path is dormant and only the base path serves it.
    */
   public static function loadByPath(string $path): ?self {
+    $default_id = \Drupal::config('mcp_server.settings')->get('default_server');
     $servers = \Drupal::entityTypeManager()
       ->getStorage('mcp_server')
       ->loadByProperties(['path' => $path, 'status' => TRUE]);
+    // Duplicate paths can only come from hand-edited config imports;
+    // degrade deterministically rather than failing the request.
     ksort($servers);
-    $server = reset($servers);
-    return $server instanceof self ? $server : NULL;
+    foreach ($servers as $server) {
+      if ($server instanceof self && $server->id() !== $default_id) {
+        return $server;
+      }
+    }
+    return NULL;
   }
 
   /**
@@ -269,34 +278,10 @@ final class McpServer extends ConfigEntityBase {
       return;
     }
 
-    if ($this->is_default) {
-      // The default server owns the base path; a sub-path is meaningless.
-      $this->path = NULL;
-
-      // Demote any other default so exactly one server claims the base
-      // path. The demoted entity is no longer default when its own
-      // preSave() runs, so this cannot recurse. A demoted default has no
-      // path, which its own validation would reject — derive one from its
-      // machine name so it stays reachable.
-      foreach ($storage->loadMultiple() as $server) {
-        if ($server instanceof self
-          && $server->id() !== $this->id()
-          && $server->isDefaultServer()
-        ) {
-          $server->setDefaultServer(FALSE);
-          if ($server->getPath() === NULL) {
-            $server->setPath(self::derivePath($server, $storage));
-          }
-          $server->save();
-        }
-      }
-      return;
-    }
-
     $path = trim((string) $this->path, "/ \t");
     if ($path === '') {
       throw new EntityMalformedException(sprintf(
-        'MCP server "%s" is not the default server and must define a path.',
+        'MCP server "%s" must define a path.',
         $this->id(),
       ));
     }
@@ -321,29 +306,6 @@ final class McpServer extends ConfigEntityBase {
       }
     }
     $this->path = $path;
-  }
-
-  /**
-   * Derives a free endpoint path for a server from its machine name.
-   */
-  private static function derivePath(self $server, EntityStorageInterface $storage): string {
-    $taken = [];
-    foreach ($storage->loadMultiple() as $other) {
-      if ($other instanceof self
-        && $other->id() !== $server->id()
-        && $other->getPath() !== NULL
-      ) {
-        $taken[$other->getPath()] = TRUE;
-      }
-    }
-
-    $base = preg_replace('/[^a-z0-9_-]/', '_', (string) $server->id()) ?? 'server';
-    $candidate = $base;
-    $suffix = 0;
-    while (isset($taken[$candidate])) {
-      $candidate = $base . '_' . ++$suffix;
-    }
-    return $candidate;
   }
 
 }

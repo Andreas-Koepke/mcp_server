@@ -16,8 +16,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Adds a discovered tool plugin to an MCP server entity.
  *
  * The select lists every discovered tool plugin not yet on the server.
- * Saving adds the tool enabled with its default configuration; per-server
- * settings are adjusted afterwards on the tool edit form.
+ * Mirrors core's block placement flow: picking a tool adds it enabled and
+ * lands on the tool edit form, where the exposed name, description
+ * override, and plugin settings are configured.
  */
 final class McpServerToolAddForm extends FormBase {
 
@@ -85,7 +86,7 @@ final class McpServerToolAddForm extends FormBase {
     $form['actions'] = ['#type' => 'actions'];
     $form['actions']['submit'] = [
       '#type' => 'submit',
-      '#value' => $this->t('Add tool'),
+      '#value' => $this->t('Add and configure'),
       '#button_type' => 'primary',
     ];
 
@@ -117,12 +118,13 @@ final class McpServerToolAddForm extends FormBase {
     $tool_id = (string) $form_state->getValue('tool_id');
     $this->server->addTool($tool_id)->save();
 
-    $this->messenger()->addStatus($this->t('Added the %tool tool to the %label server.', [
+    $this->messenger()->addStatus($this->t('Added the %tool tool to the %label server. Configure it below.', [
       '%tool' => $tool_id,
       '%label' => $this->server->label(),
     ]));
-    $form_state->setRedirect('entity.mcp_server.tools', [
+    $form_state->setRedirect('mcp_server.tool_edit', [
       'mcp_server' => $this->server->id(),
+      'tool_id' => $tool_id,
     ]);
   }
 

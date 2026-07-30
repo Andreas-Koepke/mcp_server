@@ -40,33 +40,36 @@ final class McpServerEntityTest extends KernelTestBase {
     $this->assertNotNull($default);
     $this->assertSame('default', $default->id());
     $this->assertTrue($default->isDefaultServer());
-    $this->assertNull($default->getPath());
+    $this->assertSame('default', $default->getPath());
     $this->assertTrue($default->status());
   }
 
   /**
-   * Marking a server default demotes the previous default and clears path.
+   * The default server is the entity named in mcp_server.settings.
    */
-  public function testDefaultFlagIsExclusive(): void {
+  public function testDefaultServerSetting(): void {
     $second = $this->createServer('second', ['path' => 'second']);
     $this->assertFalse($second->isDefaultServer());
 
-    // Promote the second server; the path is cleared and the shipped
-    // default is demoted in the same save.
-    $second->setDefaultServer(TRUE)->save();
-    $this->assertNull($second->getPath());
+    $this->container->get('config.factory')
+      ->getEditable('mcp_server.settings')
+      ->set('default_server', 'second')
+      ->save();
 
-    // The demoted default gets a path derived from its machine name so it
-    // stays reachable instead of failing its own path validation.
+    $this->assertTrue($second->isDefaultServer());
+    $this->assertSame('second', McpServer::loadDefault()?->id());
     $previous = McpServer::load('default');
     $this->assertNotNull($previous);
     $this->assertFalse($previous->isDefaultServer());
-    $this->assertSame('default', $previous->getPath());
-    $this->assertSame($second->id(), McpServer::loadDefault()?->id());
+
+    // A default pointing at a disabled or missing server leaves the base
+    // path unclaimed.
+    $second->setStatus(FALSE)->save();
+    $this->assertNull(McpServer::loadDefault());
   }
 
   /**
-   * A non-default server without a path is rejected.
+   * A server without a path is rejected.
    */
   public function testMissingPathRejected(): void {
     $this->expectException(EntityMalformedException::class);
@@ -118,6 +121,18 @@ final class McpServerEntityTest extends KernelTestBase {
     $this->assertNull($converter->convert('hidden', $definition, 'mcp_server', []));
     $this->assertNull($converter->convert('unknown', $definition, 'mcp_server', []));
     $this->assertNull($converter->convert('', $definition, 'mcp_server', []));
+
+    // The default server's path is dormant: it only answers at the base
+    // path while it holds the default role.
+    $this->assertNull($converter->convert('default', $definition, 'mcp_server', []));
+    $this->container->get('config.factory')
+      ->getEditable('mcp_server.settings')
+      ->set('default_server', 'enabled_server')
+      ->save();
+    $former_default = $converter->convert('default', $definition, 'mcp_server', []);
+    $this->assertInstanceOf(McpServer::class, $former_default);
+    $this->assertSame('default', $former_default->id());
+    $this->assertNull($converter->convert('editorial', $definition, 'mcp_server', []));
   }
 
   /**
@@ -157,7 +172,6 @@ final class McpServerEntityTest extends KernelTestBase {
       ->create($values + [
         'id' => $id,
         'label' => ucfirst($id),
-        'is_default' => FALSE,
         'server_version' => '1.0.0',
         'pagination_limit' => 50,
         'status' => TRUE,

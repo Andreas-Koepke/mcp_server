@@ -1,3 +1,14 @@
+mcp_server.servers:
+  route_name: entity.mcp_server.collection
+  base_route: entity.mcp_server.collection
+  title: 'Servers'
+
+mcp_server.settings:
+  route_name: mcp_server.settings
+  base_route: entity.mcp_server.collection
+  title: 'Settings'
+  weight: 10
+
 entity.mcp_server.edit_form:
   route_name: entity.mcp_server.edit_form
   base_route: entity.mcp_server.edit_form

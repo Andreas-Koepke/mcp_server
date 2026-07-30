@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * One form serves both entity.mcp_server.enable and .disable; the route's
  * "enable" default picks the direction. Disabling the default server is
  * refused — it would 404 the base path and break the STDIO transport;
- * promote another server to default first.
+ * choose another default server on the Settings tab first.
  */
 final class McpServerStatusForm extends ConfirmFormBase {
 
@@ -47,7 +47,7 @@ final class McpServerStatusForm extends ConfirmFormBase {
       throw new NotFoundHttpException();
     }
     if (!$enable && $mcp_server->isDefaultServer()) {
-      throw new AccessDeniedHttpException('The default MCP server cannot be disabled. Mark another server as default first.');
+      throw new AccessDeniedHttpException('The default MCP server cannot be disabled. Choose another default server on the Settings tab first.');
     }
     $this->server = $mcp_server;
     $this->enable = $enable;

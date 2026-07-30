@@ -145,7 +145,7 @@ final class McpServerControllerTest extends KernelTestBase {
     // attempted. The mock still rejects mcp_session: keys — a 503 would mean it
     // was tried. Grant the endpoint permission so the request reaches the
     // controller instead of the access layer.
-    $this->setUpCurrentUser([], ['access mcp server']);
+    $this->setUpCurrentUser([], ['access default mcp server']);
     $mockLock = $this->createMock(LockBackendInterface::class);
     $mockLock->method('acquire')
       ->willReturnCallback(static fn(string $name): bool => !str_starts_with($name, 'mcp_session:'));

@@ -11,6 +11,7 @@ use Drupal\Core\Plugin\PluginFormInterface;
 use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Mcp\Capability\Tool\NameValidator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -104,6 +105,23 @@ final class McpServerToolEditForm extends FormBase {
       '#default_value' => $configuration['enabled'] ?? TRUE,
     ];
 
+    $form['name'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Exposed tool name'),
+      '#description' => $this->t('The wire name MCP clients see for this tool on this server. Letters, numbers, underscores, and hyphens; at most 64 characters. Leave empty to use the plugin ID %id.', ['%id' => $tool_id]),
+      '#default_value' => $configuration['name'] ?? '',
+      '#placeholder' => $tool_id,
+      '#maxlength' => 64,
+    ];
+
+    $form['description'] = [
+      '#type' => 'textarea',
+      '#title' => $this->t('Description override'),
+      '#description' => $this->t('Overrides the tool description AI clients receive on this server. Leave empty to use the plugin description.'),
+      '#default_value' => $configuration['description'] ?? '',
+      '#rows' => 3,
+    ];
+
     if ($this->plugin instanceof PluginFormInterface) {
       $form['settings'] = [
         '#type' => 'details',
@@ -131,6 +149,29 @@ final class McpServerToolEditForm extends FormBase {
   public function validateForm(array &$form, FormStateInterface $form_state): void {
     parent::validateForm($form, $form_state);
 
+    $name = trim((string) $form_state->getValue('name'));
+    if ($name !== '' && $name !== $this->toolId) {
+      // Mirror the checks McpServerFactory applies at registration time so
+      // a name accepted here is never silently dropped from tools/list.
+      if (!(new NameValidator())->isValid($name)) {
+        $form_state->setErrorByName('name', (string) $this->t('The exposed tool name must contain only letters, numbers, underscores, and hyphens, at most 64 characters.'));
+      }
+      foreach ($this->server->getTools() as $tool_row) {
+        $row_id = $tool_row['id'] ?? '';
+        if ($row_id === $this->toolId) {
+          continue;
+        }
+        $effective = $tool_row['configuration']['name'] ?? $row_id;
+        if ($effective === $name) {
+          $form_state->setErrorByName('name', (string) $this->t('The exposed tool name %name is already used by the %tool tool on this server.', [
+            '%name' => $name,
+            '%tool' => $row_id,
+          ]));
+          break;
+        }
+      }
+    }
+
     if ($this->plugin instanceof PluginFormInterface && isset($form['settings'])) {
       $subform_state = SubformState::createForSubform($form['settings'], $form, $form_state);
       $this->plugin->validateConfigurationForm($form['settings'], $subform_state);
@@ -146,10 +187,27 @@ final class McpServerToolEditForm extends FormBase {
     if ($this->plugin instanceof PluginFormInterface && isset($form['settings'])) {
       $subform_state = SubformState::createForSubform($form['settings'], $form, $form_state);
       $this->plugin->submitConfigurationForm($form['settings'], $subform_state);
-      $configuration = $this->plugin->getConfiguration();
+      $configuration = $this->plugin->getConfiguration() + $configuration;
     }
 
     $configuration['enabled'] = (bool) $form_state->getValue('enabled');
+
+    // Overrides equal to the fallback are noise in exported config.
+    $name = trim((string) $form_state->getValue('name'));
+    if ($name === '' || $name === $this->toolId) {
+      unset($configuration['name']);
+    }
+    else {
+      $configuration['name'] = $name;
+    }
+    $description = trim((string) $form_state->getValue('description'));
+    if ($description === '') {
+      unset($configuration['description']);
+    }
+    else {
+      $configuration['description'] = $description;
+    }
+
     $this->server->addTool($this->toolId, $configuration)->save();
 
     $this->messenger()->addStatus($this->t('Updated the %tool tool on the %label server.', [

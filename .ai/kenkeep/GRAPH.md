@@ -301,7 +301,7 @@ Total nodes: 69
 ## practice-access-mcp-server-permission
 
 - **kind:** practice
-- **title:** Grant the `access mcp server` permission to MCP-consuming roles
+- **title:** Grant the per-server `access <id> mcp server` permission to MCP-consuming roles
 - **path:** http/practice-access-mcp-server-permission.md
 - **tags:** permissions, http, breaking-change
 
