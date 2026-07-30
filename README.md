@@ -138,6 +138,28 @@ For web-based MCP clients, configure them to use:
 }
 ```
 
+#### Multiple Servers
+
+MCP servers are configuration entities (*Administration » Configuration »
+Web services » MCP Servers*, `/admin/config/services/mcp-server`). Each
+server has its own name, version, instructions, and pagination limit.
+
+Exactly one server is the **default** and answers at the base path
+(`/mcp`, overridable via the `mcp_server.base_path` container parameter).
+Every other server declares a unique endpoint path and answers at
+`/mcp/{path}`. Disabled servers return 404. Sessions are namespaced per
+server, so a session initialized against one server cannot be resumed
+against another. The module installs a default server out of the box; the
+STDIO transport (`drush mcp:server`) always runs the default server.
+
+Each server exposes **exactly the tools added to it** — discovered tool
+plugins are not registered implicitly. Manage them on the server's *Tools*
+tab: add discovered tool plugins, enable or disable them per server, and
+configure per-server settings (tool plugins implementing
+`PluginFormInterface` get their configuration form embedded in the tool
+edit form). The same tool can be exposed by several servers with
+different configuration.
+
 ## Creating MCP Tools
 
 Core MCP tools are Drupal plugins: a class under `src/Plugin/Tool/` that

@@ -1,0 +1,11 @@
+entity.mcp_server.add_form:
+  route_name: entity.mcp_server.add_form
+  title: 'Add MCP server'
+  appears_on:
+    - entity.mcp_server.collection
+
+mcp_server.tool_add:
+  route_name: mcp_server.tool_add
+  title: 'Add tool'
+  appears_on:
+    - entity.mcp_server.tools

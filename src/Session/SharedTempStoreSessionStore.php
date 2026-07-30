@@ -34,6 +34,15 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
   private readonly SharedTempStore $store;
 
   /**
+   * Prefix applied to every session key, namespacing sessions per server.
+   *
+   * Empty for the service instance; forServer() clones set "{id}:". Without
+   * this, a session initialized against one MCP server entity could be
+   * resumed against another, defeating per-server security boundaries.
+   */
+  private string $keyPrefix = '';
+
+  /**
    * Constructs a SharedTempStoreSessionStore.
    *
    * @param \Drupal\Core\TempStore\SharedTempStoreFactory $tempStoreFactory
@@ -55,11 +64,30 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
   }
 
   /**
+   * Returns a store whose sessions are namespaced to the given server.
+   *
+   * @param string $server_id
+   *   The MCP server entity ID.
+   */
+  public function forServer(string $server_id): self {
+    $clone = clone $this;
+    $clone->keyPrefix = $server_id . ':';
+    return $clone;
+  }
+
+  /**
+   * Builds the storage key for a session UUID.
+   */
+  private function key(Uuid $id): string {
+    return $this->keyPrefix . $id->toRfc4122();
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function exists(Uuid $id): bool {
     try {
-      return $this->store->get($id->toRfc4122()) !== NULL;
+      return $this->store->get($this->key($id)) !== NULL;
     }
     catch (\Exception $e) {
       $this->logger->error('Failed to check session existence: @message', [
@@ -74,7 +102,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function read(Uuid $id): string|false {
     try {
-      $value = $this->store->get($id->toRfc4122());
+      $value = $this->store->get($this->key($id));
       return is_string($value) ? $value : FALSE;
     }
     catch (\Exception $e) {
@@ -90,7 +118,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function write(Uuid $id, string $data): bool {
     try {
-      $this->store->set($id->toRfc4122(), $data);
+      $this->store->set($this->key($id), $data);
       return TRUE;
     }
     catch (\Exception $e) {
@@ -106,7 +134,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function destroy(Uuid $id): bool {
     try {
-      $key = $id->toRfc4122();
+      $key = $this->key($id);
       $exists = $this->store->get($key) !== NULL;
       $this->store->delete($key);
       return $exists;

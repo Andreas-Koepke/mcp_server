@@ -1,0 +1,5 @@
+entity.mcp_server.collection:
+  title: 'MCP Servers'
+  description: 'Manage MCP server endpoints and their settings.'
+  route_name: entity.mcp_server.collection
+  parent: system.admin_config_services

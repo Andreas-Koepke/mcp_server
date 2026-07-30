@@ -69,6 +69,16 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'access mcp server prompts',
       'access mcp server tools',
     ]);
+
+    // Servers expose exactly the tools added to them; attach the fixture
+    // tools to the shipped default server.
+    $default_server = \Drupal::entityTypeManager()
+      ->getStorage('mcp_server')
+      ->load('default');
+    $default_server
+      ->addTool('test_echo')
+      ->addTool('test_no_input')
+      ->save();
   }
 
   /**
@@ -82,6 +92,106 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertNoInputToolYieldsObjectProperties();
     $this->assertPromptArgumentCompletion();
     $this->assertResourceArgumentCompletion();
+    $this->assertPerServerEndpoints();
+  }
+
+  /**
+   * Non-default servers answer at their own path with their own identity.
+   *
+   * Also proves unknown and disabled paths 404 and that sessions do not
+   * cross server boundaries.
+   */
+  private function assertPerServerEndpoints(): void {
+    $storage = \Drupal::entityTypeManager()->getStorage('mcp_server');
+    $second = $storage->create([
+      'id' => 'second',
+      'label' => 'Second Server',
+      'path' => 'second',
+      'is_default' => FALSE,
+      'server_version' => '2.0.0',
+      'pagination_limit' => 50,
+      'status' => TRUE,
+    ]);
+    $second->save();
+
+    // A session initialized against the default server is unknown on the
+    // second server: session stores are namespaced per entity.
+    $default_session = $this->initializeMcpSession();
+
+    // The second endpoint answers with its own serverInfo.
+    $init_request = [
+      'jsonrpc' => '2.0',
+      'method' => 'initialize',
+      'params' => [
+        'protocolVersion' => '2024-11-05',
+        'capabilities' => [],
+        'clientInfo' => ['name' => 'Test Client', 'version' => '1.0.0'],
+      ],
+      'id' => 500,
+    ];
+    $response = $this->drupalPost(
+      '/mcp/second',
+      Json::encode($init_request),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(200, $response->getStatusCode());
+    $this->assertTrue($response->hasHeader('Mcp-Session-Id'));
+    $second_session = $response->getHeaderLine('Mcp-Session-Id');
+    $body = Json::decode($response->getBody()->getContents());
+    $this->assertSame('Second Server', $body['result']['serverInfo']['name']);
+    $this->assertSame('2.0.0', $body['result']['serverInfo']['version']);
+
+    // Tool exposure is per server: the default server has fixture tools,
+    // the second server has none because none were added to it.
+    $response = $this->drupalPost(
+      '/mcp/second',
+      Json::encode([
+        'jsonrpc' => '2.0',
+        'method' => 'tools/list',
+        'params' => [],
+        'id' => 502,
+      ]),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $second_session,
+      ],
+    );
+    $this->assertEquals(200, $response->getStatusCode());
+    $body = Json::decode($response->getBody()->getContents());
+    $this->assertSame([], $body['result']['tools']);
+
+    // Cross-server session reuse is rejected.
+    $response = $this->drupalPost(
+      '/mcp/second',
+      Json::encode([
+        'jsonrpc' => '2.0',
+        'method' => 'tools/list',
+        'params' => [],
+        'id' => 501,
+      ]),
+      [
+        'Content-Type' => 'application/json',
+        'Mcp-Session-Id' => $default_session,
+      ],
+    );
+    $this->assertEquals(404, $response->getStatusCode());
+
+    // Unknown sub-paths 404.
+    $response = $this->drupalPost(
+      '/mcp/unknown',
+      Json::encode($init_request),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(404, $response->getStatusCode());
+
+    // Disabled servers 404 at their path.
+    $second->setStatus(FALSE)->save();
+    $response = $this->drupalPost(
+      '/mcp/second',
+      Json::encode($init_request),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(404, $response->getStatusCode());
   }
 
   /**

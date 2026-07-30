@@ -34,7 +34,6 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
   protected static $modules = [
     'system',
     'user',
-    'tool',
     'mcp_server',
     'mcp_server_test',
   ];

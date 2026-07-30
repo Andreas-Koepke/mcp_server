@@ -60,15 +60,15 @@ services:
       - '@cache.discovery'
       - '@module_handler'
 
-  # MCP Server.
-  # The main server instance created by the factory.
-  # Set to not shared so it's recreated for each request with current user context.
-  mcp_server.server:
-    class: Mcp\Server
-    factory: ['@mcp_server.server.factory', 'create']
-    shared: false
+  # Upcasts {mcp_server} route slugs to entities by their path property.
+  mcp_server.param_converter.server_path:
+    class: Drupal\mcp_server\ParamConverter\McpServerPathConverter
+    arguments:
+      - '@entity_type.manager'
+    tags:
+      - { name: paramconverter }
 
-  # Route subscriber that applies mcp_server.base_path to mcp_server.handle.
+  # Route subscriber that applies mcp_server.base_path to the MCP routes.
   mcp_server.route_subscriber:
     class: Drupal\mcp_server\Routing\McpRouteSubscriber
     arguments:

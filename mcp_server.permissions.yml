@@ -1,3 +1,8 @@
+'administer mcp server':
+  title: 'Administer MCP servers'
+  description: 'Create, edit, and delete MCP server endpoints.'
+  restrict access: true
+
 'access mcp server':
   title: 'Access MCP server'
   description: 'Allows access to the MCP server endpoint. Ships ungranted by default; grant to roles that should reach /mcp.'

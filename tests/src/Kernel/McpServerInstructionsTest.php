@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server_instructions_test\Hook\TestInstructionsHooks;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\InitializeHandler;
@@ -14,9 +15,10 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 /**
  * Tests that server instructions reach the SDK initialize configuration.
  *
- * Covers the module's own logic: reading the server_instructions setting,
- * normalizing empty or whitespace-only values to NULL (so the field is
- * omitted), and letting hook_mcp_server_instructions_alter() refine the value.
+ * Covers the module's own logic: reading the default server entity's
+ * server_instructions property, normalizing empty or whitespace-only values
+ * to NULL (so the field is omitted), and letting
+ * hook_mcp_server_instructions_alter() refine the value.
  * The SDK's serialization of that value into the handshake is the framework's
  * concern and is not asserted here.
  *
@@ -47,6 +49,7 @@ final class McpServerInstructionsTest extends KernelTestBase {
     $this->installConfig(['mcp_server']);
     TestInstructionsHooks::$enabled = FALSE;
     TestInstructionsHooks::$value = NULL;
+    TestInstructionsHooks::$lastServer = NULL;
   }
 
   /**
@@ -59,6 +62,7 @@ final class McpServerInstructionsTest extends KernelTestBase {
     $this->assertAlterHookOverridesConfiguredValue();
     $this->assertAlterHookSeedsWhenUnset();
     $this->assertAlterHookEmptyResultOmits();
+    $this->assertMissingDefaultServerRejected();
   }
 
   /**
@@ -77,6 +81,9 @@ final class McpServerInstructionsTest extends KernelTestBase {
       'Consult the MCP server before writing code.',
       $this->builtInstructions(),
     );
+    // The alter hook receives the server entity as context.
+    $this->assertInstanceOf(McpServer::class, TestInstructionsHooks::$lastServer);
+    $this->assertSame('default', TestInstructionsHooks::$lastServer->id());
   }
 
   /**
@@ -121,13 +128,21 @@ final class McpServerInstructionsTest extends KernelTestBase {
   }
 
   /**
-   * Writes the server_instructions setting.
+   * Building a server without an enabled default entity is rejected.
+   */
+  private function assertMissingDefaultServerRejected(): void {
+    McpServer::load('default')?->delete();
+    $this->expectException(\RuntimeException::class);
+    $this->builtInstructions();
+  }
+
+  /**
+   * Writes the server_instructions property of the default server entity.
    */
   private function setConfiguredInstructions(?string $value): void {
-    $this->container->get('config.factory')
-      ->getEditable('mcp_server.settings')
-      ->set('server_instructions', $value)
-      ->save();
+    $server = McpServer::load('default');
+    $this->assertNotNull($server);
+    $server->set('server_instructions', $value)->save();
   }
 
   /**

@@ -1,6 +1,7 @@
 mcp_server.handle:
-  # Effective default; overridable at deploy time via the
-  # mcp_server.base_path parameter, applied by McpRouteSubscriber.
+  # Serves the default MCP server entity (is_default = TRUE). Effective
+  # base path; overridable at deploy time via the mcp_server.base_path
+  # parameter, applied by McpRouteSubscriber.
   path: '/mcp'
   defaults:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
@@ -12,3 +13,109 @@ mcp_server.handle:
   options:
     _auth: ['cookie']
     no_cache: TRUE
+
+# Per-server tool management UI. {mcp_server} here is upcast by entity ID
+# via the standard entity param converter, matching the admin entity routes,
+# not by endpoint path.
+entity.mcp_server.tools:
+  path: '/admin/config/services/mcp-server/{mcp_server}/tools'
+  defaults:
+    _controller: '\Drupal\mcp_server\Controller\McpServerToolsController::listTools'
+    _title_callback: '\Drupal\mcp_server\Controller\McpServerToolsController::title'
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+# Enable/disable confirmation forms, linked from the server list's
+# operations via the entity's enable/disable link templates.
+entity.mcp_server.enable:
+  path: '/admin/config/services/mcp-server/{mcp_server}/enable'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerStatusForm'
+    _title: 'Enable MCP server'
+    enable: true
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+entity.mcp_server.disable:
+  path: '/admin/config/services/mcp-server/{mcp_server}/disable'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerStatusForm'
+    _title: 'Disable MCP server'
+    enable: false
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+mcp_server.tool_add:
+  path: '/admin/config/services/mcp-server/{mcp_server}/tools/add'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerToolAddForm'
+    _title: 'Add tool'
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+mcp_server.tool_edit:
+  path: '/admin/config/services/mcp-server/{mcp_server}/tools/{tool_id}'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerToolEditForm'
+    _title: 'Edit tool'
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+mcp_server.tool_remove:
+  path: '/admin/config/services/mcp-server/{mcp_server}/tools/{tool_id}/remove'
+  defaults:
+    _form: '\Drupal\mcp_server\Form\McpServerToolRemoveForm'
+    _title: 'Remove tool'
+  requirements:
+    _permission: 'administer mcp server'
+  options:
+    _admin_route: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'
+
+mcp_server.handle_server:
+  # Serves non-default MCP server entities by their configured path.
+  # {mcp_server} is upcast from the entity's path property (not its ID) by
+  # McpServerPathConverter; unknown or disabled paths 404. The base path
+  # prefix is likewise applied by McpRouteSubscriber.
+  path: '/mcp/{mcp_server}'
+  defaults:
+    _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
+    _title: 'MCP Server'
+  requirements:
+    _permission: 'access mcp server'
+    _format: 'json'
+    mcp_server: '[a-z0-9_-]+'
+  methods: [GET, POST, DELETE, OPTIONS]
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      mcp_server:
+        type: 'mcp_server_path'

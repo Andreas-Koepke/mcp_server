@@ -6,7 +6,6 @@ namespace Drupal\mcp_server;
 
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
@@ -17,6 +16,8 @@ use Drupal\mcp_server\Capability\Handler\ResourceTemplateProviderHandler;
 use Drupal\mcp_server\Capability\Loader\ChainedCompletionProvider;
 use Drupal\mcp_server\Capability\Loader\PluginProviderAdapter;
 use Drupal\mcp_server\Entity\McpPromptConfig;
+use Drupal\mcp_server\Entity\McpServer;
+use Drupal\mcp_server\Session\SharedTempStoreSessionStore;
 use Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
@@ -127,17 +128,31 @@ final class McpServerFactory {
   /**
    * Creates a configured MCP Server instance.
    *
+   * @param \Drupal\mcp_server\Entity\McpServer|null $server_entity
+   *   The MCP server entity to build, or NULL for the default server.
+   *
    * @return \Mcp\Server
    *   The configured MCP server.
    */
-  public function create(): Server {
-    $config = $this->configFactory->get('mcp_server.settings');
-    $server_name = $config->get('server_name') ?: 'Drupal MCP Server';
-    $server_version = $config->get('server_version') ?: '1.0.0';
+  public function create(?McpServer $server_entity = NULL): Server {
+    $server_entity ??= $this->loadDefaultServer()
+      ?? throw new \RuntimeException('No enabled default MCP server entity exists.');
+
+    $server_name = (string) $server_entity->label() ?: 'Drupal MCP Server';
+    $server_version = $server_entity->getServerVersion() ?: '1.0.0';
     $pagination_limit = $this->normalizePaginationLimit(
-      $config->get('pagination_limit')
+      $server_entity->getPaginationLimit()
     );
-    $instructions = $this->buildInstructions($config);
+    $instructions = $this->buildInstructions(
+      $server_entity->getServerInstructions(),
+      $server_entity,
+    );
+
+    // Namespace sessions per server entity so a session initialized against
+    // one server cannot be resumed against another.
+    $session_store = $this->sessionStore instanceof SharedTempStoreSessionStore
+      ? $this->sessionStore->forServer((string) $server_entity->id())
+      : $this->sessionStore;
 
     $builder = Server::builder()
       ->setServerInfo($server_name, $server_version)
@@ -145,10 +160,10 @@ final class McpServerFactory {
       ->setPaginationLimit($pagination_limit)
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
-      ->setSession($this->sessionStore)
+      ->setSession($session_store)
       ->setContainer($this->container);
 
-    $this->registerTools($builder);
+    $this->registerTools($builder, $server_entity);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
     $this->registerResourceProviders($builder);
@@ -187,20 +202,39 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers tools from ToolPluginManager.
+   * Registers the server entity's tools.
    *
-   * Each tool plugin acts as its own ToolHandlerInterface, so the SDK's
+   * A server exposes exactly the tool plugins added to the entity; there
+   * is no implicit registration of discovered plugins. Each plugin is
+   * instantiated with the entity's stored per-server configuration. Each
+   * tool plugin acts as its own ToolHandlerInterface, so the SDK's
    * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
-  private function registerTools(Builder $builder): void {
+  private function registerTools(Builder $builder, McpServer $server_entity): void {
     $seen = [];
     // The SDK rejects names that fail NameValidator at registration time.
     // Skip them with a warning to avoid aborting the whole server build.
     $name_validator = new NameValidator();
+    $definitions = $this->toolPluginManager->getDefinitions();
 
-    foreach ($this->toolPluginManager->getDefinitions() as $plugin_id => $definition) {
+    foreach ($server_entity->getTools() as $tool_row) {
+      $plugin_id = $tool_row['id'] ?? '';
+      $definition = $definitions[$plugin_id] ?? NULL;
+      if ($definition === NULL) {
+        $this->logger->warning(
+          'Skipping unknown tool plugin "@id" on MCP server "@server"; its providing module may be uninstalled.',
+          ['@id' => $plugin_id, '@server' => $server_entity->id()]
+        );
+        continue;
+      }
+
       try {
-        $plugin = $this->toolPluginManager->createInstance($plugin_id);
+        // Being on the server's list means enabled unless the stored
+        // configuration explicitly says otherwise.
+        $plugin = $this->toolPluginManager->createInstance(
+          $plugin_id,
+          ($tool_row['configuration'] ?? []) + ['enabled' => TRUE],
+        );
         if (!$plugin instanceof ToolPluginInterface) {
           continue;
         }
@@ -613,21 +647,42 @@ final class McpServerFactory {
   /**
    * Builds the server instructions for the initialize handshake.
    *
-   * Reads the optional "server_instructions" setting and lets modules refine
-   * it via hook_mcp_server_instructions_alter(). A NULL or empty result omits
+   * Takes the entity's configured instructions and lets modules refine them
+   * via hook_mcp_server_instructions_alter(). A NULL or empty result omits
    * the field, matching the default behavior when nothing is configured.
    *
-   * @param \Drupal\Core\Config\ImmutableConfig $config
-   *   The mcp_server.settings configuration.
+   * @param mixed $instructions
+   *   The configured instructions value.
+   * @param \Drupal\mcp_server\Entity\McpServer $server_entity
+   *   The server entity being built, passed to the alter hook as context.
    *
    * @return string|null
    *   The instructions string, or NULL when none is configured.
    */
-  private function buildInstructions(ImmutableConfig $config): ?string {
-    $instructions = $config->get('server_instructions');
-    $this->moduleHandler->alter('mcp_server_instructions', $instructions);
+  private function buildInstructions(mixed $instructions, McpServer $server_entity): ?string {
+    $this->moduleHandler->alter('mcp_server_instructions', $instructions, $server_entity);
 
     return (is_string($instructions) && trim($instructions) !== '') ? $instructions : NULL;
+  }
+
+  /**
+   * Loads the enabled default server entity, if one exists.
+   */
+  private function loadDefaultServer(): ?McpServer {
+    try {
+      $servers = $this->entityTypeManager
+        ->getStorage('mcp_server')
+        ->loadByProperties(['is_default' => TRUE, 'status' => TRUE]);
+      ksort($servers);
+      $server = reset($servers);
+      return $server instanceof McpServer ? $server : NULL;
+    }
+    catch (\Exception $e) {
+      $this->logger->error('Failed to load the default MCP server: @message', [
+        '@message' => $e->getMessage(),
+      ]);
+      return NULL;
+    }
   }
 
 }

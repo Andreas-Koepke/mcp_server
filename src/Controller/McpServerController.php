@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Lock\LockBackendInterface;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Drupal\mcp_server\McpServerFactory;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
-use Mcp\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -19,15 +21,18 @@ use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * Controller for MCP Server HTTP transport.
  *
- * HTTP endpoint that lets MCP clients interact with Drupal. Route access
- * uses `_permission: 'access mcp server'`. Denials and SDK-side
- * authorization failures are rewritten to JSON-RPC by
- * McpExceptionSubscriber.
+ * HTTP endpoint that lets MCP clients interact with Drupal. The
+ * mcp_server.handle route serves the default McpServer entity at the base
+ * path; mcp_server.handle_server upcasts {mcp_server} from an entity's
+ * path property and serves that entity. Route access uses `_permission:
+ * 'access mcp server'`. Denials and SDK-side authorization failures are
+ * rewritten to JSON-RPC by McpExceptionSubscriber.
  */
 final class McpServerController extends ControllerBase {
 
@@ -35,7 +40,8 @@ final class McpServerController extends ControllerBase {
    * Constructs a new McpServerController object.
    */
   public function __construct(
-    private readonly Server $mcpServer,
+    private readonly McpServerFactory $serverFactory,
+    private readonly EntityTypeManagerInterface $serverEntityTypeManager,
     private readonly HttpFoundationFactoryInterface $httpFoundationFactory,
     private readonly ResponseFactoryInterface $responseFactory,
     private readonly StreamFactoryInterface $streamFactory,
@@ -49,7 +55,8 @@ final class McpServerController extends ControllerBase {
    */
   public static function create(ContainerInterface $container): static {
     return new static(
-      $container->get('mcp_server.server'),
+      $container->get('mcp_server.server.factory'),
+      $container->get('entity_type.manager'),
       $container->get('psr7.http_foundation_factory'),
       $container->get('mcp_server.psr17_factory'),
       $container->get('mcp_server.psr17_factory'),
@@ -66,6 +73,9 @@ final class McpServerController extends ControllerBase {
    *   The HTTP request.
    * @param \Psr\Http\Message\ServerRequestInterface $psrRequest
    *   The PSR-7 HTTP request.
+   * @param \Drupal\mcp_server\Entity\McpServer|null $mcp_server
+   *   The MCP server entity, upcast from the route's path slug. NULL on the
+   *   base-path route, which resolves the default server.
    *
    * @return \Symfony\Component\HttpFoundation\Response|\Psr\Http\Message\ResponseInterface
    *   The HTTP response.
@@ -73,8 +83,13 @@ final class McpServerController extends ControllerBase {
   public function handle(
     Request $request,
     ServerRequestInterface $psrRequest,
+    ?McpServer $mcp_server = NULL,
   ): Response|ResponseInterface {
-    $this->logger->info('MCP request received');
+    $mcp_server ??= $this->resolveDefaultServer();
+
+    $this->logger->info('MCP request received for server: @server', [
+      '@server' => $mcp_server->id(),
+    ]);
 
     $this->logger->info('User is: @user', [
       '@user' => $this->currentUser()->isAnonymous()
@@ -83,8 +98,14 @@ final class McpServerController extends ControllerBase {
     ]);
 
     $session_id = $psrRequest->getHeaderLine('Mcp-Session-Id') ?: NULL;
+    // Locks are scoped per server entity, matching the per-server session
+    // namespace applied by the factory.
     $lock_name = $session_id !== NULL
-      ? 'mcp_session:' . hash('sha256', $session_id)
+      ? sprintf(
+        'mcp_session:%s:%s',
+        $mcp_server->id(),
+        hash('sha256', $session_id),
+      )
       : NULL;
 
     if ($lock_name !== NULL && !$this->lock->acquire($lock_name)) {
@@ -109,7 +130,7 @@ final class McpServerController extends ControllerBase {
         middleware: $this->middlewareCollector->getMiddleware(),
       );
 
-      $psr_response = $this->mcpServer->run($transport);
+      $psr_response = $this->serverFactory->create($mcp_server)->run($transport);
 
       $this->logger->info(
         'Response status: @status, Body length: @length',
@@ -145,6 +166,29 @@ final class McpServerController extends ControllerBase {
         $this->lock->release($lock_name);
       }
     }
+  }
+
+  /**
+   * Resolves the default server entity for the base-path route.
+   *
+   * @return \Drupal\mcp_server\Entity\McpServer
+   *   The enabled default server.
+   *
+   * @throws \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+   *   When no server is an enabled default: the base-path endpoint is
+   *   unclaimed.
+   */
+  private function resolveDefaultServer(): McpServer {
+    $servers = $this->serverEntityTypeManager
+      ->getStorage('mcp_server')
+      ->loadByProperties(['is_default' => TRUE, 'status' => TRUE]);
+    ksort($servers);
+    $server = reset($servers);
+    if ($server instanceof McpServer) {
+      return $server;
+    }
+
+    throw new NotFoundHttpException('No enabled default MCP server is configured.');
   }
 
 }
