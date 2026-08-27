@@ -19,8 +19,8 @@ _None yet._
 
 ### #extension-point
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**ChainServerResolver picks the server answering at the base path**](../http/map-server-resolver-chain.md) — Services tagged mcp_server.server_resolver run by priority; DefaultServerResolver at -100 loads mcp_server.settings:default_server. Add a resolver to vary the base-path server by role or request.
 - Open [**Notification provider plugin type ships as contract only**](map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
-- Open [**Tool-call authorization via PSR-15 transport middleware**](../auth/map-tool-authorization-extension-point.md) — Authorization runs in the HTTP transport stack ahead of SDK dispatch; a tagged PSR-15 middleware answers denials with its own response.
 ### #notifications
 - Open [**Notification provider plugin type ships as contract only**](map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
 ### #plugins

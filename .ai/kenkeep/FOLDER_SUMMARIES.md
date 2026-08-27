@@ -19,9 +19,10 @@ summaries:
     GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read
     when managing issues or merge requests
   http: >-
-    the /mcp endpoint, its base-path parameter, transport middleware, session
-    locking, CORS, and auth-error responses; read when changing HTTP entry
-    points, middleware, or endpoint access
+    the /mcp and /mcp/{id} endpoints, the server resolver chain, the base-path
+    parameter, transport middleware, session locking, CORS, and auth-error
+    responses; read when changing HTTP entry points, middleware, server
+    selection, or endpoint access
   notifications: >-
     the contract-only MCP notification provider plugin type; read before
     assuming notifications are wired up
@@ -54,7 +55,7 @@ summaries:
 - `conventions`: PHP code style, commits, and project conventions; read when formatting code or writing commits
 - `factory`: the four MCP capability types, their factory registration paths, and the SDK-attribute discovery escape hatch; read when changing server build or capability registration
 - `gitlab`: GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read when managing issues or merge requests
-- `http`: the /mcp endpoint, its base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, or endpoint access
+- `http`: the /mcp and /mcp/{id} endpoints, the server resolver chain, the base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, server selection, or endpoint access
 - `notifications`: the contract-only MCP notification provider plugin type; read before assuming notifications are wired up
 - `mcp`: MCP protocol naming and wire-name validation; read when working with MCP wire identifiers or derivatives
 - `policy`: Project policies such as no BC layers and no runtime code generation; read when considering compatibility or security policy

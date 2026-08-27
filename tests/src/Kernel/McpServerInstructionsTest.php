@@ -132,7 +132,8 @@ final class McpServerInstructionsTest extends KernelTestBase {
    * Builds a fresh server and returns its configured instructions.
    */
   private function builtInstructions(): ?string {
-    $server = $this->container->get('mcp_server.server.factory')->create();
+    $server = $this->container->get('mcp_server.server.factory')
+      ->create(McpServer::load('default'));
     return $this->extractInstructions($server);
   }
 

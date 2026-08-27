@@ -12,3 +12,12 @@ services:
       - '@mcp_server.psr17_factory'
     tags:
       - { name: mcp_server.transport_middleware, priority: 50 }
+
+  # Outranks DefaultServerResolver only while a test sets the state key.
+  mcp_server_test.server_resolver:
+    class: Drupal\mcp_server_test\Resolver\TestServerResolver
+    arguments:
+      - '@state'
+      - '@entity_type.manager'
+    tags:
+      - { name: mcp_server.server_resolver, priority: 100 }

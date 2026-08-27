@@ -89,15 +89,24 @@ services:
       - '@module_handler'
       - '@private_key'
 
-  # MCP Server.
-  # The main server instance created by the factory.
-  # Set to not shared so it's recreated for each request with current user context.
-  mcp_server.server:
-    class: Mcp\Server
-    factory: ['@mcp_server.server.factory', 'create']
-    shared: false
+  # Picks the server answering at the base path. Modules add a resolver by
+  # tagging a service with mcp_server.server_resolver; higher priority runs
+  # first and the first non-null result wins.
+  mcp_server.server_resolver:
+    class: Drupal\mcp_server\Resolver\ChainServerResolver
+    tags:
+      - { name: service_collector, call: addResolver, tag: mcp_server.server_resolver }
 
-  # Route subscriber that applies mcp_server.base_path to mcp_server.handle.
+  # Lowest priority: answers with mcp_server.settings:default_server.
+  mcp_server.server_resolver.default:
+    class: Drupal\mcp_server\Resolver\DefaultServerResolver
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+    tags:
+      - { name: mcp_server.server_resolver, priority: -100 }
+
+  # Route subscriber that applies mcp_server.base_path to both MCP routes.
   mcp_server.route_subscriber:
     class: Drupal\mcp_server\Routing\McpRouteSubscriber
     arguments:
