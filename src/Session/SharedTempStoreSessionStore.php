@@ -65,11 +65,36 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
   }
 
   /**
+   * Key prefix isolating one server's sessions from another's.
+   */
+  private string $keyPrefix = '';
+
+  /**
+   * Returns a store scoped to one server.
+   *
+   * A session ID issued by one server must not resume against another, since
+   * each server may expose a different tool set. The underlying tempstore is
+   * shared; only the key namespace differs.
+   */
+  public function forServer(string $server_id): self {
+    $scoped = clone $this;
+    $scoped->keyPrefix = $server_id . ':';
+    return $scoped;
+  }
+
+  /**
+   * Builds the tempstore key for a session ID.
+   */
+  private function key(Uuid $id): string {
+    return $this->keyPrefix . $id->toRfc4122();
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function exists(Uuid $id): bool {
     try {
-      return $this->store()->get($id->toRfc4122()) !== NULL;
+      return $this->store()->get($this->key($id)) !== NULL;
     }
     catch (\Exception $e) {
       $this->logger->error('Failed to check session existence: @message', [
@@ -84,7 +109,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function read(Uuid $id): string|false {
     try {
-      $value = $this->store()->get($id->toRfc4122());
+      $value = $this->store()->get($this->key($id));
       return is_string($value) ? $value : FALSE;
     }
     catch (\Exception $e) {
@@ -100,7 +125,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function write(Uuid $id, string $data): bool {
     try {
-      $this->store()->set($id->toRfc4122(), $data);
+      $this->store()->set($this->key($id), $data);
       return TRUE;
     }
     catch (\Exception $e) {
@@ -116,7 +141,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function destroy(Uuid $id): bool {
     try {
-      $key = $id->toRfc4122();
+      $key = $this->key($id);
       $exists = $this->store()->get($key) !== NULL;
       $this->store()->delete($key);
       return $exists;

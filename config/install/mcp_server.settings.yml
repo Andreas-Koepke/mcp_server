@@ -1,8 +1,5 @@
 langcode: en
-server_name: 'Drupal MCP Server'
-server_version: '1.0.0'
-server_instructions: ''
-pagination_limit: 50
+default_server: default
 pending:
   poll_interval_ms: 300
   sampling_timeout: 25

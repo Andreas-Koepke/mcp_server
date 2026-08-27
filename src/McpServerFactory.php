@@ -7,10 +7,10 @@ namespace Drupal\mcp_server;
 use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
-use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\PrivateKey;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
@@ -21,13 +21,16 @@ use Drupal\mcp_server\Capability\Handler\ShieldedReferenceHandler;
 use Drupal\mcp_server\Capability\Loader\ChainedCompletionProvider;
 use Drupal\mcp_server\Capability\Loader\PluginProviderAdapter;
 use Drupal\mcp_server\Capability\Loader\ShieldedCompletionProvider;
+use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server\Entity\McpPromptConfig;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
 use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
+use Drupal\mcp_server\Session\SessionStoreFactoryInterface;
 use Mcp\Capability\Discovery\CachedDiscoverer;
 use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
@@ -42,7 +45,6 @@ use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionLockInterface;
-use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -103,8 +105,8 @@ final class McpServerFactory {
    *   The logger.
    * @param \Psr\EventDispatcher\EventDispatcherInterface $eventDispatcher
    *   The event dispatcher (PSR-14, for the SDK builder).
-   * @param \Mcp\Server\Session\SessionStoreInterface $sessionStore
-   *   The session store.
+   * @param \Drupal\mcp_server\Session\SessionStoreFactoryInterface $sessionStoreFactory
+   *   Builds the per-server session store.
    * @param \Mcp\Server\Session\SessionLockInterface $sessionLock
    *   The session lock.
    * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
@@ -134,7 +136,7 @@ final class McpServerFactory {
     private readonly ConfigFactoryInterface $configFactory,
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
-    private readonly SessionStoreInterface $sessionStore,
+    private readonly SessionStoreFactoryInterface $sessionStoreFactory,
     private readonly SessionLockInterface $sessionLock,
     private readonly ToolPluginManager $toolPluginManager,
     private readonly ResourceProviderManager $resourceProviderManager,
@@ -159,6 +161,12 @@ final class McpServerFactory {
    *   ->addMethodCall('addDiscovery', [__DIR__, self::DISCOVERY_PATHS]);
    * @endcode
    *
+   * Discovery-registered tools are module-level extensions: they are loaded
+   * on every server and bypass the server's tools allowlist, the plugin
+   * isEnabled() and checkAccess() gates, and the exposedTools() inventory.
+   * A tool that needs per-server curation or access control must be a tool
+   * plugin instead.
+   *
    * @param string $basePath
    *   The base directory path.
    * @param string[] $scanDirs
@@ -178,25 +186,25 @@ final class McpServerFactory {
   /**
    * Creates a configured MCP Server instance.
    *
+   * Callers choose the server: the HTTP controller takes it from the route or
+   * the resolver chain, the Drush command from its option or the chain.
+   *
+   * @param \Drupal\mcp_server\Entity\McpServer $server
+   *   The server entity to build.
+   *
    * @return \Mcp\Server
    *   The configured MCP server.
    */
-  public function create(): Server {
-    $config = $this->configFactory->get('mcp_server.settings');
-    $server_name = $config->get('server_name') ?: 'Drupal MCP Server';
-    $server_version = $config->get('server_version') ?: '1.0.0';
-    $pagination_limit = $this->normalizePaginationLimit(
-      $config->get('pagination_limit')
-    );
-    $instructions = $this->buildInstructions($config);
-
+  public function create(McpServer $server): Server {
     $builder = Server::builder()
-      ->setServerInfo($server_name, $server_version)
-      ->setInstructions($instructions)
-      ->setPaginationLimit($pagination_limit)
+      ->setServerInfo((string) $server->label(), $server->getServerVersion())
+      ->setInstructions($this->buildInstructions($server))
+      ->setPaginationLimit(
+        $this->normalizePaginationLimit($server->getPaginationLimit())
+      )
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
-      ->setSession($this->sessionStore)
+      ->setSession($this->sessionStoreFactory->get($server))
       ->setSessionLock($this->sessionLock)
       ->setContainer($this->container)
       ->setReferenceHandler(
@@ -205,7 +213,7 @@ final class McpServerFactory {
 
     $builder->setRequestState($this->requestStateKey());
 
-    $this->registerTools($builder);
+    $this->registerTools($builder, $server);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
     $this->registerResourceProviders($builder);
@@ -258,59 +266,98 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers tools from ToolPluginManager.
+   * Lists the tool plugins a server exposes, keyed by MCP tool name.
+   *
+   * Without an account, this is the account-independent configured inventory
+   * used by drush mcp:tools. When an account is supplied, access is checked
+   * before duplicate names are discarded, so an inaccessible plugin cannot
+   * shadow an accessible one. Tools registered through addDiscovery() are not
+   * tool plugins and are not part of this inventory.
+   *
+   * @param \Drupal\mcp_server\Entity\McpServer $server
+   *   The server whose tool set to resolve.
+   * @param \Drupal\Core\Session\AccountInterface|null $account
+   *   The account to filter by before duplicate-name resolution, or NULL for
+   *   an account-independent inventory.
+   *
+   * @return array<string, \Drupal\mcp_server\Plugin\ToolPluginInterface>
+   *   Instantiated tool plugins keyed by the name they register under.
+   */
+  public function exposedTools(McpServer $server, ?AccountInterface $account = NULL): array {
+    $exposed = [];
+    $name_validator = new NameValidator();
+    $definitions = $this->toolPluginManager->getDefinitions();
+
+    foreach (array_diff($server->getTools() ?? [], array_keys($definitions)) as $plugin_id) {
+      $this->logger->warning(
+        'MCP server "@server" lists unknown tool plugin "@id"; its providing module may be uninstalled.',
+        ['@server' => $server->id(), '@id' => $plugin_id]
+      );
+    }
+
+    foreach ($definitions as $plugin_id => $definition) {
+      if (!$server->exposesTool($plugin_id)) {
+        continue;
+      }
+      try {
+        $plugin = $this->toolPluginManager->createInstance($plugin_id);
+        if (!$plugin instanceof ToolPluginInterface || !$plugin->isEnabled()) {
+          continue;
+        }
+      }
+      catch (\Exception $e) {
+        $this->logger->error(
+          'Failed to initialize tool "@id": @message',
+          ['@id' => $plugin_id, '@message' => $e->getMessage()]
+        );
+        continue;
+      }
+
+      $name = $definition->id();
+      if (!$name_validator->isValid($name)) {
+        $this->logger->warning(
+          'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
+          ['@name' => $name, '@id' => $plugin_id]
+        );
+        continue;
+      }
+      if ($account !== NULL && !$plugin->checkAccess($account)->isAllowed()) {
+        $this->logger->debug(
+          'Tool "@id" hidden from user @uid by checkAccess().',
+          ['@id' => $plugin->getPluginId(), '@uid' => $account->id()],
+        );
+        continue;
+      }
+      if (isset($exposed[$name])) {
+        $this->logger->warning(
+          'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
+          [
+            '@name' => $name,
+            '@new' => $plugin_id,
+            '@existing' => $exposed[$name]->getPluginId(),
+          ]
+        );
+        continue;
+      }
+      $exposed[$name] = $plugin;
+    }
+
+    return $exposed;
+  }
+
+  /**
+   * Registers the tool plugins the server exposes.
    *
    * Each tool plugin acts as its own ToolHandlerInterface, so the SDK's
    * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
-  private function registerTools(Builder $builder): void {
-    $seen = [];
-    // The SDK rejects names that fail NameValidator at registration time.
-    // Skip them with a warning to avoid aborting the whole server build.
-    $name_validator = new NameValidator();
-
-    foreach ($this->toolPluginManager->getDefinitions() as $plugin_id => $definition) {
+  private function registerTools(Builder $builder, McpServer $server): void {
+    foreach ($this->exposedTools($server, $this->currentUser) as $name => $plugin) {
+      $definition = $plugin->getPluginDefinition();
+      if (!$definition instanceof ToolDefinition) {
+        continue;
+      }
       try {
-        $plugin = $this->toolPluginManager->createInstance($plugin_id);
-        if (!$plugin instanceof ToolPluginInterface) {
-          continue;
-        }
-        if (!$plugin->isEnabled()) {
-          continue;
-        }
-        // The server is built per request and per Drush run, so evaluating
-        // access here gates both tools/list and tools/call for the acting
-        // account: a tool the account may not use is never registered, and a
-        // call to it fails with the SDK's own "tool not found" error.
-        if (!$plugin->checkAccess($this->currentUser)->isAllowed()) {
-          $this->logger->debug(
-            'Tool "@id" hidden from user @uid by checkAccess().',
-            ['@id' => $plugin_id, '@uid' => $this->currentUser->id()],
-          );
-          continue;
-        }
-
-        $name = $definition->id();
-        if (!$name_validator->isValid($name)) {
-          $this->logger->warning(
-            'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
-            ['@name' => $name, '@id' => $plugin_id]
-          );
-          continue;
-        }
-        if (isset($seen[$name])) {
-          $this->logger->warning(
-            'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
-            [
-              '@name' => $name,
-              '@new' => $plugin_id,
-              '@existing' => $seen[$name],
-            ]
-          );
-          continue;
-        }
-        $seen[$name] = $plugin_id;
-
         $annotations = new ToolAnnotations(
           readOnlyHint: $definition->readOnly,
           destructiveHint: $definition->destructive,
@@ -331,7 +378,7 @@ final class McpServerFactory {
       catch (\Exception $e) {
         $this->logger->error(
           'Failed to register tool "@id": @message',
-          ['@id' => $plugin_id, '@message' => $e->getMessage()]
+          ['@id' => $plugin->getPluginId(), '@message' => $e->getMessage()]
         );
       }
     }
@@ -794,19 +841,19 @@ final class McpServerFactory {
   /**
    * Builds the server instructions for the initialize handshake.
    *
-   * Reads the optional "server_instructions" setting and lets modules refine
-   * it via hook_mcp_server_instructions_alter(). A NULL or empty result omits
+   * Starts from the server entity's instructions and lets modules refine them
+   * via hook_mcp_server_instructions_alter(). A NULL or empty result omits
    * the field, matching the default behavior when nothing is configured.
    *
-   * @param \Drupal\Core\Config\ImmutableConfig $config
-   *   The mcp_server.settings configuration.
+   * @param \Drupal\mcp_server\Entity\McpServer $server
+   *   The server being built.
    *
    * @return string|null
    *   The instructions string, or NULL when none is configured.
    */
-  private function buildInstructions(ImmutableConfig $config): ?string {
-    $instructions = $config->get('server_instructions');
-    $this->moduleHandler->alter('mcp_server_instructions', $instructions);
+  private function buildInstructions(McpServer $server): ?string {
+    $instructions = $server->getServerInstructions();
+    $this->moduleHandler->alter('mcp_server_instructions', $instructions, $server);
 
     return (is_string($instructions) && trim($instructions) !== '') ? $instructions : NULL;
   }

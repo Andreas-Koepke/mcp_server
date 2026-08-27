@@ -2,23 +2,12 @@ mcp_server.settings:
   type: config_object
   label: 'MCP Server settings'
   mapping:
-    server_name:
+    default_server:
       type: string
-      label: 'Server name'
-      description: 'The name of the MCP server (shown to AI assistants)'
-    server_version:
-      type: string
-      label: 'Server version'
-      description: 'The version of the MCP server'
-    server_instructions:
-      type: text
-      label: 'Server instructions'
-      description: 'Optional guidance returned to clients at the initialize handshake, describing how to use this server. Modules may set or refine it via hook_mcp_server_instructions_alter().'
-      nullable: true
-    pagination_limit:
-      type: integer
-      label: 'Pagination limit'
-      description: 'Maximum number of items to return in paginated responses'
+      label: 'Default server'
+      description: 'ID of the MCP server entity the default server resolver answers with at the base path.'
+      constraints:
+        NotBlank: []
     pending:
       type: mapping
       label: 'Pending request settings'
@@ -241,5 +230,62 @@ mcp_server.resource_provider.*:
   label: 'Resource Provider Plugin Configuration'
   mapping:
     enabled:
+      type: boolean
+      label: 'Enabled'
+
+mcp_server.server.*:
+  type: config_entity
+  label: 'MCP server'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+      constraints:
+        NotBlank: []
+        Length:
+          max: 255
+        Regex:
+          pattern: '/^[a-z0-9_]+$/'
+          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
+    label:
+      type: label
+      label: 'Label'
+      description: 'Reported as the server name in the MCP initialize handshake.'
+      constraints:
+        NotBlank:
+          message: 'The label field is required.'
+        Length:
+          max: 255
+          maxMessage: 'The label cannot be longer than 255 characters.'
+    server_version:
+      type: string
+      label: 'Server version'
+      description: 'The version reported in the MCP initialize handshake.'
+      constraints:
+        NotBlank: []
+    server_instructions:
+      type: text
+      label: 'Server instructions'
+      description: 'Optional guidance returned to clients at the initialize handshake. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      nullable: true
+    pagination_limit:
+      type: integer
+      label: 'Pagination limit'
+      description: 'Maximum number of items to return in paginated responses.'
+      constraints:
+        Range:
+          min: 1
+          max: 1000
+    tools:
+      type: sequence
+      label: 'Tools'
+      description: 'Tool plugin IDs this server exposes. Null exposes every enabled tool plugin; a list, even an empty one, is an allowlist.'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Tool plugin ID'
+        constraints:
+          NotBlank: []
+    status:
       type: boolean
       label: 'Enabled'

@@ -6,3 +6,8 @@
 access mcp server prompts:
   title: 'Access MCP server prompts'
   description: 'Discover and view enabled MCP prompts'
+
+'administer mcp server':
+  title: 'Administer MCP servers'
+  description: 'Create, edit, and delete MCP server configuration.'
+  restrict access: true
