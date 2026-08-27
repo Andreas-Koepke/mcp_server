@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Session;
 
-use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\TempStore\SharedTempStore;
-use Drupal\Core\TempStore\SharedTempStoreFactory;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -15,86 +13,37 @@ use Symfony\Component\Uid\Uuid;
  * SharedTempStore-backed session store for MCP Server.
  *
  * Delegates all persistence to Drupal core's expirable key-value store via
- * SharedTempStore (collection: mcp_sessions). TTL is the SharedTempStore
+ * SharedTempStore, one mcp_sessions.<server id> collection per server (see
+ * SessionStoreFactory). TTL is the SharedTempStore
  * factory default (1 week in Drupal 11.x) and is not module-configurable.
  * Garbage collection is handled automatically by system_cron() via the
  * keyvalue.expirable subsystem — gc() is intentionally a no-op here.
  *
- * Owner semantics: the owner is the numeric ID of the user performing the
- * operation, resolved on every call rather than once at construction. This
- * service is shared and built before any request or Drush command runs, so a
- * constructor-time lookup would record whoever was current at container build
- * time, not the account an entry point later switched to. For anonymous
- * transports the owner is 0. Ownership only affects setIfOwner()-style
- * methods; this class uses unconditional get/set/delete so ownership is
- * informational only. Session-key uniqueness is guaranteed by the opaque UUID
- * keys from the SDK.
+ * Owner semantics: the owner is set to the current user's numeric ID.
+ * For anonymous/STDIO transports this resolves to 0. Ownership only affects
+ * setIfOwner()-style methods; this class uses unconditional get/set/delete so
+ * ownership is informational only. Session-key uniqueness is guaranteed by
+ * the opaque UUID keys from the SDK.
  */
 final class SharedTempStoreSessionStore implements SessionStoreInterface {
 
-  private const COLLECTION = 'mcp_sessions';
-
   /**
-   * Constructs a SharedTempStoreSessionStore.
+   * Constructs a session store over one SharedTempStore collection.
    *
-   * @param \Drupal\Core\TempStore\SharedTempStoreFactory $tempStoreFactory
-   *   The shared tempstore factory.
-   * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
-   *   The current user account proxy.
-   * @param \Psr\Log\LoggerInterface $logger
-   *   The logger.
+   * Use SessionStoreFactory to get the store for a server; it owns the
+   * collection naming.
    */
   public function __construct(
-    private readonly SharedTempStoreFactory $tempStoreFactory,
-    private readonly AccountProxyInterface $currentUser,
+    private readonly SharedTempStore $store,
     private readonly LoggerInterface $logger,
   ) {}
-
-  /**
-   * Opens the mcp_sessions collection owned by the current user.
-   *
-   * SharedTempStoreFactory::get() does not cache instances, so asking for the
-   * store per operation is cheap and keeps the owner in step with account
-   * switches made after this service was constructed.
-   */
-  private function store(): SharedTempStore {
-    return $this->tempStoreFactory->get(
-      self::COLLECTION,
-      (int) $this->currentUser->id(),
-    );
-  }
-
-  /**
-   * Key prefix isolating one server's sessions from another's.
-   */
-  private string $keyPrefix = '';
-
-  /**
-   * Returns a store scoped to one server.
-   *
-   * A session ID issued by one server must not resume against another, since
-   * each server may expose a different tool set. The underlying tempstore is
-   * shared; only the key namespace differs.
-   */
-  public function forServer(string $server_id): self {
-    $scoped = clone $this;
-    $scoped->keyPrefix = $server_id . ':';
-    return $scoped;
-  }
-
-  /**
-   * Builds the tempstore key for a session ID.
-   */
-  private function key(Uuid $id): string {
-    return $this->keyPrefix . $id->toRfc4122();
-  }
 
   /**
    * {@inheritdoc}
    */
   public function exists(Uuid $id): bool {
     try {
-      return $this->store()->get($this->key($id)) !== NULL;
+      return $this->store->get($id->toRfc4122()) !== NULL;
     }
     catch (\Exception $e) {
       $this->logger->error('Failed to check session existence: @message', [
@@ -109,7 +58,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function read(Uuid $id): string|false {
     try {
-      $value = $this->store()->get($this->key($id));
+      $value = $this->store->get($id->toRfc4122());
       return is_string($value) ? $value : FALSE;
     }
     catch (\Exception $e) {
@@ -125,7 +74,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function write(Uuid $id, string $data): bool {
     try {
-      $this->store()->set($this->key($id), $data);
+      $this->store->set($id->toRfc4122(), $data);
       return TRUE;
     }
     catch (\Exception $e) {
@@ -141,9 +90,9 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function destroy(Uuid $id): bool {
     try {
-      $key = $this->key($id);
-      $exists = $this->store()->get($key) !== NULL;
-      $this->store()->delete($key);
+      $key = $id->toRfc4122();
+      $exists = $this->store->get($key) !== NULL;
+      $this->store->delete($key);
       return $exists;
     }
     catch (\Exception $e) {

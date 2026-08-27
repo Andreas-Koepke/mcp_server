@@ -21,7 +21,7 @@ kk_confidence: high
 ---
 `McpServerFactory::create(McpServer $server)` lives in `src/McpServerFactory.php` and builds one SDK `Server` from one `mcp_server` config entity ([[map-mcp-server-entity]]). Callers choose the entity: the HTTP controller takes it from the route parameter or the resolver chain ([[map-server-resolver-chain]]), the Drush command from `--server` or the chain.
 
-The builder chain is `setServerInfo(label, server_version)`, `setInstructions`, `setPaginationLimit`, `setLogger`, `setEventDispatcher`, `setSession`, `setContainer`, then `build()`. The session store handed to `setSession()` is scoped to the server ID so sessions cannot cross servers — see [[map-shared-tempstore-session-store]].
+The builder chain is `setServerInfo(label, server_version)`, `setInstructions`, `setPaginationLimit`, `setLogger`, `setEventDispatcher`, `setSession`, `setContainer`, then `build()`. The session store handed to `setSession()` comes from `SessionStoreFactory::get($server)`, one collection per server, so sessions cannot cross servers — see [[map-shared-tempstore-session-store]].
 
 `registerTools()` walks every discovered tool plugin definition and skips any the server does not expose (`McpServer::exposesTool()`); a plugin's own `isEnabled()` still applies after that. Plugin IDs listed on the server but not discovered are logged at warning level and ignored rather than failing the build.
 

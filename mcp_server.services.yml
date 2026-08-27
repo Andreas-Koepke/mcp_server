@@ -25,14 +25,15 @@ services:
     tags:
       - { name: event_subscriber }
 
-  # SharedTempStore-backed session store for MCP server.
-  # Delegates all persistence to Drupal's expirable key-value store.
-  # TTL is the SharedTempStoreFactory default (1 week); not configurable.
-  # GC is handled automatically by system_cron() via keyvalue.expirable.
-  mcp_server.shared_tempstore_session_store:
-    class: Drupal\mcp_server\Session\SharedTempStoreSessionStore
+  # Builds one SharedTempStore-backed session store per MCP server, in the
+  # mcp_sessions.<server id> collection. TTL is the SharedTempStoreFactory
+  # default (1 week); not configurable. GC is handled automatically by
+  # system_cron() via keyvalue.expirable.
+  mcp_server.session_store.factory:
+    class: Drupal\mcp_server\Session\SessionStoreFactory
     arguments:
       - '@tempstore.shared'
+      - '@keyvalue.expirable'
       - '@current_user'
       - '@logger.channel.mcp_server'
 
@@ -75,7 +76,7 @@ services:
       - '@config.factory'
       - '@mcp_server.context_logger'
       - '@event_dispatcher'
-      - '@mcp_server.shared_tempstore_session_store'
+      - '@mcp_server.session_store.factory'
       - '@mcp_server.session_lock'
       - '@plugin.manager.mcp_server.tool'
       - '@plugin.manager.mcp_server.resource_provider'

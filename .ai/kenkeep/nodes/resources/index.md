@@ -57,7 +57,7 @@ _None._
 - Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #storage
-- Open [**SharedTempStoreSessionStore backs MCP session persistence**](../sessions/map-shared-tempstore-session-store.md) — SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting sessions to the mcp_sessions SharedTempStore collection with a per-server key prefix.
+- Open [**SessionStoreFactory builds one SharedTempStore session store per server**](../sessions/map-shared-tempstore-session-store.md) — SessionStoreFactory::get(McpServer) returns a SharedTempStoreSessionStore over the mcp_sessions.<server id> collection; no shared session store service exists.
 - Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) — Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration.
 ### #variation
 - Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.
