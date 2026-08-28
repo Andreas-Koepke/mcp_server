@@ -188,8 +188,10 @@ status: true
 
 Every enabled server answers at `/mcp/{id}`. `/mcp` answers with the server
 chosen by the resolver chain; core ships only `DefaultServerResolver`, which
-reads `mcp_server.settings:default_server`. To pick the server by role,
-header, or anything else, tag a service with `mcp_server.server_resolver`:
+reads `mcp_server.settings:default_server`. A resolver changes which server a
+client lands on at `/mcp`. The one below says "editors should get the
+authoring tool set rather than the site default". Tag it with
+`mcp_server.server_resolver`:
 
 ```php
 final class RoleServerResolver implements ServerResolverInterface {
@@ -220,9 +222,10 @@ services:
 
 Higher priority runs first; the first enabled server wins.
 
-Servers are profiles, not access boundaries. Any client with `access mcp
-server` can address any enabled server by machine name, so authorization
-belongs on the tools themselves, not on which server lists them.
+Servers are profiles, not access boundaries. The resolver above picks a
+better default for editors; it does not stop an editor, or anyone else with
+`access mcp server`, from opening `/mcp/default` or `/mcp/authoring` directly.
+Authorization belongs on the tools themselves, not on which server lists them.
 
 Tool configuration lives on the tool, not the server: `mcp_server_tool_bridge`
 keeps one config entity per Tool API tool, and a server only references tool
