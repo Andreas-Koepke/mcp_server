@@ -118,6 +118,14 @@ Serve a specific server instead of the resolved default:
 drush mcp:server --server=authoring
 ```
 
+List the tools a server exposes, after every registration gate, from the same
+code path the server build uses. Use `--format=json` for scripts:
+
+```bash
+drush mcp:tools
+drush mcp:tools --server=authoring
+```
+
 Or use the MCP Inspector:
 
 ```bash
@@ -160,7 +168,8 @@ A server is an `mcp_server` config entity: a named tool set plus the name,
 version, instructions, and pagination limit reported in the initialize
 handshake. The module installs one, `default`, with `tools: null`, which
 exposes every enabled tool plugin, so a fresh install answers at `/mcp` with
-nothing to configure.
+nothing to configure. The config file cannot say what that set is, so
+`drush mcp:tools` prints the effective list for any server.
 
 Add a server to expose a subset of tools to a different audience:
 

@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Entity;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Entity\McpServer;
+use Drupal\mcp_server\McpServerFactory;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('mcp_server')]
 #[CoversClass(McpServer::class)]
+#[CoversClass(McpServerFactory::class)]
 #[RunTestsInSeparateProcesses]
 final class McpServerTest extends KernelTestBase {
 
@@ -59,6 +61,15 @@ final class McpServerTest extends KernelTestBase {
 
     McpServer::create(['id' => 'stale', 'label' => 'Stale', 'tools' => ['test_echo', 'ghost']])->save();
     $this->assertSame(['test_echo'], $this->listToolNames('/mcp/stale'));
+
+    // The listing drush mcp:tools prints comes from the same gates the
+    // server build applies, so it must match tools/list for every server.
+    $factory = $this->container->get('mcp_server.server.factory');
+    foreach (['default', 'echo_only', 'empty', 'stale'] as $id) {
+      $names = array_keys($factory->exposedTools(McpServer::load($id)));
+      sort($names);
+      $this->assertSame($this->listToolNames('/mcp/' . $id), $names, $id);
+    }
   }
 
   /**

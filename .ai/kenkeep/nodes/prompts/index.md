@@ -60,7 +60,7 @@ _None._
 - Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**McpServerFactory builds a Server from an McpServer entity**](../factory/map-mcp-server-factory.md) — McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller.
+- Open [**McpServerFactory builds a Server from an McpServer entity**](../factory/map-mcp-server-factory.md) — McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller; exposedTools() decides the tool set for both the build and drush mcp:tools.
 - Open [**SessionStoreFactory builds one SharedTempStore session store per server**](../sessions/map-shared-tempstore-session-store.md) — SessionStoreFactory::get(McpServer) returns a SharedTempStoreSessionStore over the mcp_sessions.<server id> collection; no shared session store service exists.
 ### #handler
 - Open [**PromptConfigHandler bridges config entities to SDK prompts**](map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.

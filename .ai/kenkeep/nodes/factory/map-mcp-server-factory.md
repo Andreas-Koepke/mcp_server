@@ -3,7 +3,8 @@ type: map
 title: McpServerFactory builds a Server from an McpServer entity
 description: >-
   McpServerFactory::create(McpServer) builds a fresh SDK Server per request from
-  one server entity chosen by the caller.
+  one server entity chosen by the caller; exposedTools() decides the tool set
+  for both the build and drush mcp:tools.
 tags:
   - sdk
   - server
@@ -16,6 +17,7 @@ kk_relates_to:
   - map-mcp-server-entity
   - map-shared-tempstore-session-store
   - map-server-resolver-chain
+  - map-http-and-stdio-entrypoints
 kk_depends_on: []
 kk_confidence: high
 ---
@@ -23,7 +25,7 @@ kk_confidence: high
 
 The builder chain is `setServerInfo(label, server_version)`, `setInstructions`, `setPaginationLimit`, `setLogger`, `setEventDispatcher`, `setSession`, `setContainer`, then `build()`. The session store handed to `setSession()` comes from `SessionStoreFactory::get($server)`, one collection per server, so sessions cannot cross servers — see [[map-shared-tempstore-session-store]].
 
-`registerTools()` walks every discovered tool plugin definition and skips any the server does not expose (`McpServer::exposesTool()`); a plugin's own `isEnabled()` still applies after that. Plugin IDs listed on the server but not discovered are logged at warning level and ignored rather than failing the build.
+`exposedTools(McpServer $server)` is the one place the tool set is decided: it walks every discovered tool plugin definition, skips any the server does not expose (`McpServer::exposesTool()`), then applies the plugin's own `isEnabled()`, MCP `NameValidator`, and first-wins on duplicate names, returning instantiated plugins keyed by wire name. Plugin IDs listed on the server but not discovered are logged at warning level and ignored rather than failing the build. `registerTools()` only turns that map into SDK `Tool` objects; `drush mcp:tools` prints it ([[map-http-and-stdio-entrypoints]]). Keep new gates in `exposedTools()` so the listing and the wire never disagree.
 
 There is no shared `Server` service: a fresh `Server` is built per request from the factory service `mcp_server.server.factory`, which is shared.
 
