@@ -44,6 +44,7 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
    */
   public function testDefaultPathApplied(): void {
     $this->assertSame('/mcp', $this->rebuildAndGetMcpRoute()->getPath());
+    $this->assertSame('/mcp/{mcp_server}', $this->getMcpServerRoute()->getPath());
   }
 
   /**
@@ -53,6 +54,7 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
     $this->basePathOverride = '/custom-mcp';
     $this->container->get('kernel')->rebuildContainer();
     $this->assertSame('/custom-mcp', $this->rebuildAndGetMcpRoute()->getPath());
+    $this->assertSame('/custom-mcp/{mcp_server}', $this->getMcpServerRoute()->getPath());
   }
 
   /**
@@ -62,6 +64,14 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
     $this->container->get('router.builder')->rebuild();
     return $this->container->get('router.route_provider')
       ->getRouteByName('mcp_server.handle');
+  }
+
+  /**
+   * Returns the per-server mcp_server.handle_server route.
+   */
+  private function getMcpServerRoute(): Route {
+    return $this->container->get('router.route_provider')
+      ->getRouteByName('mcp_server.handle_server');
   }
 
 }

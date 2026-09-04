@@ -2,23 +2,11 @@ mcp_server.settings:
   type: config_object
   label: 'MCP Server settings'
   mapping:
-    server_name:
+    default_server:
       type: string
-      label: 'Server name'
-      description: 'The name of the MCP server (shown to AI assistants)'
-    server_version:
-      type: string
-      label: 'Server version'
-      description: 'The version of the MCP server'
-    server_instructions:
-      type: text
-      label: 'Server instructions'
-      description: 'Optional guidance returned to clients at the initialize handshake, describing how to use this server. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      label: 'Default server'
+      description: 'ID of the MCP server entity answering at the base path (/mcp). That server''s own path is dormant while it is the default.'
       nullable: true
-    pagination_limit:
-      type: integer
-      label: 'Pagination limit'
-      description: 'Maximum number of items to return in paginated responses'
     pending:
       type: mapping
       label: 'Pending request settings'
@@ -36,6 +24,99 @@ mcp_server.settings:
           type: integer
           label: 'Elicitation request timeout in seconds'
           description: 'Maximum time to wait for elicitation responses'
+
+mcp_server.server.*:
+  type: config_entity
+  label: 'MCP Server'
+  mapping:
+    id:
+      type: string
+      label: 'Machine name'
+      constraints:
+        NotBlank: []
+        Length:
+          max: 255
+        Regex:
+          pattern: '/^[a-z0-9_]+$/'
+          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
+    label:
+      type: label
+      label: 'Label'
+      description: 'Also reported as the server name in the MCP initialize handshake.'
+      constraints:
+        NotBlank:
+          message: 'The label field is required.'
+        Length:
+          max: 255
+          maxMessage: 'The label cannot be longer than 255 characters.'
+    path:
+      type: string
+      label: 'Endpoint path'
+      description: 'Sub-path under the MCP base path this server answers at. Dormant while this server is the site default, which answers at the base path itself.'
+      constraints:
+        NotBlank:
+          message: 'The endpoint path is required.'
+        Regex:
+          pattern: '/^[a-z0-9_-]+$/'
+          message: 'The path must contain only lowercase letters, numbers, underscores, and hyphens.'
+    server_version:
+      type: string
+      label: 'Server version'
+      description: 'The version reported in the MCP initialize handshake'
+    server_instructions:
+      type: text
+      label: 'Server instructions'
+      description: 'Optional guidance returned to clients at the initialize handshake, describing how to use this server. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      nullable: true
+    pagination_limit:
+      type: integer
+      label: 'Pagination limit'
+      description: 'Maximum number of items to return in paginated responses'
+    tools:
+      type: sequence
+      label: 'Tools'
+      description: 'Tool plugins exposed by this server. A server exposes exactly the tools listed here.'
+      sequence:
+        type: mapping
+        label: 'Tool'
+        mapping:
+          id:
+            type: string
+            label: 'Tool plugin ID'
+            constraints:
+              NotBlank:
+                message: 'The tool plugin ID is required.'
+          configuration:
+            type: mcp_server.tool.[%parent.id]
+            label: 'Per-server tool configuration'
+            nullable: true
+    status:
+      type: boolean
+      label: 'Enabled'
+
+# Base schema for per-server tool plugin configuration. Tool plugins with
+# their own configuration keys should define mcp_server.tool.<plugin_id>.
+mcp_server.tool.*:
+  type: mapping
+  label: 'Tool Plugin Configuration'
+  mapping:
+    enabled:
+      type: boolean
+      label: 'Enabled'
+    name:
+      type: string
+      label: 'Exposed tool name'
+      description: 'Overrides the wire name MCP clients see for this tool on this server. Empty means the plugin ID is used.'
+      nullable: true
+      constraints:
+        Regex:
+          pattern: '/^[a-zA-Z0-9_-]{1,64}$/'
+          message: 'The exposed tool name must contain only letters, numbers, underscores, and hyphens, at most 64 characters.'
+    description:
+      type: text
+      label: 'Description override'
+      description: 'Overrides the tool description shown to AI clients on this server. Empty means the plugin description is used.'
+      nullable: true
 
 mcp_server.mcp_prompt_config.*:
   type: config_entity

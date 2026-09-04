@@ -8,7 +8,11 @@ use Drupal\Core\Routing\RouteSubscriberBase;
 use Symfony\Component\Routing\RouteCollection;
 
 /**
- * Applies the mcp_server.base_path container parameter to the MCP route.
+ * Applies the mcp_server.base_path container parameter to the MCP routes.
+ *
+ * The default server route (mcp_server.handle) is moved to the base path
+ * itself; the per-server route (mcp_server.handle_server) keeps its
+ * {mcp_server} slug under the same prefix.
  *
  * Override the path in your services.yml:
  * @code
@@ -33,11 +37,10 @@ final class McpRouteSubscriber extends RouteSubscriberBase {
    * {@inheritdoc}
    */
   protected function alterRoutes(RouteCollection $collection): void {
-    $route = $collection->get('mcp_server.handle');
-    if ($route === NULL) {
-      return;
-    }
-    $route->setPath($this->basePath);
+    $collection->get('mcp_server.handle')
+      ?->setPath($this->basePath);
+    $collection->get('mcp_server.handle_server')
+      ?->setPath($this->basePath . '/{mcp_server}');
   }
 
 }

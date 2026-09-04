@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Drush\Commands;
 
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Drupal\mcp_server\McpServerFactory;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
-use Mcp\Server;
 use Mcp\Server\Transport\StdioTransport;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -24,10 +24,14 @@ final class McpServerCommands extends DrushCommands {
 
   /**
    * Constructs a new McpServerCommands object.
+   *
+   * The factory is injected rather than a built server so that "no enabled
+   * default server" surfaces inside server()'s error handling instead of
+   * blowing up during dependency resolution.
    */
   public function __construct(
-    #[Autowire(service: 'mcp_server.server')]
-    private readonly Server $mcpServer,
+    #[Autowire(service: 'mcp_server.server.factory')]
+    private readonly McpServerFactory $serverFactory,
   ) {
     parent::__construct();
   }
@@ -67,7 +71,7 @@ final class McpServerCommands extends DrushCommands {
       $stdin = fopen('php://stdin', 'r') ?: STDIN;
       $stdout = fopen('php://stdout', 'w') ?: STDOUT;
       $transport = new StdioTransport($stdin, $stdout);
-      $this->mcpServer->run($transport);
+      $this->serverFactory->create()->run($transport);
 
       $this->logger()->info('MCP server stopped.');
     }

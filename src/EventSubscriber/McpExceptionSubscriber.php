@@ -63,7 +63,8 @@ final class McpExceptionSubscriber implements EventSubscriberInterface {
    * Converts MCP authorization throwables into JSON-RPC responses.
    */
   public function onException(ExceptionEvent $event): void {
-    if ($this->routeMatch->getRouteName() !== 'mcp_server.handle') {
+    $route_name = $this->routeMatch->getRouteName();
+    if (!in_array($route_name, ['mcp_server.handle', 'mcp_server.handle_server'], TRUE)) {
       return;
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server_instructions_test\Hook;
 
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\mcp_server\Entity\McpServer;
 
 /**
  * Test implementation of hook_mcp_server_instructions_alter().
@@ -30,10 +31,16 @@ final class TestInstructionsHooks {
   public static ?string $value = NULL;
 
   /**
+   * The server entity received on the last invocation, for assertions.
+   */
+  public static ?McpServer $lastServer = NULL;
+
+  /**
    * Implements hook_mcp_server_instructions_alter().
    */
   #[Hook('mcp_server_instructions_alter')]
-  public function alterInstructions(?string &$instructions): void {
+  public function alterInstructions(?string &$instructions, McpServer $server): void {
+    self::$lastServer = $server;
     if (self::$enabled) {
       $instructions = self::$value;
     }

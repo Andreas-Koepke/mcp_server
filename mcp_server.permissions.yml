@@ -1,8 +1,9 @@
-'access mcp server':
-  title: 'Access MCP server'
-  description: 'Allows access to the MCP server endpoint. Ships ungranted by default; grant to roles that should reach /mcp.'
+'administer mcp server':
+  title: 'Administer MCP servers'
+  description: 'Create, edit, and delete MCP server endpoints.'
   restrict access: true
 
-access mcp server prompts:
-  title: 'Access MCP server prompts'
-  description: 'Discover and view enabled MCP prompts'
+# Endpoint access is granted per server: one "access <id> mcp server"
+# permission is generated for each MCP server entity.
+permission_callbacks:
+  - Drupal\mcp_server\McpServerPermissions::serverPermissions
