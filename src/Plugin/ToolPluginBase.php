@@ -118,13 +118,6 @@ abstract class ToolPluginBase extends PluginBase implements ToolPluginInterface,
 
   /**
    * {@inheritdoc}
-   */
-  public function checkToolAccess(string $toolId, AccountInterface $account): AccessResultInterface {
-    return $this->checkAccess($account);
-  }
-
-  /**
-   * {@inheritdoc}
    *
    * The factory supplies the input schema to the SDK builder via the
    * `inputSchema:` keyword, which takes precedence over this accessor.

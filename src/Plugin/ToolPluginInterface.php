@@ -43,7 +43,11 @@ interface ToolPluginInterface extends PluginInspectionInterface, ToolHandlerInte
   public function getDependencies(): array;
 
   /**
-   * Checks plugin-level access.
+   * Checks whether an account may see and call this tool.
+   *
+   * Evaluated for the acting account when the server is built, which happens
+   * once per HTTP request and once per STDIO run. A denied tool is left out
+   * of tools/list and tools/call reports it as not found.
    *
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The user account.
@@ -52,19 +56,6 @@ interface ToolPluginInterface extends PluginInspectionInterface, ToolHandlerInte
    *   The access result with cacheability metadata.
    */
   public function checkAccess(AccountInterface $account): AccessResultInterface;
-
-  /**
-   * Checks access for a specific tool.
-   *
-   * @param string $toolId
-   *   The tool ID within this plugin.
-   * @param \Drupal\Core\Session\AccountInterface $account
-   *   The user account.
-   *
-   * @return \Drupal\Core\Access\AccessResultInterface
-   *   The access result with cacheability metadata.
-   */
-  public function checkToolAccess(string $toolId, AccountInterface $account): AccessResultInterface;
 
   /**
    * Gets the current plugin configuration.

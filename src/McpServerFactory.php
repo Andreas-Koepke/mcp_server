@@ -207,6 +207,17 @@ final class McpServerFactory {
         if (!$plugin->isEnabled()) {
           continue;
         }
+        // The server is built per request and per Drush run, so evaluating
+        // access here gates both tools/list and tools/call for the acting
+        // account: a tool the account may not use is never registered, and a
+        // call to it fails with the SDK's own "tool not found" error.
+        if (!$plugin->checkAccess($this->currentUser)->isAllowed()) {
+          $this->logger->debug(
+            'Tool "@id" hidden from user @uid by checkAccess().',
+            ['@id' => $plugin_id, '@uid' => $this->currentUser->id()],
+          );
+          continue;
+        }
 
         $name = $definition->id();
         if (!$name_validator->isValid($name)) {
