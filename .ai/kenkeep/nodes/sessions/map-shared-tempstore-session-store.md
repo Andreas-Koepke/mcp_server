@@ -19,3 +19,5 @@ kk_confidence: high
 `SharedTempStoreSessionStore` lives at `src/Session/SharedTempStoreSessionStore.php` and implements the SDK's `SessionStoreInterface`. It persists raw session data to the `mcp_sessions` SharedTempStore collection, which is backed by `key_value_expire`.
 
 The store exposes `exists()`, `read()`, `write()`, `destroy()`, and `gc()`. The module declares no custom database tables; all session state lives in the `mcp_sessions` SharedTempStore collection.
+
+The collection is opened per operation through a private `store()` accessor, with the owner set to the current user's numeric ID at that moment. The service is shared and constructed before any request or Drush command runs, so resolving the owner in the constructor would record whoever was current at container build time instead of an account an entry point switched to later. Ownership is informational only because the store uses unconditional get, set, and delete. `tests/src/Kernel/Session/SharedTempStoreSessionStoreTest.php` covers the owner following an account switch.
