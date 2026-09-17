@@ -169,7 +169,11 @@ version, instructions, and pagination limit reported in the initialize
 handshake. The module installs one, `default`, with `tools: null`, which
 exposes every enabled tool plugin, so a fresh install answers at `/mcp` with
 nothing to configure. The config file cannot say what that set is, so
-`drush mcp:tools` prints the effective list for any server.
+`drush mcp:tools` prints the effective list for any server. Tool access is
+part of that list and is evaluated for the acting account — under Drush that
+is the anonymous user, so permission-gated tools an authenticated client
+would see are absent from the listing
+([#3585912](https://www.drupal.org/i/3585912) adds account selection).
 
 Add a server to expose a subset of tools to a different audience:
 

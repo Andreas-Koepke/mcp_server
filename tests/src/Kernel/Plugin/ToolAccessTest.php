@@ -73,6 +73,35 @@ final class ToolAccessTest extends KernelTestBase {
   }
 
   /**
+   * The exposedTools() listing follows the given or current account.
+   *
+   * The drush mcp:tools listing reads this method without switching
+   * accounts, so under Drush a permission-gated tool is absent until
+   * account selection lands (https://www.drupal.org/i/3585912).
+   */
+  public function testExposedToolsFollowsAccount(): void {
+    $server = McpServer::load('default');
+    $factory = $this->container->get('mcp_server.server.factory');
+    $viewer = $this->createUser([], 'listing_viewer');
+    $admin = $this->createUser([PermissionGatedTool::PERMISSION], 'listing_admin');
+
+    $this->assertArrayNotHasKey('test_permission_gated', $factory->exposedTools($server, $viewer));
+    $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server, $admin));
+
+    // NULL means the current user: anonymous here, as under Drush.
+    $this->assertArrayNotHasKey('test_permission_gated', $factory->exposedTools($server));
+
+    $switcher = $this->container->get('account_switcher');
+    $switcher->switchTo($admin);
+    try {
+      $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server));
+    }
+    finally {
+      $switcher->switchBack();
+    }
+  }
+
+  /**
    * Builds the server as the account and requests tools/list and tools/call.
    *
    * @return array{list<string>, array<string, mixed>}
