@@ -80,6 +80,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertPromptGetPreservesAlternatingRoleMessages();
     $this->assertCoreToolIsDiscoverable();
     $this->assertNoInputToolYieldsObjectProperties();
+    $this->assertToolCallReturnsPluginResult();
     $this->assertPromptArgumentCompletion();
     $this->assertResourceArgumentCompletion();
   }
@@ -204,6 +205,37 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       'No-input core tool should be discoverable',
     );
     $this->assertSame('object', $no_input['inputSchema']['type']);
+  }
+
+  /**
+   * A tools/call request reaches the tool plugin and returns its result.
+   *
+   * Guards the dispatch path from the SDK into ToolPluginInterface::execute().
+   * The SDK rejected our handler shape before with a -32603, and its 0.x
+   * minors ship BC breaks, so this must pass on every supported SDK version.
+   */
+  private function assertToolCallReturnsPluginResult(): void {
+    $session_id = $this->initializeMcpSession();
+    $body = $this->callMcp('tools/call', [
+      'name' => 'test_echo',
+      'arguments' => ['message' => 'hello', 'prefix' => 'mcp'],
+    ], 202, $session_id);
+
+    $this->assertArrayNotHasKey('error', $body);
+    $this->assertFalse($body['result']['isError']);
+
+    $expected_result = [
+      'success' => TRUE,
+      'message' => 'mcp: hello',
+      'data' => ['echo' => 'mcp: hello'],
+    ];
+    $this->assertSame($expected_result, $body['result']['structuredContent']);
+    $this->assertCount(1, $body['result']['content']);
+    $this->assertSame('text', $body['result']['content'][0]['type']);
+    $this->assertSame(
+      $expected_result,
+      Json::decode($body['result']['content'][0]['text']),
+    );
   }
 
   /**
