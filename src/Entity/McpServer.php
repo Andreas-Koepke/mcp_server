@@ -8,8 +8,11 @@ use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Config\Entity\ConfigEntityStorage;
 use Drupal\Core\Entity\Attribute\ConfigEntityType;
 use Drupal\Core\Entity\EntityDeleteForm;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
+use Drupal\mcp_server\Session\SessionStoreFactory;
 
 /**
  * Defines an MCP server: a named tool set served at its own endpoint.
@@ -127,11 +130,67 @@ final class McpServer extends ConfigEntityBase {
   /**
    * {@inheritdoc}
    */
+  public function preSave(EntityStorageInterface $storage): void {
+    parent::preSave($storage);
+    // Normalize the allowlist so exports are order- and
+    // duplicate-insensitive — but never during import, where the sync
+    // directory is canonical and re-sorting would leave active config
+    // permanently diverged from it. Same guard as Role::preSave().
+    if (!$this->isSyncing() && $this->tools !== NULL) {
+      $tools = array_values(array_unique($this->tools));
+      sort($tools);
+      $this->tools = $tools;
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function postSave(EntityStorageInterface $storage, $update = TRUE): void {
+    parent::postSave($storage, $update);
+    // A rename orphans the old session collection; delete it so a later
+    // server reusing the old machine name cannot resume its sessions. The
+    // default-server pointer follows the rename, keeping the base path
+    // answering and the settings ConfigExists constraint satisfied.
+    $original_id = $this->getOriginalId();
+    if ($update && $original_id !== NULL && $original_id !== $this->id()) {
+      static::deleteSessionCollection($original_id);
+      $settings = \Drupal::configFactory()->getEditable('mcp_server.settings');
+      if ($settings->get('default_server') === $original_id) {
+        $settings->set('default_server', $this->id())->save();
+      }
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function postDelete(EntityStorageInterface $storage, array $entities): void {
+    parent::postDelete($storage, $entities);
+    $settings = \Drupal::configFactory()->getEditable('mcp_server.settings');
+    foreach ($entities as $entity) {
+      // Sessions are the isolation guarantee of the per-server collections:
+      // without this, a later server with the same machine name resumes the
+      // deleted server's sessions against a different tool set.
+      static::deleteSessionCollection((string) $entity->id());
+      // Keep the default-server pointer coherent, like SearchPage does for
+      // the default search page.
+      if ($settings->get('default_server') === $entity->id()) {
+        $settings->set('default_server', NULL)->save();
+      }
+    }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function calculateDependencies(): static {
     parent::calculateDependencies();
 
-    foreach ($this->toolProviders() as $provider) {
-      $this->addDependency('module', $provider);
+    foreach ($this->toolDependencies() as $type => $names) {
+      foreach ($names as $name) {
+        $this->addDependency($type, $name);
+      }
     }
 
     return $this;
@@ -140,8 +199,8 @@ final class McpServer extends ConfigEntityBase {
   /**
    * {@inheritdoc}
    *
-   * Drops tools whose providing module is being uninstalled so the server
-   * survives instead of being deleted along with the module.
+   * Drops tools that depend on what is being removed so the server survives
+   * instead of being deleted along with its tools' dependencies.
    */
   public function onDependencyRemoval(array $dependencies): bool {
     $changed = parent::onDependencyRemoval($dependencies);
@@ -150,11 +209,44 @@ final class McpServer extends ConfigEntityBase {
     }
 
     $removed_modules = $dependencies['module'] ?? [];
-    $providers = $this->toolProviders();
-    $remaining = array_values(array_filter(
-      $this->tools,
-      static fn(string $plugin_id): bool => !in_array($providers[$plugin_id] ?? NULL, $removed_modules, TRUE),
-    ));
+    $removed_config = [];
+    foreach ($dependencies['config'] ?? [] as $config_entity) {
+      $removed_config[] = $config_entity->getConfigDependencyName();
+    }
+
+    $manager = $this->toolPluginManager();
+    $remaining = [];
+    foreach ($this->tools as $plugin_id) {
+      $definition = $manager->getDefinition($plugin_id, FALSE);
+      if ($definition === NULL) {
+        // An unresolvable entry cannot be attributed to what is being
+        // removed, but keeping it would return FALSE below and let
+        // ConfigManager delete the whole server. Failing safe prunes it —
+        // at the cost that a tool whose module was only temporarily
+        // uninstalled loses its allowlist entry when an unrelated
+        // dependency is removed later, so log what was dropped.
+        \Drupal::logger('mcp_server')->warning(
+          'Pruned unresolvable tool "@id" from MCP server "@server" during dependency removal.',
+          ['@id' => $plugin_id, '@server' => $this->id()],
+        );
+        continue;
+      }
+      $definition_dependencies = $definition instanceof ToolDefinition
+        ? $definition->getConfigDependencies()
+        : [];
+      $modules = $definition_dependencies['module'] ?? [];
+      $provider = $definition->getProvider();
+      if (is_string($provider) && $provider !== '') {
+        $modules[] = $provider;
+      }
+      if (array_intersect($modules, $removed_modules) !== []) {
+        continue;
+      }
+      if (array_intersect($definition_dependencies['config'] ?? [], $removed_config) !== []) {
+        continue;
+      }
+      $remaining[] = $plugin_id;
+    }
 
     if ($remaining !== $this->tools) {
       $this->tools = $remaining;
@@ -165,30 +257,59 @@ final class McpServer extends ConfigEntityBase {
   }
 
   /**
-   * Maps each listed tool plugin ID to the module providing it.
+   * Collects the dependencies of every listed tool, keyed by dependency type.
    *
-   * Plugin IDs with no discovered definition are skipped; the factory logs
-   * those at build time.
+   * Merges each tool's providing module with the dependencies its definition
+   * declares (ToolDefinition::getConfigDependencies()) — the shape core's
+   * PluginDependencyTrait reads from DependentPluginDefinitionInterface
+   * definitions, an interface ToolDefinition intentionally does not
+   * implement. Plugin IDs with no discovered definition are skipped; the
+   * factory logs those at build time.
    *
-   * @return array<string, string>
-   *   Providing module names keyed by tool plugin ID.
+   * @return array<string, list<string>>
+   *   Dependency names keyed by type ('module', 'config'). A new type here
+   *   needs a matching prune branch in onDependencyRemoval().
    */
-  private function toolProviders(): array {
+  private function toolDependencies(): array {
     if ($this->tools === NULL) {
       return [];
     }
 
     $manager = $this->toolPluginManager();
-    $providers = [];
+    $dependencies = [];
     foreach ($this->tools as $plugin_id) {
       $definition = $manager->getDefinition($plugin_id, FALSE);
-      $provider = $definition?->getProvider();
+      if ($definition === NULL) {
+        continue;
+      }
+      $provider = $definition->getProvider();
       if (is_string($provider) && $provider !== '') {
-        $providers[$plugin_id] = $provider;
+        $dependencies['module'][] = $provider;
+      }
+      if ($definition instanceof ToolDefinition) {
+        foreach ($definition->getConfigDependencies() as $type => $names) {
+          foreach ($names as $name) {
+            $dependencies[$type][] = $name;
+          }
+        }
       }
     }
 
-    return $providers;
+    return array_map(static fn(array $names): array => array_values(array_unique($names)), $dependencies);
+  }
+
+  /**
+   * Deletes the session collection backing a server ID.
+   *
+   * @param string $id
+   *   The server machine name whose sessions to delete.
+   */
+  private static function deleteSessionCollection(string $id): void {
+    // SharedTempStoreFactory namespaces its collections with
+    // 'tempstore.shared.'; see SessionStoreFactory for the per-server name.
+    \Drupal::service('keyvalue.expirable')
+      ->get('tempstore.shared.' . SessionStoreFactory::COLLECTION_PREFIX . $id)
+      ->deleteAll();
   }
 
   /**

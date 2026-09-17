@@ -1,30 +1,17 @@
 mcp_server.settings:
   type: config_object
   label: 'MCP Server settings'
+  constraints:
+    FullyValidatable: ~
   mapping:
     default_server:
       type: string
       label: 'Default server'
-      description: 'ID of the MCP server entity the default server resolver answers with at the base path.'
+      description: 'ID of the MCP server entity the default server resolver answers with at the base path, or null when none is set (McpServer::postDelete() clears a deleted default).'
+      nullable: true
       constraints:
-        NotBlank: []
-    pending:
-      type: mapping
-      label: 'Pending request settings'
-      description: 'Configuration for async request/response coordination'
-      mapping:
-        poll_interval_ms:
-          type: integer
-          label: 'Poll interval in milliseconds'
-          description: 'How often to check for responses when awaiting completion'
-        sampling_timeout:
-          type: integer
-          label: 'Sampling request timeout in seconds'
-          description: 'Maximum time to wait for sampling responses'
-        elicitation_timeout:
-          type: integer
-          label: 'Elicitation request timeout in seconds'
-          description: 'Maximum time to wait for elicitation responses'
+        ConfigExists:
+          prefix: mcp_server.server.
 
 mcp_server.mcp_prompt_config.*:
   type: config_entity
@@ -236,17 +223,18 @@ mcp_server.resource_provider.*:
 mcp_server.server.*:
   type: config_entity
   label: 'MCP server'
+  constraints:
+    FullyValidatable: ~
   mapping:
     id:
-      type: string
+      type: machine_name
       label: 'Machine name'
       constraints:
-        NotBlank: []
         Length:
-          max: 255
-        Regex:
-          pattern: '/^[a-z0-9_]+$/'
-          message: 'The machine name must contain only lowercase letters, numbers, and underscores.'
+          # Tighter than machine_name's 166: the session collection
+          # 'tempstore.shared.mcp_sessions.<id>' must fit key_value_expire's
+          # 128-character collection column.
+          max: 98
     label:
       type: label
       label: 'Label'

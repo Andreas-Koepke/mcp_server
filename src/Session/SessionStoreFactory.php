@@ -19,6 +19,14 @@ use Psr\Log\LoggerInterface;
  */
 final class SessionStoreFactory {
 
+  /**
+   * Prefix for per-server session collections.
+   *
+   * McpServer::postDelete()/postSave() delete a server's collection through
+   * this constant, so the naming lives in exactly one place.
+   */
+  public const COLLECTION_PREFIX = 'mcp_sessions.';
+
   public function __construct(
     private readonly SharedTempStoreFactory $tempStoreFactory,
     private readonly AccountProxyInterface $currentUser,
@@ -30,7 +38,7 @@ final class SessionStoreFactory {
    */
   public function get(McpServer $server): SessionStoreInterface {
     $store = $this->tempStoreFactory->get(
-      'mcp_sessions.' . $server->id(),
+      self::COLLECTION_PREFIX . $server->id(),
       (int) $this->currentUser->id(),
     );
 

@@ -12,6 +12,7 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Tests which tools a server entity exposes and how it tracks dependencies.
@@ -93,6 +94,89 @@ final class McpServerTest extends KernelTestBase {
     $this->assertArrayNotHasKey('module', $all->getDependencies());
     $this->assertFalse($all->onDependencyRemoval(['module' => ['mcp_server_test']]));
     $this->assertTrue($all->exposesAllTools());
+  }
+
+  /**
+   * A listed tool's declared module dependencies are recorded and honored.
+   */
+  public function testToolModuleDependencies(): void {
+    $server = McpServer::create(['id' => 'declared', 'label' => 'Declared', 'tools' => ['test_dependent']]);
+    $server->save();
+    $modules = $server->getDependencies()['module'];
+    $this->assertContains('mcp_server_test', $modules);
+    $this->assertContains('user', $modules);
+
+    $this->assertTrue($server->onDependencyRemoval(['module' => ['user']]));
+    $this->assertSame([], $server->getTools());
+  }
+
+  /**
+   * Listed tools whose definitions are already gone are pruned, not fatal.
+   *
+   * Mid-uninstall the removed module's definitions may no longer be
+   * discoverable; keeping an unresolvable entry would make ConfigManager
+   * delete the whole server instead of pruning the tool. This deliberately
+   * pins the broad fail-safe: ANY dependency removal prunes EVERY
+   * unresolvable entry (with a warning logged), even entries unrelated to
+   * what is being removed.
+   */
+  public function testDependencyRemovalPrunesUndiscoverableTools(): void {
+    $server = McpServer::create(['id' => 'stale_prune', 'label' => 'Stale', 'tools' => ['ghost', 'test_echo']]);
+    $server->save();
+    $this->assertTrue($server->onDependencyRemoval(['module' => ['some_module']]));
+    $this->assertSame(['test_echo'], $server->getTools());
+  }
+
+  /**
+   * The tools allowlist is normalized on save.
+   */
+  public function testToolsNormalizedOnSave(): void {
+    $server = McpServer::create([
+      'id' => 'normalized',
+      'label' => 'Normalized',
+      'tools' => ['test_no_input', 'test_echo', 'test_no_input'],
+    ]);
+    $server->save();
+    $this->assertSame(['test_echo', 'test_no_input'], $server->getTools());
+  }
+
+  /**
+   * Deleting a server removes its sessions and clears the default pointer.
+   */
+  public function testDeleteCleansSessionsAndDefaultPointer(): void {
+    $server = McpServer::create(['id' => 'doomed', 'label' => 'Doomed']);
+    $server->save();
+    $store = $this->container->get('mcp_server.session_store.factory')->get($server);
+    $session_id = Uuid::v4();
+    $this->assertTrue($store->write($session_id, 'data'));
+    $collection = $this->container->get('keyvalue.expirable')->get('tempstore.shared.mcp_sessions.doomed');
+    $this->assertNotNull($collection->get($session_id->toRfc4122()));
+
+    $this->config('mcp_server.settings')->set('default_server', 'doomed')->save();
+    $server->delete();
+
+    $this->assertNull($collection->get($session_id->toRfc4122()));
+    $this->assertNull($this->config('mcp_server.settings')->get('default_server'));
+  }
+
+  /**
+   * Renaming a server cleans the old sessions and follows the pointer.
+   */
+  public function testRenameCleansOldSessionCollection(): void {
+    $server = McpServer::create(['id' => 'before', 'label' => 'Before']);
+    $server->save();
+    $this->config('mcp_server.settings')->set('default_server', 'before')->save();
+    $store = $this->container->get('mcp_server.session_store.factory')->get($server);
+    $session_id = Uuid::v4();
+    $this->assertTrue($store->write($session_id, 'data'));
+    $collection = $this->container->get('keyvalue.expirable')->get('tempstore.shared.mcp_sessions.before');
+    $this->assertNotNull($collection->get($session_id->toRfc4122()));
+
+    $server->set('id', 'after');
+    $server->save();
+
+    $this->assertNull($collection->get($session_id->toRfc4122()));
+    $this->assertSame('after', $this->config('mcp_server.settings')->get('default_server'));
   }
 
 }

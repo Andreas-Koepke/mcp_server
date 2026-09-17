@@ -79,6 +79,26 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
   }
 
   /**
+   * Gets the dependencies this definition declares, keyed by type.
+   *
+   * The shape of DependentPluginDefinitionInterface::getConfigDependencies()
+   * without the interface: its setter cannot be honored by an immutable
+   * definition. Consumed by McpServer::calculateDependencies(), so a server
+   * listing this tool depends on the modules the tool declared, not only
+   * its provider. Derivers that wrap config entities should extend this
+   * with 'config' dependencies when they gain a mechanism to declare them.
+   *
+   * @return array<string, list<string>>
+   *   Dependency names keyed by type ('module', 'config'). A new type here
+   *   needs a matching prune branch in McpServer::onDependencyRemoval().
+   */
+  public function getConfigDependencies(): array {
+    return $this->module_dependencies === []
+      ? []
+      : ['module' => $this->module_dependencies];
+  }
+
+  /**
    * {@inheritdoc}
    */
   public function setDeriver($deriver) {

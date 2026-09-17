@@ -2,8 +2,9 @@
 type: map
 title: mcp_server.settings keys and which ones are read
 description: >-
-  default_server names the mcp_server entity DefaultServerResolver answers with
-  at the base path; the pending.* subtree is declared but unread in core.
+  default_server is the only key: it names the mcp_server entity
+  DefaultServerResolver answers with at the base path, is nullable, and is
+  cleared or repointed by McpServer's lifecycle hooks.
 tags:
   - configuration
   - settings
@@ -21,8 +22,9 @@ kk_confidence: high
 ---
 The `mcp_server.settings` config object (schema in `config/schema/mcp_server.schema.yml`, defaults in `config/install/mcp_server.settings.yml`) holds:
 
-- `default_server` (default `default`) — the ID of the `mcp_server` config entity that answers at the base path when no other resolver claims the request. Read by `DefaultServerResolver` — see [[map-server-resolver-chain]].
-- `pending.poll_interval_ms` (`300`), `pending.sampling_timeout` (`25`), `pending.elicitation_timeout` (`600`) — declared for async request/response coordination. Nothing in core reads them; treat as reserved-but-inert until a consumer exists.
+- `default_server` (default `default`) — the ID of the `mcp_server` config entity that answers at the base path when no other resolver claims the request. Read by `DefaultServerResolver` — see [[map-server-resolver-chain]]. Nullable, validated by `ConfigExists`, and kept coherent by `McpServer`'s lifecycle hooks: deleting the named server clears it, renaming repoints it.
+
+The former `pending.*` subtree (poll/timeout settings for async coordination) was removed: nothing ever read it, and the object is now `FullyValidatable`, so unknown keys are rejected.
 
 Server name, version, instructions, and pagination limit are no longer settings. They live on each `mcp_server` entity — see [[map-mcp-server-entity]]. Session TTL is deliberately not configurable either — see [[practice-session-ttl-not-configurable]]. The endpoint path is a container parameter rather than config — see [[map-mcp-base-path-parameter]].
 
