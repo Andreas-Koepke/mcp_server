@@ -77,7 +77,8 @@ final class ToolAccessTest extends KernelTestBase {
    *
    * The drush mcp:tools listing reads this method without switching
    * accounts, so under Drush a permission-gated tool is absent until
-   * account selection lands (https://www.drupal.org/i/3585912).
+   * account selection lands in
+   * https://git.drupalcode.org/project/mcp_server/-/work_items/3585912.
    */
   public function testExposedToolsFollowsAccount(): void {
     $server = McpServer::load('default');
