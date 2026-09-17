@@ -6,7 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
-use Drupal\mcp_server_test\Plugin\Tool\PermissionGatedTool;
+use Drupal\mcp_server_test\Plugin\mcp_server\Tool\PermissionGatedTool;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\Group;

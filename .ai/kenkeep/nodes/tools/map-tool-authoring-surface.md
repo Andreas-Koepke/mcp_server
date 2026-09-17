@@ -2,7 +2,7 @@
 type: map
 title: Core MCP tool authoring surface
 description: >-
-  Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the
+  Tools are plugins under src/Plugin/mcp_server/Tool/ extending ToolPluginBase with the
   #[Tool] attribute; discovered automatically on cache rebuild.
 tags:
   - tools
@@ -17,7 +17,7 @@ kk_confidence: high
 ---
 Core MCP tools are Drupal plugins. The authoring surface is:
 
-- Place the class under `src/Plugin/Tool/` in your module.
+- Place the class under `src/Plugin/mcp_server/Tool/` in your module. The module machine name in the path keeps it distinct from Tool API's `src/Plugin/tool/Tool/` on case-insensitive filesystems.
 - Extend `Drupal\mcp_server\Plugin\ToolPluginBase`.
 - Carry the `#[Drupal\mcp_server\Attribute\Tool]` attribute (id, label, description, inputSchema).
 - Implement `execute(array $arguments, ClientGateway $gateway): mixed`.

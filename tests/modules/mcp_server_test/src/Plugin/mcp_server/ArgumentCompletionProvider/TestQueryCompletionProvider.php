@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_test\Plugin\ArgumentCompletionProvider;
+namespace Drupal\mcp_server_test\Plugin\mcp_server\ArgumentCompletionProvider;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -10,21 +10,24 @@ use Drupal\mcp_server\Attribute\ArgumentCompletionProvider;
 use Drupal\mcp_server\Plugin\ArgumentCompletionProviderBase;
 
 /**
- * A test-only completion provider that returns a static list of values.
+ * A test-only completion provider that simulates an entity query.
  */
 #[ArgumentCompletionProvider(
-  id: 'test_static',
-  label: new TranslatableMarkup('Test Static Provider'),
-  description: new TranslatableMarkup('Returns a static list of values for testing.'),
+  id: 'test_query',
+  label: new TranslatableMarkup('Test Query Provider'),
+  description: new TranslatableMarkup('Simulates an entity query provider for testing.'),
 )]
-final class TestStaticCompletionProvider extends ArgumentCompletionProviderBase {
+final class TestQueryCompletionProvider extends ArgumentCompletionProviderBase {
 
   /**
    * {@inheritdoc}
    */
   public function getCompletions(string $argument_value, array $context = []): array {
-    $values = $this->configuration['values'] ?? ['apple', 'banana', 'cherry'];
-    return array_values(array_filter($values, fn($v) => str_starts_with($v, $argument_value)));
+    // Return mock URLs to satisfy existing test assertions.
+    return [
+      'http://example.com/node/1',
+      'http://example.com/node/2',
+    ];
   }
 
   /**

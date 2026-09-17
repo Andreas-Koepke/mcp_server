@@ -23,7 +23,7 @@ final class ArgumentCompletionProviderManager extends DefaultPluginManager {
     ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct(
-      'Plugin/ArgumentCompletionProvider',
+      'Plugin/mcp_server/ArgumentCompletionProvider',
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\ArgumentCompletionProviderInterface',

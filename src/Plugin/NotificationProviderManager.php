@@ -26,7 +26,7 @@ final class NotificationProviderManager extends DefaultPluginManager {
     ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct(
-      'Plugin/Notification',
+      'Plugin/mcp_server/Notification',
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\NotificationProviderInterface',

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server_test\Plugin\ResourceTemplateProvider;
+namespace Drupal\mcp_server_test\Plugin\mcp_server\ResourceTemplateProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;

@@ -32,7 +32,7 @@ _None._
 ### #discovery
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 - Open [**Register SDK-attribute tool directories via addDiscovery method calls**](practice-add-discovery-for-sdk-attribute-tools.md) — Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities.
-- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](../tools/map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
+- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](../tools/map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\mcp_server\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
 ### #resources
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.

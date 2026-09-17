@@ -18,9 +18,9 @@ _None._
 ## Components (what exists)
 - Open [**#\[Tool\] attribute and runtime ToolDefinition split**](map-tool-attribute-and-tooldefinition.md) to learn about: #\[Tool\] is a pure authoring surface; its get() builds a final ToolDefinition (DerivablePluginDefinitionInterface) the manager returns. #tools #attribute #definition #derivatives
 - Open [**Client sampling surface for tools: ClientGatewayAwareInterface + McpToolSamplingTrait**](map-client-sampling-tool-surface.md) to learn about: Tools that ask the AI client to generate text implement ClientGatewayAwareInterface and use McpToolSamplingTrait. #sdk #tools #sampling #client-gateway
-- Open [**Core MCP tool authoring surface**](map-tool-authoring-surface.md) to learn about: Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the #\[Tool\] attribute; discovered automatically on cache rebuild. #tools #plugins #authoring
+- Open [**Core MCP tool authoring surface**](map-tool-authoring-surface.md) to learn about: Tools are plugins under src/Plugin/mcp_server/Tool/ extending ToolPluginBase with the #\[Tool\] attribute; discovered automatically on cache rebuild. #tools #plugins #authoring
 - Open [**Tool dispatch flow: tools/call to plugin execute()**](map-tool-dispatch-flow.md) to learn about: tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler. #sdk #tools #dispatch #architecture
-- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) to learn about: Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools. #tools #plugins #discovery #attributes
+- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) to learn about: Tool plugins live under Plugin\\mcp_server\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools. #tools #plugins #discovery #attributes
 - Open [**Tool registration flow: McpServerFactory::registerTools()**](map-tool-registration-flow.md) to learn about: How the factory walks typed ToolDefinitions and registers each plugin as the SDK's RuntimeToolHandlerInterface. #tools #registration #mcp-server-factory #wiring
 - Open [**ToolPluginInterface and ToolPluginBase contract**](map-tool-plugin-interface-and-base.md) to learn about: ToolPluginInterface extends RuntimeToolHandlerInterface; ToolPluginBase reads metadata from the typed pluginDefinition — no parallel DTO. #tools #interface #base-class #sdk
 
@@ -51,9 +51,9 @@ _None._
 ### #attribute
 - Open [**#\[Tool\] attribute and runtime ToolDefinition split**](map-tool-attribute-and-tooldefinition.md) — #\[Tool\] is a pure authoring surface; its get() builds a final ToolDefinition (DerivablePluginDefinitionInterface) the manager returns.
 ### #attributes
-- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
+- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\mcp_server\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
 ### #authoring
-- Open [**Core MCP tool authoring surface**](map-tool-authoring-surface.md) — Tools are plugins under src/Plugin/Tool/ extending ToolPluginBase with the #\[Tool\] attribute; discovered automatically on cache rebuild.
+- Open [**Core MCP tool authoring surface**](map-tool-authoring-surface.md) — Tools are plugins under src/Plugin/mcp_server/Tool/ extending ToolPluginBase with the #\[Tool\] attribute; discovered automatically on cache rebuild.
 ### #base-class
 - Open [**ToolPluginInterface and ToolPluginBase contract**](map-tool-plugin-interface-and-base.md) — ToolPluginInterface extends RuntimeToolHandlerInterface; ToolPluginBase reads metadata from the typed pluginDefinition — no parallel DTO.
 ### #client-gateway
@@ -66,7 +66,7 @@ _None._
 ### #discovery
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](../factory/map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 - Open [**Register SDK-attribute tool directories via addDiscovery method calls**](../factory/practice-add-discovery-for-sdk-attribute-tools.md) — Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities.
-- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
+- Open [**Tool plugin discovery via #\[Tool\] attribute and ToolPluginManager**](map-tool-plugin-discovery.md) — Tool plugins live under Plugin\\mcp_server\\Tool, discovered by ToolPluginManager via #\[Tool\] attributes; cached as mcp_server_tool_plugins/mcp_server:tools.
 ### #dispatch
 - Open [**Tool dispatch flow: tools/call to plugin execute()**](map-tool-dispatch-flow.md) — tools/call routes via SDK Protocol -> RequestEvent -> ReferenceHandler -> plugin->execute(); no custom request handler.
 ### #interface

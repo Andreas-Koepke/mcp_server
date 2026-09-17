@@ -28,7 +28,7 @@ final class ToolPluginManager extends DefaultPluginManager {
     ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct(
-      'Plugin/Tool',
+      'Plugin/mcp_server/Tool',
       $namespaces,
       $module_handler,
       ToolPluginInterface::class,

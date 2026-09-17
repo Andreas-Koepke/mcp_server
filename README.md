@@ -140,7 +140,7 @@ For web-based MCP clients, configure them to use:
 
 ## Creating MCP Tools
 
-Core MCP tools are Drupal plugins: a class under `src/Plugin/Tool/` that
+Core MCP tools are Drupal plugins: a class under `src/Plugin/mcp_server/Tool/` that
 extends `ToolPluginBase`, carries the `#[Tool]` attribute, and implements
 `execute()`. They are discovered automatically — no configuration entity or
 admin step is required. See
@@ -152,8 +152,8 @@ admin step is required. See
 <summary>Click to expand example code</summary>
 
 ```php
-// In my_module/src/Plugin/Tool/SendEmail.php
-namespace Drupal\my_module\Plugin\Tool;
+// In my_module/src/Plugin/mcp_server/Tool/SendEmail.php
+namespace Drupal\my_module\Plugin\mcp_server\Tool;
 
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Attribute\Tool;

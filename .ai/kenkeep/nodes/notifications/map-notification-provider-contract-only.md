@@ -17,7 +17,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-The module defines a fifth plugin type for notifications: `#[Notification]` attribute, `NotificationDefinition`, `NotificationProviderInterface::getNotifications(): iterable`, `NotificationProviderBase` (returning `[]`), and `NotificationProviderManager` scanning `Plugin/Notification` with alter hook `mcp_server_notification`.
+The module defines a fifth plugin type for notifications: `#[Notification]` attribute, `NotificationDefinition`, `NotificationProviderInterface::getNotifications(): iterable`, `NotificationProviderBase` (returning `[]`), and `NotificationProviderManager` scanning `Plugin/mcp_server/Notification` with alter hook `mcp_server_notification`.
 
 This is the contract only. No provider plugins ship, the interface docblock says so explicitly ("Phase 1 ships the contract only; no providers exist"), and — unlike the other four types — `McpServerFactory` does not inject `plugin.manager.mcp_server.notification` or register notifications with the SDK builder at all.
 

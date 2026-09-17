@@ -27,7 +27,7 @@ final class ResourceProviderManager extends DefaultPluginManager {
     ModuleHandlerInterface $module_handler,
   ) {
     parent::__construct(
-      'Plugin/ResourceProvider',
+      'Plugin/mcp_server/ResourceProvider',
       $namespaces,
       $module_handler,
       'Drupal\mcp_server\Plugin\ResourceProviderInterface',
