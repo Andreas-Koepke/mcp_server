@@ -73,27 +73,22 @@ final class ToolAccessTest extends KernelTestBase {
   }
 
   /**
-   * The exposedTools() listing follows the given or current account.
+   * The exposedTools() listing is an account-independent inventory.
    *
-   * The drush mcp:tools listing reads this method without switching
-   * accounts, so under Drush a permission-gated tool is absent until
-   * account selection lands in
-   * https://git.drupalcode.org/project/mcp_server/-/work_items/3585912.
+   * Per-account access is applied at registration time — the session tests
+   * above pin the wire behavior — so the listing drush mcp:tools prints
+   * includes tools a connecting account may not see.
    */
-  public function testExposedToolsFollowsAccount(): void {
+  public function testExposedToolsIsAccountIndependentInventory(): void {
     $server = McpServer::load('default');
     $factory = $this->container->get('mcp_server.server.factory');
-    $viewer = $this->createUser([], 'listing_viewer');
-    $admin = $this->createUser([PermissionGatedTool::PERMISSION], 'listing_admin');
 
-    $this->assertArrayNotHasKey('test_permission_gated', $factory->exposedTools($server, $viewer));
-    $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server, $admin));
+    // Anonymous — as under Drush — still sees the full configured set.
+    $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server));
 
-    // NULL means the current user: anonymous here, as under Drush.
-    $this->assertArrayNotHasKey('test_permission_gated', $factory->exposedTools($server));
-
+    // The inventory does not change with the acting account.
     $switcher = $this->container->get('account_switcher');
-    $switcher->switchTo($admin);
+    $switcher->switchTo($this->createUser([], 'listing_viewer'));
     try {
       $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server));
     }

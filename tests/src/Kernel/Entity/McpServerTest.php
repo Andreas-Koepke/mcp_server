@@ -62,11 +62,16 @@ final class McpServerTest extends KernelTestBase {
     McpServer::create(['id' => 'stale', 'label' => 'Stale', 'tools' => ['test_echo', 'ghost']])->save();
     $this->assertSame(['test_echo'], $this->listToolNames('/mcp/stale'));
 
-    // The listing drush mcp:tools prints comes from the same gates the
-    // server build applies, so it must match tools/list for every server.
+    // The listing drush mcp:tools prints is the configured inventory; the
+    // wire additionally applies checkAccess() for the acting account, so
+    // tools/list must equal the inventory filtered by access.
     $factory = $this->container->get('mcp_server.server.factory');
+    $account = $this->container->get('current_user');
     foreach (['default', 'echo_only', 'empty', 'stale'] as $id) {
-      $names = array_keys($factory->exposedTools(McpServer::load($id)));
+      $names = array_keys(array_filter(
+        $factory->exposedTools(McpServer::load($id)),
+        fn ($plugin) => $plugin->checkAccess($account)->isAllowed(),
+      ));
       sort($names);
       $this->assertSame($this->listToolNames('/mcp/' . $id), $names, $id);
     }
