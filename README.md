@@ -55,7 +55,7 @@ to any roles that need MCP endpoint access.
 - Drupal 10.x or 11.x
 - PHP 8.3 or higher
 - Composer
-- Drush 12.x or higher (for STDIO transport)
+- Drush 13 or higher (for STDIO transport)
 
 ## Installation
 
@@ -83,6 +83,10 @@ drush cache:rebuild
 
 The STDIO transport allows AI assistants to communicate with your Drupal site via standard input/output streams.
 
+The command takes one required argument: the user name or numeric ID the session runs as. An all-digit value is always read as an ID, so a user whose name is only digits must be given by ID. Tool calls evaluate permissions against that account. Pass `0` for an explicit anonymous session. This is executor attribution, not client authentication: anyone who can launch `drush` already has full access to the site, so the argument records which account acts rather than restricting who may connect. The MCP client never chooses the account.
+
+Run `drush mcp:server` with no argument from a terminal to pick a user interactively. Under an MCP client the prompt is skipped and the missing argument is reported on STDERR before the handshake.
+
 #### Configuration Example (Claude Desktop)
 
 Add to your MCP client configuration (e.g., `~/Library/Application Support/Claude/claude_desktop_config.json`):
@@ -92,7 +96,7 @@ Add to your MCP client configuration (e.g., `~/Library/Application Support/Claud
   "mcpServers": {
     "drupal": {
       "command": "vendor/bin/drush",
-      "args": ["mcp:server"],
+      "args": ["mcp:server", "admin"],
       "cwd": "/path/to/your/drupal/site"
     }
   }
@@ -104,13 +108,13 @@ Add to your MCP client configuration (e.g., `~/Library/Application Support/Claud
 You can test the STDIO server manually:
 
 ```bash
-drush mcp:server
+drush mcp:server admin
 ```
 
 Or use the MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector vendor/bin/drush mcp:server
+npx @modelcontextprotocol/inspector vendor/bin/drush mcp:server admin
 ```
 
 ### HTTP Transport (Web-based)

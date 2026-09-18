@@ -76,7 +76,8 @@
     "loggable",
     "sigilless",
     "kenkeep",
-    "strikethroo"
+    "strikethroo",
+    "isatty"
   ],
   "ignorePaths": [
     "node_modules/**",

@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:01279df1c0c351c2088381b41e26aa96dc8b5b811a88c1224a46aa614d707e68'
+nodes_hash: 'sha256:e3c61eec202543fb52e2f9b41fa40d97ec449f1dbc34488db18d2c6ac100bfbd'
 node_count: 69
 ---
 # kenkeep Graph
@@ -163,7 +163,7 @@ Total nodes: 69
 ## map-platform-requirements
 
 - **kind:** map
-- **title:** Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+
+- **title:** Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+
 - **path:** architecture/map-platform-requirements.md
 - **tags:** requirements, php, drupal, drush, install
 - **relates_to:** map-mcp-server-core-scope

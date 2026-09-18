@@ -18,7 +18,7 @@ _None._
 - Open [**mcp_server core scope and dependencies**](map-mcp-server-core-scope.md) to learn about: Core runtime: MCP protocol impl, plugin managers, HTTP/STDIO transports. No Drupal module deps; requires only php + mcp/sdk. #scope #architecture #dependencies
 - Open [**mcp_server_ui prompt form lists all completion provider definitions**](map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions.md) to learn about: The Admin UI companion PluginSelectionFormTrait builds completion-provider checkboxes from ArgumentCompletionProviderManager::getDefinitions(). #completion #ui #companion #admin
 - Open [**mcp_server.settings keys and which ones are read**](map-mcp-server-settings-config.md) to learn about: server_name, server_version, server_instructions and pagination_limit are consumed by McpServerFactory; the pending.* subtree is declared but unread in core. #configuration #settings #factory
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) to learn about: Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport. #requirements #php #drupal #drush #install
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) to learn about: Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport. #requirements #php #drupal #drush #install
 - Open [**SDK handler interfaces and their module implementations**](map-sdk-handler-interface-implementations.md) to learn about: Each mcp/sdk handler interface has one bridge class in this module that adapts Drupal plugins/config to SDK dispatch. #sdk #handlers #architecture #bridge
 
 ## By topic
@@ -55,10 +55,10 @@ _None._
 - Open [**mcp_server core scope and dependencies**](map-mcp-server-core-scope.md) — Core runtime: MCP protocol impl, plugin managers, HTTP/STDIO transports. No Drupal module deps; requires only php + mcp/sdk.
 ### #drupal
 - Open [**_format: json route requirement blocks SSE GET without ?_format=json**](../http/map-format-json-route-requirement-blocks-sse-get-without-format-json.md) — Adding _format: json to /mcp makes Drupal require json format, so GET Accept: text/event-stream no longer matches unless ?_format=json is appended.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #drush
 - Open [**HTTP /mcp and STDIO drush mcp:server entry points**](../http/map-http-and-stdio-entrypoints.md) — Two entry points run the same server: McpServerController serves /mcp (cookie auth); drush mcp:server runs it over STDIN/STDOUT.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #extension-point
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
 - Open [**Notification provider plugin type ships as contract only**](../notifications/map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
@@ -74,18 +74,18 @@ _None._
 ### #hooks
 - Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #install
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #instructions
 - Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #logging
 - Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
 ### #php
 - Open [**Follow the module's PHP code style conventions**](../conventions/practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #psr-3
 - Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
 ### #requirements
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 12+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 12+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #sdk
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.

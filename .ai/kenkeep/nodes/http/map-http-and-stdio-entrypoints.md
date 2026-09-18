@@ -26,4 +26,6 @@ The controller takes a per-session lock ([[map-session-lock-per-mcp-session-id]]
 
 It does **not** translate auth failures itself: `McpAuthorizationDeniedException` is rethrown unlogged and `McpExceptionSubscriber` shapes the JSON-RPC error response ([[map-exception-subscriber-json-rpc-rewrite]]).
 
-**STDIO**: `drush mcp:server` (alias `mcps`) runs the same server over STDIN/STDOUT via `McpServerCommands` (`src/Drush/Commands/McpServerCommands.php`).
+**STDIO**: `drush mcp:server <account>` (alias `mcps`) runs the same server over STDIN/STDOUT via `McpServerCommands` (`src/Drush/Commands/McpServerCommands.php`). The required `account` argument is a user name or numeric ID, with `0` meaning anonymous. The command switches to that account with `account_switcher` before `McpServerFactory::create()` runs and switches back in `finally`, so tool and resource handlers, which hold the account proxy, evaluate access as that user. Unknown and blocked accounts throw before the handshake. This is executor attribution rather than client authentication: the process launcher is the trust boundary, and the MCP client never picks the account.
+
+An interact hook offers a laravel/prompts user search when the argument is omitted, guarded by `stream_isatty(STDIN)`. Under an MCP client STDIN is a pipe, so the hook returns without writing to STDOUT and Symfony reports the missing argument on STDERR. `tests/src/Kernel/Drush/McpServerCommandsTest.php` drives the real server over memory streams to cover the switch, restoration, and rejection paths.
