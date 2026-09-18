@@ -42,3 +42,26 @@ composer (next major):
     # must fail the build loudly rather than be silently tolerated, so keep
     # this list as narrow as possible.
     _LENIENT_ALLOW_LIST: tool
+
+# mcp/sdk ships BC breaks in every 0.x minor, and composer.json lists each
+# supported minor explicitly. Testing the SDK's unreleased main branch shows
+# what the next minor needs before it is tagged. Failure is allowed.
+composer (next SDK):
+  extends: composer
+  allow_failure: true
+  script:
+    - !reference [.composer-base, script]
+    # The base script already reported success, so a failed require has to
+    # flip that flag or the dependent jobs would test the stable SDK.
+    - composer require "mcp/sdk:dev-main" --with-all-dependencies || { sed -i 's/^COMPOSER_END_CODE=0$/COMPOSER_END_CODE=1/' build.env; exit 1; }
+    - composer show mcp/sdk | grep -E '^(versions|source)'
+
+phpunit (next SDK):
+  extends: phpunit
+  needs: [composer (next SDK)]
+  allow_failure: true
+
+phpstan (next SDK):
+  extends: phpstan
+  needs: [composer (next SDK)]
+  allow_failure: true
