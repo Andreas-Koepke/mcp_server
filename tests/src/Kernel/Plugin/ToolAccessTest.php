@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests that ToolPluginInterface::checkAccess() gates tools/list and tools/call.
+ * Tests ToolPluginInterface::checkAccess() gating tools/list and tools/call.
  *
  * Drives the built server over memory streams so the assertions cover what a
  * client sees rather than the factory's internals.
