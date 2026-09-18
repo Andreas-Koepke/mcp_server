@@ -153,12 +153,19 @@ final class McpServer extends ConfigEntityBase {
     // default-server pointer follows the rename, keeping the base path
     // answering and the settings ConfigExists constraint satisfied.
     $original_id = $this->getOriginalId();
-    if ($update && $original_id !== NULL && $original_id !== $this->id()) {
-      static::deleteSessionCollection($original_id);
-      $settings = \Drupal::configFactory()->getEditable('mcp_server.settings');
-      if ($settings->get('default_server') === $original_id) {
-        $settings->set('default_server', $this->id())->save();
-      }
+    if (!$update || $original_id === NULL || $original_id === $this->id()) {
+      return;
+    }
+    static::deleteSessionCollection($original_id);
+    // Not during import: the sync directory is canonical for
+    // mcp_server.settings, and writing it here would leave active config
+    // diverged from it.
+    if ($this->isSyncing()) {
+      return;
+    }
+    $settings = \Drupal::configFactory()->getEditable('mcp_server.settings');
+    if ($settings->get('default_server') === $original_id) {
+      $settings->set('default_server', $this->id())->save();
     }
   }
 
@@ -171,11 +178,14 @@ final class McpServer extends ConfigEntityBase {
     foreach ($entities as $entity) {
       // Sessions are the isolation guarantee of the per-server collections:
       // without this, a later server with the same machine name resumes the
-      // deleted server's sessions against a different tool set.
+      // deleted server's sessions against a different tool set. Sessions are
+      // runtime state, so this runs during a config import too.
       static::deleteSessionCollection((string) $entity->id());
       // Keep the default-server pointer coherent, like SearchPage does for
-      // the default search page.
-      if ($settings->get('default_server') === $entity->id()) {
+      // the default search page. Not during import: the sync directory is
+      // canonical for mcp_server.settings, and writing it here would leave
+      // active config diverged from it.
+      if (!$entity->isSyncing() && $settings->get('default_server') === $entity->id()) {
         $settings->set('default_server', NULL)->save();
       }
     }

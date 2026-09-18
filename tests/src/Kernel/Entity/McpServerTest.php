@@ -157,6 +157,19 @@ final class McpServerTest extends KernelTestBase {
 
     $this->assertNull($collection->get($session_id->toRfc4122()));
     $this->assertNull($this->config('mcp_server.settings')->get('default_server'));
+
+    // During a config import the sync directory owns mcp_server.settings, so
+    // only the sessions go; the pointer is left for the importer to write.
+    $synced = McpServer::create(['id' => 'synced', 'label' => 'Synced']);
+    $synced->save();
+    $this->assertTrue($this->container->get('mcp_server.session_store.factory')->get($synced)->write($session_id, 'data'));
+    $synced_collection = $this->container->get('keyvalue.expirable')->get('tempstore.shared.mcp_sessions.synced');
+    $this->config('mcp_server.settings')->set('default_server', 'synced')->save();
+    $synced->setSyncing(TRUE);
+    $synced->delete();
+
+    $this->assertNull($synced_collection->get($session_id->toRfc4122()));
+    $this->assertSame('synced', $this->config('mcp_server.settings')->get('default_server'));
   }
 
   /**
@@ -176,6 +189,17 @@ final class McpServerTest extends KernelTestBase {
     $server->save();
 
     $this->assertNull($collection->get($session_id->toRfc4122()));
+    $this->assertSame('after', $this->config('mcp_server.settings')->get('default_server'));
+
+    // A rename during config import still drops the old sessions but leaves
+    // the pointer to the importer.
+    $this->assertTrue($this->container->get('mcp_server.session_store.factory')->get($server)->write($session_id, 'data'));
+    $after_collection = $this->container->get('keyvalue.expirable')->get('tempstore.shared.mcp_sessions.after');
+    $server->setSyncing(TRUE);
+    $server->set('id', 'synced');
+    $server->save();
+
+    $this->assertNull($after_collection->get($session_id->toRfc4122()));
     $this->assertSame('after', $this->config('mcp_server.settings')->get('default_server'));
   }
 
