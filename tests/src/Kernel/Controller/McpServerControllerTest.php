@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel\Controller;
 
 use Drupal\Core\Lock\LockBackendInterface;
+use Drupal\Core\Lock\DatabaseLockBackend;
 use Drupal\Core\Routing\RouteMatch;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Controller\McpServerController;
@@ -12,11 +13,14 @@ use Drupal\mcp_server\EventSubscriber\McpExceptionSubscriber;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Mcp\Server;
+use Mcp\Server\Session\InMemorySessionStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
@@ -158,6 +162,108 @@ final class McpServerControllerTest extends KernelTestBase {
     ]));
     $this->assertSame(200, $response->getStatusCode());
     $this->assertNotEmpty($response->headers->get('Mcp-Session-Id'));
+  }
+
+  /**
+   * The session lock is held until a streamed response finishes.
+   *
+   * The tool rolls back a transaction it opened before suspending. Releasing
+   * the lock while that transaction is open would let the rollback restore
+   * the deleted semaphore row.
+   */
+  public function testStreamedResponseHoldsSessionLockUntilSent(): void {
+    /** @var \ArrayObject<string, bool> $state */
+    $state = new \ArrayObject();
+    [$response, $lock_name] = $this->callSuspendingTool($state, TRUE);
+    $lock = $this->container->get('lock');
+    $this->assertFalse($state['completed']);
+    $this->assertFalse($lock->lockMayBeAvailable($lock_name));
+
+    $wire = '';
+    ob_start(static function (string $chunk) use (&$wire): string {
+      $wire .= $chunk;
+      return '';
+    });
+    try {
+      $response->sendContent();
+    }
+    finally {
+      ob_end_clean();
+    }
+
+    $this->assertStringContainsString('Suspending tool finished', $wire);
+    $this->assertTrue($state['completed']);
+    $this->assertFalse($this->container->get('database')->inTransaction());
+    $this->assertTrue($lock->lockMayBeAvailable($lock_name));
+  }
+
+  /**
+   * A streamed response that is never sent is freed by releaseAll().
+   *
+   * The stream callback never runs in this case, so the lock depends on the
+   * shutdown function that DatabaseLockBackend registers.
+   */
+  public function testUnsentStreamedResponseLockIsFreedByReleaseAll(): void {
+    /** @var \ArrayObject<string, bool> $state */
+    $state = new \ArrayObject();
+    [$response, $lock_name] = $this->callSuspendingTool($state, FALSE);
+    $lock = $this->container->get('lock');
+    $this->assertInstanceOf(StreamedResponse::class, $response);
+    $this->assertFalse($lock->lockMayBeAvailable($lock_name));
+
+    $lock->releaseAll();
+
+    $this->assertFalse($state['completed']);
+    $this->assertTrue($lock->lockMayBeAvailable($lock_name));
+  }
+
+  /**
+   * Calls a tool that suspends its Fiber, through the real SDK transport.
+   *
+   * @param \ArrayObject<string, bool> $state
+   *   Receives a 'completed' key, TRUE once the tool resumes and returns.
+   * @param bool $in_transaction
+   *   Whether the tool suspends inside a transaction that it then rolls back.
+   *
+   * @return array{\Symfony\Component\HttpFoundation\StreamedResponse, string}
+   *   The unsent streamed response and the session lock name.
+   */
+  private function callSuspendingTool(\ArrayObject $state, bool $in_transaction): array {
+    $state['completed'] = FALSE;
+    $database = $this->container->get('database');
+    $this->container->set('lock', new DatabaseLockBackend($database));
+    $server = Server::builder()
+      ->setServerInfo('lock-regression', '1.0.0')
+      ->setSession(new InMemorySessionStore())
+      ->addTool(static function () use ($database, $in_transaction, $state): string {
+        $transaction = $in_transaction ? $database->startTransaction() : NULL;
+        \Fiber::suspend();
+        $transaction?->rollBack();
+        $state['completed'] = TRUE;
+        return 'Suspending tool finished';
+      }, name: 'suspending_fixture')
+      ->build();
+    $this->container->set('mcp_server.server', $server);
+    $controller = McpServerController::create($this->container);
+    $factory = $this->container->get('psr7.http_message_factory');
+
+    $request = $this->buildJsonRpcRequest('initialize', [
+      'protocolVersion' => '2025-06-18',
+      'capabilities' => [],
+      'clientInfo' => ['name' => 'lock-regression', 'version' => '1.0'],
+    ]);
+    $initialized = $controller->handle($request, $factory->createRequest($request));
+    $session_id = $initialized->getHeaderLine('Mcp-Session-Id');
+    $this->assertNotEmpty($session_id);
+
+    $request = $this->buildJsonRpcRequest('tools/call', [
+      'name' => 'suspending_fixture',
+      'arguments' => new \stdClass(),
+    ], $session_id);
+    $response = $controller->handle($request, $factory->createRequest($request));
+    $this->assertInstanceOf(StreamedResponse::class, $response);
+
+    return [$response, 'mcp_session:' . hash('sha256', $session_id)];
   }
 
   /**

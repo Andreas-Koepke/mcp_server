@@ -19,6 +19,7 @@ use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
@@ -94,6 +95,7 @@ final class McpServerController extends ControllerBase {
       }
     }
 
+    $release_lock = TRUE;
     try {
       // Middleware come from services tagged mcp_server.transport_middleware,
       // letting modules extend the stack. The SDK's default CORS and
@@ -123,8 +125,26 @@ final class McpServerController extends ControllerBase {
 
       // SSE responses are not seekable and must be streamed.
       if (!$body->isSeekable()) {
-        return $this->httpFoundationFactory
+        $response = $this->httpFoundationFactory
           ->createResponse($psr_response, TRUE);
+        if (!$response instanceof StreamedResponse || !$response->getCallback()) {
+          throw new \UnexpectedValueException('MCP streaming requires a response callback.');
+        }
+        $callback = $response->getCallback();
+        $response->setCallback(function () use ($callback, $lock_name): void {
+          try {
+            $callback();
+          }
+          finally {
+            if ($lock_name !== NULL) {
+              $this->lock->release($lock_name);
+            }
+          }
+        });
+        // The SDK may suspend inside a tool transaction. Releasing here can
+        // both allow concurrent session writes and be undone by its rollback.
+        $release_lock = FALSE;
+        return $response;
       }
 
       return $psr_response;
@@ -141,7 +161,7 @@ final class McpServerController extends ControllerBase {
       throw $e;
     }
     finally {
-      if ($lock_name !== NULL) {
+      if ($release_lock && $lock_name !== NULL) {
         $this->lock->release($lock_name);
       }
     }
