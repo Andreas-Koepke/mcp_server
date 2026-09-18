@@ -45,8 +45,8 @@ _None._
 ### #dto
 - Open [**Declare resource cacheability via CacheableResourceContent**](practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
 ### #interface
-- Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
 - Open [**ToolPluginInterface and ToolPluginBase contract**](../tools/map-tool-plugin-interface-and-base.md) — ToolPluginInterface extends RuntimeToolHandlerInterface; ToolPluginBase reads metadata from the typed pluginDefinition — no parallel DTO.
+- Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
 ### #performance
 - Open [**Cap Functional and FunctionalJavaScript tests aggressively**](../testing/practice-functional-test-budget.md) — One Functional and one FunctionalJavaScript test class per module, each with a single test function and helper methods.
 - Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent().

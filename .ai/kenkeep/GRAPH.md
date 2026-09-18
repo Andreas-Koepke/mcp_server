@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:09f0dface93ca6d6fbdc9cad4a3464726b63242a1249d28e3486fc91ab5feace'
+nodes_hash: 'sha256:01279df1c0c351c2088381b41e26aa96dc8b5b811a88c1224a46aa614d707e68'
 node_count: 69
 ---
 # kenkeep Graph
@@ -22,12 +22,13 @@ Total nodes: 69
 - **path:** factory/map-capability-registration-phases.md
 - **tags:** capabilities, build, tools, prompts, resources
 
-## map-client-sampling-tool-surface
+## map-client-gateway-tool-surface
 
 - **kind:** map
-- **title:** Client sampling surface for tools: ClientGatewayAwareInterface + McpToolSamplingTrait
-- **path:** tools/map-client-sampling-tool-surface.md
-- **tags:** sdk, tools, sampling, client-gateway
+- **title:** Client gateway surface for tools: execute() argument and ClientGatewayAwareInterface
+- **path:** tools/map-client-gateway-tool-surface.md
+- **tags:** sdk, tools, client-gateway
+- **relates_to:** map-tool-plugin-interface-and-base, map-tool-dispatch-flow
 
 ## map-companion-projects
 

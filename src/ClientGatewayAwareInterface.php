@@ -9,18 +9,14 @@ use Mcp\Server\ClientGateway;
 /**
  * Interface for MCP tools that require access to the ClientGateway.
  *
- * Tools implementing this interface will receive a ClientGateway instance
- * before execution, allowing them to communicate with the MCP client
- * (e.g., for sampling requests).
- *
- * Use the McpToolSamplingTrait for a convenient implementation.
- *
- * @see \Drupal\mcp_server\Traits\McpToolSamplingTrait
+ * Tools implementing this interface receive a ClientGateway instance before
+ * execution so they can talk to the MCP client, for example to report
+ * progress or elicit input.
  */
 interface ClientGatewayAwareInterface {
 
   /**
-   * Sets the client gateway for sampling requests.
+   * Sets the client gateway.
    *
    * @param \Mcp\Server\ClientGateway $gateway
    *   The client gateway instance.
