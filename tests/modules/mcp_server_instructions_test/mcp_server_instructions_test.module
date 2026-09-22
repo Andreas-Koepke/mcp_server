@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * @file
+ * Procedural hook for Drupal 10, which does not discover hook classes.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\mcp_server_instructions_test\Hook\TestInstructionsHooks;
+
+/**
+ * Implements hook_mcp_server_instructions_alter().
+ */
+#[LegacyHook]
+function mcp_server_instructions_test_mcp_server_instructions_alter(?string &$instructions): void {
+  (new TestInstructionsHooks())->alterInstructions($instructions);
+}

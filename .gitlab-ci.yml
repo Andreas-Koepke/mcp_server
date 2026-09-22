@@ -30,10 +30,15 @@ variables:
   # Ignore platform requirement as ext-sodium is not default available.
   COMPOSER_IGNORE_PLATFORM_REQS: 1
   OPT_IN_TEST_MAX_PHP: 1
-  CORE_PREVIOUS_PHP_MIN: 8.1
   # Broaden test coverage.
   OPT_IN_TEST_NEXT_MINOR: 1
   OPT_IN_TEST_NEXT_MAJOR: 1
+  # The prompt entity type carries an annotation next to its attribute so
+  # Drupal 10 discovers it. Run the previous major on every pipeline, with
+  # the lowest PHP version composer.json allows.
+  OPT_IN_TEST_PREVIOUS_MAJOR: 1
+  _AUTORUN_PREVIOUS_MAJOR: all
+  CORE_PREVIOUS_PHP_MIN: 8.3
 
 composer (next major):
   variables:

@@ -27,10 +27,10 @@
   "require-dev": {
     "drupal/coder": "^8",
     "drupal/tool": "1.0.0-beta2",
-    "mglaman/phpstan-drupal": "^2.0",
+    "mglaman/phpstan-drupal": "^1.2.12 || ^2.0",
     "phpstan/extension-installer": "^1.4",
-    "phpstan/phpstan": "^2.1",
-    "phpstan/phpstan-deprecation-rules": "^2.0"
+    "phpstan/phpstan": "^1.12 || ^2.1",
+    "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0"
   },
   "minimum-stability": "dev",
   "prefer-stable": true,

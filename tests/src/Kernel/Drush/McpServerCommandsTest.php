@@ -180,6 +180,8 @@ final class McpServerCommandsTest extends KernelTestBase {
 
   /**
    * The interact hook leaves a supplied argument alone.
+   *
+   * @dataProvider providerSuppliedArguments
    */
   #[DataProvider('providerSuppliedArguments')]
   public function testInteractKeepsSuppliedArgument(string $account): void {

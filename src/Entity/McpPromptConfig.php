@@ -18,6 +18,39 @@ use Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager;
  *
  * This configuration entity stores MCP prompt metadata including name, title,
  * description, arguments, and role/content messages.
+ *
+ * @ConfigEntityType(
+ *   id = "mcp_prompt_config",
+ *   label = @Translation("MCP Prompt Configuration"),
+ *   label_collection = @Translation("MCP Prompt Configurations"),
+ *   label_singular = @Translation("MCP prompt configuration"),
+ *   label_plural = @Translation("MCP prompt configurations"),
+ *   label_count = @PluralTranslation(
+ *     singular = "@count MCP prompt configuration",
+ *     plural = "@count MCP prompt configurations",
+ *   ),
+ *   config_prefix = "mcp_prompt_config",
+ *   entity_keys = {
+ *     "id" = "id",
+ *     "label" = "label",
+ *     "status" = "status",
+ *   },
+ *   handlers = {
+ *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
+ *     "form" = {
+ *       "delete" = "Drupal\Core\Entity\EntityDeleteForm",
+ *     },
+ *   },
+ *   config_export = {
+ *     "id",
+ *     "label",
+ *     "title",
+ *     "description",
+ *     "arguments",
+ *     "messages",
+ *     "status",
+ *   },
+ * )
  */
 #[ConfigEntityType(
   id: 'mcp_prompt_config',

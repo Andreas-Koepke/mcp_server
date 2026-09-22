@@ -13,6 +13,9 @@ use Psr\Log\LogLevel;
 
 /**
  * Tests McpContextLogger decorator business logic.
+ *
+ * @group mcp_server
+ * @coversDefaultClass \Drupal\mcp_server\Logger\McpContextLogger
  */
 #[CoversClass(McpContextLogger::class)]
 #[Group('mcp_server')]

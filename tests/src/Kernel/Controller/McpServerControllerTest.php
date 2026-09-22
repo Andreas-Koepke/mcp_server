@@ -28,6 +28,9 @@ use Symfony\Component\Routing\Route;
 
 /**
  * Kernel tests for McpServerController access control and session locking.
+ *
+ * @group mcp_server
+ * @coversDefaultClass \Drupal\mcp_server\Controller\McpServerController
  */
 #[Group('mcp_server')]
 #[CoversClass(McpServerController::class)]

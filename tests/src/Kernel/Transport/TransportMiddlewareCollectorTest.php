@@ -13,6 +13,9 @@ use Psr\Http\Server\MiddlewareInterface;
 
 /**
  * Kernel tests for the transport middleware collector and its tag.
+ *
+ * @group mcp_server
+ * @coversDefaultClass \Drupal\mcp_server\Transport\TransportMiddlewareCollector
  */
 #[Group('mcp_server')]
 #[CoversClass(TransportMiddlewareCollector::class)]

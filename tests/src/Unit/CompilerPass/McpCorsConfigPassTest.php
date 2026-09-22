@@ -12,6 +12,9 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * Tests McpCorsConfigPass compiler pass.
+ *
+ * @group mcp_server
+ * @coversDefaultClass \Drupal\mcp_server\CompilerPass\McpCorsConfigPass
  */
 #[Group('mcp_server')]
 #[CoversClass(McpCorsConfigPass::class)]
