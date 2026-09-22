@@ -50,6 +50,44 @@ use Psr\Log\LoggerInterface;
 final class McpServerFactory {
 
   /**
+   * JSON Schema keywords whose value is a single sub-schema.
+   */
+  private const SUB_SCHEMA_KEYWORDS = [
+    'additionalItems',
+    'additionalProperties',
+    'contains',
+    'contentSchema',
+    'else',
+    'if',
+    'not',
+    'propertyNames',
+    'then',
+    'unevaluatedItems',
+    'unevaluatedProperties',
+  ];
+
+  /**
+   * JSON Schema keywords whose value maps names to sub-schemas.
+   */
+  private const SUB_SCHEMA_MAP_KEYWORDS = [
+    '$defs',
+    'definitions',
+    'dependentSchemas',
+    'patternProperties',
+    'properties',
+  ];
+
+  /**
+   * JSON Schema keywords whose value is a list of sub-schemas.
+   */
+  private const SUB_SCHEMA_LIST_KEYWORDS = [
+    'allOf',
+    'anyOf',
+    'oneOf',
+    'prefixItems',
+  ];
+
+  /**
    * Constructs an McpServerFactory.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
@@ -269,26 +307,118 @@ final class McpServerFactory {
   /**
    * Normalizes a tool input schema for the SDK Tool constructor.
    *
-   * The SDK only converts an empty `properties` array to a JSON object inside
-   * Tool::fromArray(); the constructor used here skips that step. Without this,
-   * a schema with no properties serializes `properties` as `[]`, which MCP
-   * rejects because it must be an object (`{}`). Normalizing here covers all
-   * tool sources in one place.
+   * Authored as a PHP array, an empty object `{}` and an empty array `[]`
+   * are the same value, and json_encode() emits `[]`. JSON Schema requires an
+   * object wherever a schema is expected (`properties`, `items`,
+   * `additionalProperties`, `$defs`, combinator members, ...), and strict MCP
+   * clients reject `[]` there. The SDK only performs this conversion inside
+   * Tool::fromArray(); the constructor used here does not, so the factory
+   * walks the whole schema and replaces every empty sub-schema with a
+   * \stdClass before the Tool is built. The walk mirrors the recursive
+   * normalization the SDK moved into the Tool constructor in 0.8.
    *
    * @param array<string, mixed> $schema
    *   The input schema as authored by the tool.
    *
    * @return array<string, mixed>
-   *   A schema with `type` set to "object" and `properties` guaranteed to
-   *   serialize as a JSON object.
+   *   A schema with `type` set to "object" and every empty sub-schema,
+   *   including the top-level `properties` map, guaranteed to serialize as a
+   *   JSON object.
    */
   private function normalizeObjectSchema(array $schema): array {
     $schema['type'] = 'object';
-    $properties = $schema['properties'] ?? NULL;
-    if ($properties === NULL || $properties === []) {
-      $schema['properties'] = new \stdClass();
+    if (!isset($schema['properties'])) {
+      $schema['properties'] = [];
     }
+    return $this->normalizeSchema($schema);
+  }
+
+  /**
+   * Recursively replaces empty sub-schemas with \stdClass.
+   *
+   * @param array<string, mixed> $schema
+   *   A non-empty schema array.
+   *
+   * @return array<string, mixed>
+   *   The schema with every nested empty sub-schema converted.
+   */
+  private function normalizeSchema(array $schema): array {
+    foreach (self::SUB_SCHEMA_KEYWORDS as $keyword) {
+      if (isset($schema[$keyword]) && is_array($schema[$keyword])) {
+        $schema[$keyword] = $this->normalizeSubSchema($schema[$keyword]);
+      }
+    }
+
+    foreach (self::SUB_SCHEMA_MAP_KEYWORDS as $keyword) {
+      if (!isset($schema[$keyword]) || !is_array($schema[$keyword])) {
+        continue;
+      }
+      if ($schema[$keyword] === []) {
+        $schema[$keyword] = new \stdClass();
+        continue;
+      }
+      foreach ($schema[$keyword] as $name => $sub_schema) {
+        if (is_array($sub_schema)) {
+          $schema[$keyword][$name] = $this->normalizeSubSchema($sub_schema);
+        }
+      }
+    }
+
+    foreach (self::SUB_SCHEMA_LIST_KEYWORDS as $keyword) {
+      if (!isset($schema[$keyword]) || !is_array($schema[$keyword])) {
+        continue;
+      }
+      // An empty list stays a list: `allOf: []` is already valid JSON.
+      foreach ($schema[$keyword] as $index => $sub_schema) {
+        if (is_array($sub_schema)) {
+          $schema[$keyword][$index] = $this->normalizeSubSchema($sub_schema);
+        }
+      }
+    }
+
+    if (isset($schema['dependencies']) && is_array($schema['dependencies'])) {
+      // Draft-07 `dependencies` maps a property name to either a list of
+      // property names or a sub-schema. A populated list passes through; an
+      // empty array is the empty schema `{}`.
+      if ($schema['dependencies'] === []) {
+        $schema['dependencies'] = new \stdClass();
+      }
+      foreach ($schema['dependencies'] as $name => $dependency) {
+        if (is_array($dependency) && ($dependency === [] || !array_is_list($dependency))) {
+          $schema['dependencies'][$name] = $this->normalizeSubSchema($dependency);
+        }
+      }
+    }
+
+    if (isset($schema['items']) && is_array($schema['items'])) {
+      // `items` is a single sub-schema, or a list of them in draft-07 tuple
+      // form. An empty array is the empty schema `{}`, not an empty tuple.
+      if ($schema['items'] !== [] && array_is_list($schema['items'])) {
+        foreach ($schema['items'] as $index => $item_schema) {
+          if (is_array($item_schema)) {
+            $schema['items'][$index] = $this->normalizeSubSchema($item_schema);
+          }
+        }
+      }
+      else {
+        $schema['items'] = $this->normalizeSubSchema($schema['items']);
+      }
+    }
+
     return $schema;
+  }
+
+  /**
+   * Normalizes one sub-schema, converting the empty schema to \stdClass.
+   *
+   * @param array<string, mixed> $schema
+   *   The sub-schema.
+   *
+   * @return array<string, mixed>|\stdClass
+   *   The normalized sub-schema, or \stdClass when it was empty.
+   */
+  private function normalizeSubSchema(array $schema): array|\stdClass {
+    return $schema === [] ? new \stdClass() : $this->normalizeSchema($schema);
   }
 
   /**
