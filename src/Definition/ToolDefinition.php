@@ -89,50 +89,60 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
   /**
    * Returns a clone with derivative-specific fields populated.
    *
+   * A derivative names itself: the base plugin's label describes the
+   * family of tools, not any one of them, so it is never inherited. Every
+   * other field a deriver may set per record is optional and a NULL keeps
+   * the base value, so a deriver never has to copy the constructor.
+   *
    * @param string $derivativeId
    *   The derivative ID; the deriver appends it to the base id with the
    *   wire-safe separator inside this method, so callers pass the bare
    *   derivative key.
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $label
+   *   The derivative's own label.
    * @param string|null $toolId
    *   The Tool API tool ID this derivative wraps.
    * @param string|null $mcpToolConfigId
    *   The McpToolConfig entity id this derivative wraps.
-   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|string|null $description
-   *   Optional description override (string accepted because a deriver may
-   *   build the value from config).
+   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
+   *   Optional description override.
    * @param array|null $inputSchema
    *   Optional inputSchema override.
+   * @param array|null $outputSchema
+   *   Optional outputSchema override.
+   * @param bool|null $readOnly
+   *   Optional readOnly flag override.
    * @param bool|null $destructive
    *   Optional destructive flag override.
+   * @param bool|null $idempotent
+   *   Optional idempotent flag override.
    *
    * @return self
    *   A new ToolDefinition with derivative metadata populated.
    */
   public function withDerivative(
     string $derivativeId,
+    TranslatableMarkup $label,
     ?string $toolId = NULL,
     ?string $mcpToolConfigId = NULL,
-    TranslatableMarkup|string|null $description = NULL,
+    ?TranslatableMarkup $description = NULL,
     ?array $inputSchema = NULL,
+    ?array $outputSchema = NULL,
+    ?bool $readOnly = NULL,
     ?bool $destructive = NULL,
+    ?bool $idempotent = NULL,
   ): self {
-    $resolved_description = $description instanceof TranslatableMarkup
-      ? $description
-      : ($description !== NULL
-        ? new TranslatableMarkup('@text', ['@text' => $description])
-        : $this->description);
-
     $clone = new self(
       id: $this->id . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . $derivativeId,
-      label: $this->label,
-      description: $resolved_description,
+      label: $label,
+      description: $description ?? $this->description,
       module_dependencies: $this->module_dependencies,
       deriver: NULL,
       inputSchema: $inputSchema ?? $this->inputSchema,
-      outputSchema: $this->outputSchema,
-      readOnly: $this->readOnly,
+      outputSchema: $outputSchema ?? $this->outputSchema,
+      readOnly: $readOnly ?? $this->readOnly,
       destructive: $destructive ?? $this->destructive,
-      idempotent: $this->idempotent,
+      idempotent: $idempotent ?? $this->idempotent,
       openWorld: $this->openWorld,
       toolId: $toolId ?? $this->toolId,
       mcpToolConfigId: $mcpToolConfigId ?? $this->mcpToolConfigId,

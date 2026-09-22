@@ -20,14 +20,18 @@ A `#[Tool]` plugin that declares a `deriver` lets that deriver emit one derivati
 ```php
 $base->withDerivative(
   derivativeId: $id,
+  label: $record_label,
   toolId: $tool_id,
   mcpToolConfigId: $id,
   description: $description,
-  inputSchema: $schema,
+  inputSchema: $input_schema,
+  outputSchema: $output_schema,
+  readOnly: !$operation->isModifying(),
   destructive: $is_destructive,
+  idempotent: $operation->isIdempotent(),
 );
 ```
 
-The clone preserves the base attribute's class and provider (set by attribute discovery on the base), nulls the `deriver` field on the clone, and only diverges on the derivative-specific fields the caller passes. Subsequent reads use typed property access exactly like the base.
+The clone preserves the base attribute's class and provider (set by attribute discovery on the base), nulls the `deriver` field on the clone, and only diverges on the fields the caller passes; a NULL override keeps the base value. `label` is required: the base label names the family of tools, never one derivative, so each derivative names itself, as core's block and local-task derivers do. Every other field a deriver sets per record is overridable, so a deriver never copies the constructor (#3585870). Text read from config goes through `new TranslatableMarkup('@text', ['@text' => $text])` in the deriver so it is never a translation source string. Subsequent reads use typed property access exactly like the base.
 
 Derivative-only fields (`toolId`, `mcpToolConfigId`) carry whatever the plugin's `execute()` needs to dispatch. Core ships no such deriver — the `drupal/tool` bridge companion project is the canonical example.
