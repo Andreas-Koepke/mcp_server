@@ -1,3 +1,4 @@
+langcode: en
 server_name: 'Drupal MCP Server'
 server_version: '1.0.0'
 server_instructions: ''
