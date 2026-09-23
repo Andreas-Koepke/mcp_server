@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Session;
 
+use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\TempStore\SharedTempStore;
+use Drupal\Core\TempStore\SharedTempStoreFactory;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Uid\Uuid;
@@ -19,11 +21,15 @@ use Symfony\Component\Uid\Uuid;
  * Garbage collection is handled automatically by system_cron() via the
  * keyvalue.expirable subsystem — gc() is intentionally a no-op here.
  *
- * Owner semantics: the owner is set to the current user's numeric ID.
- * For anonymous/STDIO transports this resolves to 0. Ownership only affects
- * setIfOwner()-style methods; this class uses unconditional get/set/delete so
- * ownership is informational only. Session-key uniqueness is guaranteed by
- * the opaque UUID keys from the SDK.
+ * Owner semantics: the owner is the numeric ID of the user performing the
+ * operation, resolved on every call rather than once at construction. The
+ * store is built per server and per request by SessionStoreFactory, but an
+ * entry point can still switch accounts after the build (the STDIO command
+ * running as a selected user), so a build-time lookup could record the wrong
+ * account. For anonymous transports the owner is 0. Ownership only affects
+ * setIfOwner()-style methods; this class uses unconditional get/set/delete
+ * so ownership is informational only. Session-key uniqueness is guaranteed
+ * by the opaque UUID keys from the SDK.
  */
 final class SharedTempStoreSessionStore implements SessionStoreInterface {
 
@@ -34,16 +40,32 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    * collection naming.
    */
   public function __construct(
-    private readonly SharedTempStore $store,
+    private readonly SharedTempStoreFactory $tempStoreFactory,
+    private readonly string $collection,
+    private readonly AccountProxyInterface $currentUser,
     private readonly LoggerInterface $logger,
   ) {}
+
+  /**
+   * Opens the collection owned by the user acting right now.
+   *
+   * SharedTempStoreFactory::get() does not cache instances, so asking for the
+   * store per operation is cheap and keeps the owner in step with account
+   * switches made after this store was built.
+   */
+  private function store(): SharedTempStore {
+    return $this->tempStoreFactory->get(
+      $this->collection,
+      (int) $this->currentUser->id(),
+    );
+  }
 
   /**
    * {@inheritdoc}
    */
   public function exists(Uuid $id): bool {
     try {
-      return $this->store->get($id->toRfc4122()) !== NULL;
+      return $this->store()->get($id->toRfc4122()) !== NULL;
     }
     catch (\Exception $e) {
       $this->logger->error('Failed to check session existence: @message', [
@@ -58,7 +80,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function read(Uuid $id): string|false {
     try {
-      $value = $this->store->get($id->toRfc4122());
+      $value = $this->store()->get($id->toRfc4122());
       return is_string($value) ? $value : FALSE;
     }
     catch (\Exception $e) {
@@ -74,7 +96,7 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
    */
   public function write(Uuid $id, string $data): bool {
     try {
-      $this->store->set($id->toRfc4122(), $data);
+      $this->store()->set($id->toRfc4122(), $data);
       return TRUE;
     }
     catch (\Exception $e) {
@@ -91,8 +113,8 @@ final class SharedTempStoreSessionStore implements SessionStoreInterface {
   public function destroy(Uuid $id): bool {
     try {
       $key = $id->toRfc4122();
-      $exists = $this->store->get($key) !== NULL;
-      $this->store->delete($key);
+      $exists = $this->store()->get($key) !== NULL;
+      $this->store()->delete($key);
       return $exists;
     }
     catch (\Exception $e) {

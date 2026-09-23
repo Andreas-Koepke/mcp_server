@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Default settings pass the strict installer constraint checks.
+ * Default configuration passes the strict installer constraint checks.
  *
  * @group mcp_server
  */
@@ -32,16 +32,17 @@ final class McpDefaultSettingsSchemaTest extends KernelTestBase {
   /**
    * The installer validates constraints that contrib kernel defaults omit.
    */
-  public function testDefaultSettingsHaveValidTranslationMetadata(): void {
+  public function testDefaultConfigHasValidTranslationMetadata(): void {
     $this->installConfig(['mcp_server']);
-    $config = $this->config('mcp_server.settings');
     // Contrib kernel tests normally validate types but not constraints. Use
     // the same strict checker as the test-site installer, without exclusions.
     $checker = new ConfigSchemaChecker($this->container->get('config.typed'), [], TRUE);
-    $checker->onConfigSave(new ConfigCrudEvent($config));
-    $this->assertSame('en', $config->get('langcode'));
-    $this->assertSame('', $config->get('server_instructions'));
-    $schema = $this->container->get('config.typed')->get('mcp_server.settings');
+    foreach (['mcp_server.settings', 'mcp_server.server.default'] as $name) {
+      $config = $this->config($name);
+      $checker->onConfigSave(new ConfigCrudEvent($config));
+      $this->assertSame('en', $config->get('langcode'), $name);
+    }
+    $schema = $this->container->get('config.typed')->get('mcp_server.server.default');
     $this->assertInstanceOf(Mapping::class, $schema);
     $definition = $schema->get('server_instructions')->getDataDefinition();
     $this->assertTrue($definition['translatable']);

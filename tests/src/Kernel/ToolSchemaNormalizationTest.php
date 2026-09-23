@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\McpServerFactory;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Transport\StdioTransport;
@@ -166,7 +167,7 @@ final class ToolSchemaNormalizationTest extends KernelTestBase {
     $switcher = $this->container->get('account_switcher');
     $switcher->switchTo($this->createUser());
     try {
-      $this->container->get('mcp_server.server.factory')->create()->run($transport);
+      $this->container->get('mcp_server.server.factory')->create(McpServer::load('default'))->run($transport);
     }
     finally {
       $switcher->switchBack();

@@ -35,14 +35,17 @@ final class SessionStoreFactory {
 
   /**
    * Gets the session store for a server.
+   *
+   * The store resolves its SharedTempStore per operation so the recorded
+   * owner follows account switches made after this call.
    */
   public function get(McpServer $server): SessionStoreInterface {
-    $store = $this->tempStoreFactory->get(
+    return new SharedTempStoreSessionStore(
+      $this->tempStoreFactory,
       self::COLLECTION_PREFIX . $server->id(),
-      (int) $this->currentUser->id(),
+      $this->currentUser,
+      $this->logger,
     );
-
-    return new SharedTempStoreSessionStore($store, $this->logger);
   }
 
 }

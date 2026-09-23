@@ -115,7 +115,7 @@ drush mcp:server admin
 Serve a specific server instead of the resolved default:
 
 ```bash
-drush mcp:server --server=authoring
+drush mcp:server admin --server=authoring
 ```
 
 List the tools a server exposes, after every registration gate, from the same

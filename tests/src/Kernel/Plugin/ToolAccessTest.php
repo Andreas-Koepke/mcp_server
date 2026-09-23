@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server_test\Plugin\mcp_server\Tool\PermissionGatedTool;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Transport\StdioTransport;
@@ -181,7 +182,7 @@ final class ToolAccessTest extends KernelTestBase {
     $switcher = $this->container->get('account_switcher');
     $switcher->switchTo($account);
     try {
-      $this->container->get('mcp_server.server.factory')->create()->run($transport);
+      $this->container->get('mcp_server.server.factory')->create(McpServer::load('default'))->run($transport);
     }
     finally {
       $switcher->switchBack();
