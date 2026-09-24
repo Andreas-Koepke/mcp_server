@@ -7,7 +7,7 @@ namespace Drupal\mcp_server\Resource;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Cache\Context\CacheContextsManager;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Mcp\Exception\ResourceNotFoundException;
 
 /**
  * Wraps resource content generation with a variation-cache layer.
@@ -60,10 +60,10 @@ final class ResourceContentCache {
    * @return array
    *   The ResourceContents payload array (uri, mimeType, text or blob).
    *
-   * @throws \Drupal\mcp_server\Exception\McpAuthorizationDeniedException
-   *   When $accessCallback returns a non-allowed result.
-   * @throws \RuntimeException
-   *   When $contentCallback returns NULL (resource not found).
+   * @throws \Mcp\Exception\ResourceNotFoundException
+   *   When $accessCallback returns a non-allowed result, or $contentCallback
+   *   returns NULL. Both cases throw the same exception so a denied read
+   *   does not reveal that the resource exists.
    */
   public function generate(
     string $expandedUri,
@@ -74,9 +74,7 @@ final class ResourceContentCache {
     $access = $accessCallback();
     assert($access instanceof AccessResultInterface);
     if (!$access->isAllowed()) {
-      throw new McpAuthorizationDeniedException(
-        sprintf('Access denied for resource "%s".', $expandedUri),
-      );
+      throw new ResourceNotFoundException($expandedUri);
     }
 
     $baseKey = 'mcp_resource:' . $expandedUri;
@@ -94,9 +92,7 @@ final class ResourceContentCache {
     // Cache miss — generate content.
     $dto = $contentCallback();
     if ($dto === NULL) {
-      throw new \RuntimeException(
-        sprintf('Resource not found: %s', $expandedUri),
-      );
+      throw new ResourceNotFoundException($expandedUri);
     }
 
     // Merge access result cacheability into the DTO metadata.

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\KernelTests\KernelTestBase;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Mcp\Capability\Registry\ResourceReference;
 use Mcp\Capability\RegistryInterface;
+use Mcp\Exception\ResourceNotFoundException;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\ReadResourceHandler;
 use Mcp\Server\Session\SessionInterface;
@@ -54,8 +54,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $this->assertProviderDiscovered();
     $this->assertResourceRegisteredInSdk();
     $this->assertAllowedHandlerReturnsContent();
-    $this->assertForbiddenHandlerThrowsAuthorization();
-    $this->assertMissingHandlerThrowsRuntime();
+    $this->assertForbiddenHandlerThrowsNotFound();
+    $this->assertMissingHandlerThrowsNotFound();
     $this->assertCacheHitShortCircuitsGeneration();
     $this->assertMaxAgeZeroSkipsCaching();
   }
@@ -104,9 +104,9 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
   }
 
   /**
-   * A forbidden checkAccess() surfaces as McpAuthorizationDeniedException.
+   * A forbidden checkAccess() surfaces as ResourceNotFoundException.
    */
-  private function assertForbiddenHandlerThrowsAuthorization(): void {
+  private function assertForbiddenHandlerThrowsNotFound(): void {
     $this->setProviderConfiguration(['forbid' => TRUE, 'missing' => FALSE]);
     $server = $this->buildServer();
     $registry = $this->extractRegistry($server);
@@ -115,17 +115,17 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
 
     try {
       ($reference->handler)($this->argumentBag('test://hello'));
-      $this->fail('Expected McpAuthorizationDeniedException was not thrown.');
+      $this->fail('Expected ResourceNotFoundException was not thrown.');
     }
-    catch (McpAuthorizationDeniedException $exception) {
-      $this->assertStringContainsString('test://hello', $exception->getMessage());
+    catch (ResourceNotFoundException $exception) {
+      $this->assertSame('test://hello', $exception->uri);
     }
   }
 
   /**
-   * A NULL getResourceContent() surfaces as a RuntimeException.
+   * A NULL getResourceContent() surfaces as ResourceNotFoundException.
    */
-  private function assertMissingHandlerThrowsRuntime(): void {
+  private function assertMissingHandlerThrowsNotFound(): void {
     // The previous assertion may have cached content for this URI; clear it so
     // the handler actually invokes getResourceContent() rather than short-
     // circuiting via a cache hit.
@@ -138,13 +138,10 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
 
     try {
       ($reference->handler)($this->argumentBag('test://hello'));
-      $this->fail('Expected RuntimeException was not thrown.');
+      $this->fail('Expected ResourceNotFoundException was not thrown.');
     }
-    catch (McpAuthorizationDeniedException $exception) {
-      $this->fail('Authorization exception should not fire for missing content.');
-    }
-    catch (\RuntimeException $exception) {
-      $this->assertStringContainsString('Resource not found', $exception->getMessage());
+    catch (ResourceNotFoundException $exception) {
+      $this->assertSame('test://hello', $exception->uri);
     }
   }
 
