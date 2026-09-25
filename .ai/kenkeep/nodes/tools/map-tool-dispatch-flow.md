@@ -16,7 +16,9 @@ kk_relates_to: []
 kk_depends_on: []
 kk_confidence: high
 ---
-A `tools/call` JSON-RPC request flows: client -> SDK `Protocol::handleRequest()` -> dispatches `Mcp\Event\RequestEvent` (subscribers may throw `McpAuthorizationDeniedException` to deny) -> SDK `ReferenceHandler` matches the registered tool by name -> calls `$plugin->execute($arguments, $gateway)` -> result returned as JSON-RPC response.
+A `tools/call` JSON-RPC request flows: client -> SDK `Protocol::handleRequest()` -> dispatches `Mcp\Event\RequestEvent` (subscribers may throw `McpAuthorizationDeniedException` to deny) -> `ShieldedReferenceHandler` (this module) opens a fiber of its own via `FiberShield::run()` -> SDK `ReferenceHandler` matches the registered tool by name -> calls `$plugin->execute($arguments, $gateway)` -> result returned as JSON-RPC response.
+
+The shield exists because the SDK reads every suspension of the handler fiber as a `ClientGateway` operation, while Drupal suspends the running fiber for its own scheduling (`EntityStorageBase::loadMultiple()` yields `FiberResumeType::Immediate`). Unshielded, a tool that loads an entity is answered as `text/event-stream` instead of `application/json`. `prompts/get` and `resources/read` go through the same reference handler; `completion/complete` does not, so `ShieldedCompletionProvider` wraps every completion provider the factory builds (#3585917).
 
 This module does NOT define a custom request handler for `tools/call`. Tool plugins implement `Mcp\Server\Handler\RuntimeToolHandlerInterface`, which is what lets the SDK's `ReferenceHandler` dispatch directly to `execute()`.
 

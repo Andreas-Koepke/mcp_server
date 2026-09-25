@@ -14,8 +14,10 @@ use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceProviderHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceTemplateProviderHandler;
+use Drupal\mcp_server\Capability\Handler\ShieldedReferenceHandler;
 use Drupal\mcp_server\Capability\Loader\ChainedCompletionProvider;
 use Drupal\mcp_server\Capability\Loader\PluginProviderAdapter;
+use Drupal\mcp_server\Capability\Loader\ShieldedCompletionProvider;
 use Drupal\mcp_server\Entity\McpPromptConfig;
 use Drupal\mcp_server\Plugin\ArgumentCompletionProviderManager;
 use Drupal\mcp_server\Plugin\ResourceProviderManager;
@@ -26,6 +28,7 @@ use Drupal\mcp_server\Resource\ResourceContentCache;
 use Mcp\Capability\Discovery\CachedDiscoverer;
 use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
+use Mcp\Capability\Registry\ReferenceHandler;
 use Mcp\Capability\Tool\NameValidator;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
@@ -184,7 +187,10 @@ final class McpServerFactory {
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
       ->setSession($this->sessionStore)
-      ->setContainer($this->container);
+      ->setContainer($this->container)
+      ->setReferenceHandler(
+        new ShieldedReferenceHandler(new ReferenceHandler($this->container)),
+      );
 
     $this->registerTools($builder);
     $this->registerPrompts($builder);
@@ -542,9 +548,11 @@ final class McpServerFactory {
           return $carry;
         }
 
-        $carry[$argument_name] = count($providers) === 1
-          ? reset($providers)
-          : new ChainedCompletionProvider($providers);
+        $carry[$argument_name] = new ShieldedCompletionProvider(
+          count($providers) === 1
+            ? reset($providers)
+            : new ChainedCompletionProvider($providers),
+        );
 
         return $carry;
       },

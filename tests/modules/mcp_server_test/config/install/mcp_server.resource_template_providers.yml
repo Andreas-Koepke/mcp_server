@@ -4,3 +4,8 @@ plugins:
     enabled: true
     configuration:
       enabled: true
+  -
+    id: test_entity_template
+    enabled: true
+    configuration:
+      enabled: true
