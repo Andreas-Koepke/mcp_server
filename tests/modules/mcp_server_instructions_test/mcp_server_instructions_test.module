@@ -14,6 +14,6 @@ use Drupal\mcp_server_instructions_test\Hook\TestInstructionsHooks;
  * Implements hook_mcp_server_instructions_alter().
  */
 #[LegacyHook]
-function mcp_server_instructions_test_mcp_server_instructions_alter(?string &$instructions): void {
-  (new TestInstructionsHooks())->alterInstructions($instructions);
+function mcp_server_instructions_test_mcp_server_instructions_alter(?string &$instructions, \Drupal\mcp_server\Entity\McpServer $server): void {
+  (new TestInstructionsHooks())->alterInstructions($instructions, $server);
 }

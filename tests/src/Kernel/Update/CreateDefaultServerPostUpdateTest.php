@@ -16,6 +16,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * Runs the function directly against the two shapes it meets in the wild: a
  * site updated from before servers were config entities, and a site that
  * already has the default server.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[RunTestsInSeparateProcesses]

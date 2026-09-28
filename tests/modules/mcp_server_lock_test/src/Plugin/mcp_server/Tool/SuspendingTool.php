@@ -12,7 +12,7 @@ use Mcp\Server\ClientGateway;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * A test tool that suspends its Fiber before it returns.
+ * A test tool that sends progress before it returns.
  *
  * The SDK answers a suspended tool call with a streamed response, so the
  * session lock must be held until that response is sent. The test sets
@@ -68,7 +68,7 @@ final class SuspendingTool extends ToolPluginBase {
    */
   public function execute(array $arguments, ClientGateway $gateway): mixed {
     $transaction = self::$inTransaction ? $this->database->startTransaction() : NULL;
-    \Fiber::suspend();
+    $gateway->progress(1.0);
     $transaction?->rollBack();
     self::$completed = TRUE;
     return [
