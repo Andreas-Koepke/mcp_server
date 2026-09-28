@@ -15,6 +15,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests addressing a server by machine name under the base path.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[CoversClass(McpServerController::class)]

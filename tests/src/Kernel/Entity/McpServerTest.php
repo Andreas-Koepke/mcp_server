@@ -16,6 +16,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * Tests which tools a server entity exposes and how it tracks dependencies.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[CoversClass(McpServer::class)]

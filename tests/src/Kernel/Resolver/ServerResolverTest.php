@@ -17,6 +17,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests which server the base path answers with.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[CoversClass(ChainServerResolver::class)]

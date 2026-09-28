@@ -19,6 +19,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * exposedTools() inventory do not apply to them. If that extension point
  * is ever gated per server, this test and the addDiscovery() docblock
  * change together.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[RunTestsInSeparateProcesses]

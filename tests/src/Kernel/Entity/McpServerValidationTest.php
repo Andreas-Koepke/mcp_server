@@ -15,6 +15,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * The module ships no admin form, so programmatic and deployed config is
  * the only write path; the FullyValidatable opt-in and this test are what
  * make the schema constraints enforceable at all.
+ *
+ * @group mcp_server
+ * @group Validation
  */
 #[Group('mcp_server')]
 #[Group('Validation')]
