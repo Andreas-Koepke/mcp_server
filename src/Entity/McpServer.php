@@ -20,6 +20,40 @@ use Drupal\mcp_server\Session\SessionStoreFactory;
  * A server is a profile, not an access boundary. Every enabled server answers
  * at its own path, and the server resolver chain picks which one answers at
  * the base path. Tool-level access stays with the tool plugins.
+ *
+ * @ConfigEntityType(
+ *   id = "mcp_server",
+ *   label = @Translation("MCP server"),
+ *   label_collection = @Translation("MCP servers"),
+ *   label_singular = @Translation("MCP server"),
+ *   label_plural = @Translation("MCP servers"),
+ *   label_count = @PluralTranslation(
+ *     singular = "@count MCP server",
+ *     plural = "@count MCP servers",
+ *   ),
+ *   config_prefix = "server",
+ *   entity_keys = {
+ *     "id" = "id",
+ *     "label" = "label",
+ *     "status" = "status",
+ *   },
+ *   handlers = {
+ *     "storage" = "Drupal\Core\Config\Entity\ConfigEntityStorage",
+ *     "form" = {
+ *       "delete" = "Drupal\Core\Entity\EntityDeleteForm",
+ *     },
+ *   },
+ *   admin_permission = "administer mcp server",
+ *   config_export = {
+ *     "id",
+ *     "label",
+ *     "server_version",
+ *     "server_instructions",
+ *     "pagination_limit",
+ *     "tools",
+ *     "status",
+ *   },
+ * )
  */
 #[ConfigEntityType(
   id: 'mcp_server',
