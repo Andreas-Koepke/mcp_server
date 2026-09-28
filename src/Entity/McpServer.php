@@ -93,7 +93,7 @@ final class McpServer extends ConfigEntityBase {
   /**
    * The version reported in the MCP initialize handshake.
    */
-  protected string $server_version = '1.0.0';
+  protected ?string $server_version = '1.0.0';
 
   /**
    * Optional guidance returned to clients at the initialize handshake.
@@ -103,7 +103,7 @@ final class McpServer extends ConfigEntityBase {
   /**
    * Maximum number of items returned in paginated responses.
    */
-  protected int $pagination_limit = 50;
+  protected ?int $pagination_limit = 50;
 
   /**
    * Tool plugin IDs this server exposes.
@@ -120,7 +120,7 @@ final class McpServer extends ConfigEntityBase {
    * Gets the version reported in the initialize handshake.
    */
   public function getServerVersion(): string {
-    return $this->server_version;
+    return $this->server_version ?? throw new \LogicException('The MCP server version is missing.');
   }
 
   /**
@@ -134,7 +134,7 @@ final class McpServer extends ConfigEntityBase {
    * Gets the maximum number of items per paginated response.
    */
   public function getPaginationLimit(): int {
-    return $this->pagination_limit;
+    return $this->pagination_limit ?? throw new \LogicException('The MCP server pagination limit is missing.');
   }
 
   /**
