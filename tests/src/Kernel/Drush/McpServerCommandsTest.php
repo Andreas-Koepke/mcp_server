@@ -9,6 +9,7 @@ use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\UserInterface;
 use Drush\Log\DrushLoggerManager;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -190,6 +191,28 @@ final class McpServerCommandsTest extends KernelTestBase {
     $command->interactAccount($input);
 
     $this->assertSame($account, $input->getArgument('account'));
+  }
+
+  /**
+   * PHP 8.2 / Drush 12 can request an explicit executor without search().
+   */
+  public function testInteractAcceptsAccountWithBasicConsoleStyle(): void {
+    $command = $this->createCommand(stdinIsTerminal: TRUE);
+    $input = $this->createInput(NULL);
+    $stream = fopen('php://memory', 'r+');
+    $this->assertIsResource($stream);
+    fwrite($stream, "editor\n");
+    rewind($stream);
+    $input->setStream($stream);
+    $output = new BufferedOutput();
+    $command->restoreState($input, $output, new SymfonyStyle($input, $output));
+    try {
+      $command->interactAccount($input);
+      $this->assertSame('editor', $input->getArgument('account'));
+    }
+    finally {
+      fclose($stream);
+    }
   }
 
   /**

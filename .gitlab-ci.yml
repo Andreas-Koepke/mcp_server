@@ -38,7 +38,7 @@ variables:
   # the lowest PHP version composer.json allows.
   OPT_IN_TEST_PREVIOUS_MAJOR: 1
   _AUTORUN_PREVIOUS_MAJOR: all
-  CORE_PREVIOUS_PHP_MIN: 8.3
+  CORE_PREVIOUS_PHP_MIN: 8.2
 
 composer (next major):
   variables:

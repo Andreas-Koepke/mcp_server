@@ -115,12 +115,17 @@ class McpServerCommands extends DrushCommands {
     if (($account !== NULL && $account !== '') || !$this->stdinIsTerminal()) {
       return;
     }
-    $uid = $this->io()->search(
-      label: 'Run the MCP server as which user?',
-      options: fn(string $query): array => $this->matchUsers($query),
-      placeholder: 'Start typing a user name',
-    );
-    $input->setArgument('account', (string) $uid);
+    $io = $this->io();
+    // Drush 12 supports PHP 8.2 but has no searchable prompt. Both paths
+    // supply the same required argument; loadAccount() still validates it.
+    $account = method_exists($io, 'search')
+      ? $io->search(
+        label: 'Run the MCP server as which user?',
+        options: fn(string $query): array => $this->matchUsers($query),
+        placeholder: 'Start typing a user name',
+      )
+      : $io->ask('Run the MCP server as which user name or numeric ID?');
+    $input->setArgument('account', (string) $account);
   }
 
   /**
