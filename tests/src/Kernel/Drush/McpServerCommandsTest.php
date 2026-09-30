@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Drush;
 
+use Composer\InstalledVersions;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -198,7 +199,9 @@ final class McpServerCommandsTest extends KernelTestBase {
    * PHP 8.2 / Drush 12 can request an explicit executor without search().
    */
   public function testInteractAcceptsAccountWithBasicConsoleStyle(): void {
-    if (method_exists(DrushStyle::class, 'search')) {
+    $drush_version = InstalledVersions::getVersion('drush/drush');
+    $this->assertNotNull($drush_version);
+    if (version_compare($drush_version, '13.0.0', '>=')) {
       $this->markTestSkipped('The basic prompt is exercised by the Drush 12 / PHP 8.2 CI leg.');
     }
     $command = $this->createCommand(stdinIsTerminal: TRUE);
@@ -209,7 +212,10 @@ final class McpServerCommandsTest extends KernelTestBase {
     rewind($stream);
     $input->setStream($stream);
     $output = new BufferedOutput();
-    $command->restoreState($input, $output, new SymfonyStyle($input, $output));
+    $style = class_exists(DrushStyle::class)
+      ? new DrushStyle($input, $output)
+      : new SymfonyStyle($input, $output);
+    $command->restoreState($input, $output, $style);
     try {
       $command->interactAccount($input);
       $this->assertSame('editor', $input->getArgument('account'));
