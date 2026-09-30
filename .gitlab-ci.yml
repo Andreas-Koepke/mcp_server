@@ -27,8 +27,9 @@ variables:
   _CSPELL_WORDS: 'basefield, granularities, keytype, lcobucci, pkce, pubk, pubout, sogk, creds'
   SKIP_STYLELINT: 1
   SKIP_ESLINT: 1
-  # Ignore platform requirement as ext-sodium is not default available.
-  COMPOSER_IGNORE_PLATFORM_REQS: 1
+  # Only sodium is missing from the CI image. Keep PHP constraints active
+  # so the PHP 8.2 leg cannot install PHP 8.3-only dependencies.
+  COMPOSER_IGNORE_PLATFORM_REQ: ext-sodium
   OPT_IN_TEST_MAX_PHP: 1
   # Broaden test coverage.
   OPT_IN_TEST_NEXT_MINOR: 1

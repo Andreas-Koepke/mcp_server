@@ -9,6 +9,7 @@ use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\UserInterface;
 use Drush\Log\DrushLoggerManager;
+use Drush\Style\DrushStyle;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -197,6 +198,9 @@ final class McpServerCommandsTest extends KernelTestBase {
    * PHP 8.2 / Drush 12 can request an explicit executor without search().
    */
   public function testInteractAcceptsAccountWithBasicConsoleStyle(): void {
+    if (method_exists(DrushStyle::class, 'search')) {
+      $this->markTestSkipped('The basic prompt is exercised by the Drush 12 / PHP 8.2 CI leg.');
+    }
     $command = $this->createCommand(stdinIsTerminal: TRUE);
     $input = $this->createInput(NULL);
     $stream = fopen('php://memory', 'r+');

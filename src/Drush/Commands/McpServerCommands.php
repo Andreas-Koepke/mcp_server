@@ -16,6 +16,7 @@ use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
 use Mcp\Server\Transport\StdioTransport;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -115,17 +116,23 @@ class McpServerCommands extends DrushCommands {
     if (($account !== NULL && $account !== '') || !$this->stdinIsTerminal()) {
       return;
     }
-    $io = $this->io();
+    $input->setArgument('account', $this->promptAccount($this->io()));
+  }
+
+  /**
+   * Requests an account using this Drush version's console style.
+   */
+  private function promptAccount(SymfonyStyle $io): string {
     // Drush 12 supports PHP 8.2 but has no searchable prompt. Both paths
     // supply the same required argument; loadAccount() still validates it.
     $account = method_exists($io, 'search')
       ? $io->search(
-        label: 'Run the MCP server as which user?',
-        options: fn(string $query): array => $this->matchUsers($query),
-        placeholder: 'Start typing a user name',
+        'Run the MCP server as which user?',
+        fn(string $query): array => $this->matchUsers($query),
+        'Start typing a user name',
       )
       : $io->ask('Run the MCP server as which user name or numeric ID?');
-    $input->setArgument('account', (string) $account);
+    return (string) $account;
   }
 
   /**
