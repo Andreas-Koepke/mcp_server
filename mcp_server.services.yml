@@ -94,9 +94,11 @@ services:
     tags:
       - { name: service_collector, call: addMiddleware, tag: mcp_server.transport_middleware }
 
-  # Validates the MCP-Protocol-Version header. The SDK's CORS and
-  # DNS-rebinding middleware are intentionally omitted; Drupal already owns
-  # both (see McpCorsConfigPass and trusted_host_patterns).
+  # Validates the MCP-Protocol-Version header on mcp/sdk 0.7. From 0.8 the
+  # transport applies it to handshake-era requests itself, so
+  # McpServerServiceProvider::alter() removes this service there. The SDK's
+  # CORS and DNS-rebinding middleware are intentionally omitted; Drupal
+  # already owns both (see McpCorsConfigPass and trusted_host_patterns).
   mcp_server.middleware.protocol_version:
     class: Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware
     tags:
