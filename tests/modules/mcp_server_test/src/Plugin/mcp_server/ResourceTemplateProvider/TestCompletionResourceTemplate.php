@@ -47,6 +47,7 @@ final class TestCompletionResourceTemplate extends ResourceTemplateProviderBase 
         'name' => 'Fruit',
         'description' => 'A fruit resource keyed by name.',
         'mimeType' => 'application/json',
+        'meta' => ['test/custom' => 'template descriptor'],
       ],
     ];
   }
@@ -84,6 +85,7 @@ final class TestCompletionResourceTemplate extends ResourceTemplateProviderBase 
       'uri' => $uri,
       'mimeType' => 'application/json',
       'text' => json_encode(['fruit' => $matches[1]], JSON_THROW_ON_ERROR),
+      '_meta' => ['test/custom' => 'template content'],
     ]);
   }
 

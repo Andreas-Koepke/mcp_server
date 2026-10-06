@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_server\Functional;
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
 use GuzzleHttp\Psr7\Utils;
+use Mcp\Schema\Extension\Apps\McpApps;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -177,6 +178,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertNotNull($echo_tool, 'Core tool should be discoverable');
     $this->assertArrayHasKey('inputSchema', $echo_tool);
     $this->assertArrayHasKey('message', $echo_tool['inputSchema']['properties'] ?? []);
+    $this->assertSame([
+      'ui' => ['resourceUri' => 'ui://test/app'],
+      'test/custom' => 7,
+    ], $echo_tool['_meta']);
   }
 
   /**
@@ -288,6 +293,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $uri_template = NULL;
     foreach ($templates['result']['resourceTemplates'] as $template) {
       if ($template['name'] === 'Fruit') {
+        $this->assertSame(['test/custom' => 'template descriptor'], $template['_meta']);
         $uri_template = $template['uriTemplate'];
         break;
       }
@@ -311,6 +317,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     );
     $this->assertSame(2, $body['result']['completion']['total']);
     $this->assertFalse($body['result']['completion']['hasMore']);
+    $resource = $this->callMcp('resources/read', [
+      'uri' => 'test://fruit/blackberry',
+    ], 402, $session_id);
+    $this->assertSame(['test/custom' => 'template content'], $resource['result']['contents'][0]['_meta']);
   }
 
   /**
@@ -523,6 +533,10 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
     $this->assertEquals(200, $response->getStatusCode());
     $this->assertTrue($response->hasHeader('Mcp-Session-Id'));
+    $body = Json::decode($response->getBody()->getContents());
+    $this->assertSame([
+      McpApps::EXTENSION_ID => ['mimeTypes' => [McpApps::MIME_TYPE]],
+    ], $body['result']['capabilities']['extensions']);
     return $response->getHeaderLine('Mcp-Session-Id');
   }
 

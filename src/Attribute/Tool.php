@@ -45,6 +45,8 @@ final class Tool extends Plugin {
    *   Whether repeated identical calls produce no additional effect.
    * @param bool $openWorld
    *   Whether the tool may interact with external entities.
+   * @param array<string, mixed> $meta
+   *   Arbitrary MCP metadata, serialized as _meta on the tool definition.
    */
   public function __construct(
     public readonly string $id,
@@ -58,6 +60,7 @@ final class Tool extends Plugin {
     public readonly bool $destructive = TRUE,
     public readonly bool $idempotent = FALSE,
     public readonly bool $openWorld = TRUE,
+    public readonly array $meta = [],
   ) {}
 
   /**
@@ -82,6 +85,7 @@ final class Tool extends Plugin {
       destructive: $this->destructive,
       idempotent: $this->idempotent,
       openWorld: $this->openWorld,
+      meta: $this->meta,
     );
     $definition->setClass($this->getClass());
     if ($this->getProvider() !== NULL) {

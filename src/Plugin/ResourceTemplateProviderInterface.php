@@ -71,6 +71,7 @@ interface ResourceTemplateProviderInterface extends PluginInspectionInterface {
    *   - name: string - Human-readable name
    *   - description: string - Resource description
    *   - mimeType: string - MIME type of resource content
+   *   - meta: array - Optional descriptor metadata serialized as _meta.
    */
   public function getResources(): array;
 

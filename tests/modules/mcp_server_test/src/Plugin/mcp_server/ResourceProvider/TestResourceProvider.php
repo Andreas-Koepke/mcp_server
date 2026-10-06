@@ -99,6 +99,7 @@ final class TestResourceProvider extends ResourceProviderBase {
         'name' => 'Hello',
         'description' => 'Fixed test resource.',
         'mimeType' => 'application/json',
+        'meta' => ['test/custom' => 'descriptor'],
       ],
     ];
   }
@@ -135,6 +136,7 @@ final class TestResourceProvider extends ResourceProviderBase {
       'uri' => $uri,
       'mimeType' => 'application/json',
       'text' => '{"hello":"world"}',
+      '_meta' => ['test/custom' => 'content'],
     ];
     $metadata = new CacheableMetadata();
     $maxAge = $this->configuration['max_age'] ?? NULL;
