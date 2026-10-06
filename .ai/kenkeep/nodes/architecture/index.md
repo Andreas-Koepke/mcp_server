@@ -10,7 +10,7 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) to learn about: McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. #logging #watchdog #psr-3 #debugging
+- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) to learn about: McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true. #logging #watchdog #psr-3 #debugging
 
 ## Components (what exists)
 - Open [**mcp_server companion projects**](map-companion-projects.md) to learn about: Optional functionality ships as separate projects: Admin UI, Tool API bridge, OAuth2, Examples. #companions #architecture #scope
@@ -50,7 +50,7 @@ _None._
 - Open [**mcp_server.settings keys and which ones are read**](map-mcp-server-settings-config.md) — server_name, server_version, server_instructions and pagination_limit are consumed by McpServerFactory; the pending.* subtree is declared but unread in core.
 - Open [**MCP route path is /mcp, overridable via mcp_server.base_path**](../http/map-mcp-base-path-parameter.md) — The mcp_server.handle route defaults to /mcp; McpRouteSubscriber rewrites it from the mcp_server.base_path container parameter.
 ### #debugging
-- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
+- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true.
 ### #dependencies
 - Open [**mcp_server core scope and dependencies**](map-mcp-server-core-scope.md) — Core runtime: MCP protocol impl, plugin managers, HTTP/STDIO transports. No Drupal module deps; requires only php + mcp/sdk.
 ### #drupal
@@ -78,12 +78,12 @@ _None._
 ### #instructions
 - Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #logging
-- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
+- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true.
 ### #php
 - Open [**Follow the module's PHP code style conventions**](../conventions/practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
 - Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #psr-3
-- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
+- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true.
 ### #requirements
 - Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #sdk
@@ -95,4 +95,4 @@ _None._
 ### #ui
 - Open [**mcp_server_ui prompt form lists all completion provider definitions**](map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions.md) — The Admin UI companion PluginSelectionFormTrait builds completion-provider checkboxes from ArgumentCompletionProviderManager::getDefinitions().
 ### #watchdog
-- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing.
+- Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true.

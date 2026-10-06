@@ -222,6 +222,17 @@ drush pm:list --type=module --status=enabled | grep mcp_server
 drush watchdog:show --filter=mcp_server
 ```
 
+The log names each JSON-RPC method but leaves out tool arguments, tool
+results, and other request payloads, which can hold content a site would not
+otherwise log. To log them in full while debugging, set the
+`mcp_server.log_payloads` parameter in your site's `services.yml`, for example
+`development.services.yml`:
+
+```yaml
+parameters:
+  mcp_server.log_payloads: true
+```
+
 ### Test MCP capabilities discovery
 
 ```bash

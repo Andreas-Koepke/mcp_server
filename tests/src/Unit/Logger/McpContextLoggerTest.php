@@ -7,6 +7,8 @@ namespace Drupal\Tests\mcp_server\Unit\Logger;
 use ColinODell\PsrTestLogger\TestLogger;
 use Drupal\mcp_server\Logger\McpContextLogger;
 use Drupal\Tests\UnitTestCase;
+use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\Request\CallToolRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LogLevel;
@@ -126,11 +128,59 @@ final class McpContextLoggerTest extends UnitTestCase {
   }
 
   /**
-   * Tests that array context is JSON-encoded and appended as a suffix.
+   * Tests that payloads stay out of the log by default (#3585937).
+   *
+   * JSON-RPC messages are reduced to their method or ID, and the raw input,
+   * tool arguments, and tool results are left out.
+   */
+  public function testPayloadsAreLeftOutByDefault(): void {
+    $inner = new TestLogger();
+    $logger = new McpContextLogger($inner);
+    $request = (new CallToolRequest('echo', ['text' => 'secret']))->withId(7);
+
+    $logger->log(LogLevel::INFO, 'Received message to process.', [
+      'message' => '{"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"text":"secret"}}}',
+    ]);
+    $logger->log(LogLevel::INFO, 'Handling request.', ['request' => $request]);
+    $logger->log(LogLevel::DEBUG, 'Tool executed successfully', [
+      'name' => 'echo',
+      'arguments' => ['text' => 'secret'],
+      'structured_content' => ['echoed' => 'secret'],
+    ]);
+    $logger->log(LogLevel::INFO, 'Handling response from client.', [
+      'response' => new Response(7, ['content' => 'secret']),
+    ]);
+
+    $this->assertSame('Received message to process.', $inner->records[0]['message']);
+    $this->assertSame('Handling request. request="@mcp_request"', $inner->records[1]['message']);
+    $this->assertSame('tools/call', $inner->records[1]['context']['@mcp_request']);
+    $this->assertSame('Tool executed successfully name="@mcp_name"', $inner->records[2]['message']);
+    $this->assertSame('Handling response from client. response="@mcp_response"', $inner->records[3]['message']);
+    $this->assertSame('7', $inner->records[3]['context']['@mcp_response']);
+    foreach ($inner->records as $record) {
+      $this->assertStringNotContainsString('secret', json_encode($record['context'], JSON_THROW_ON_ERROR));
+    }
+  }
+
+  /**
+   * Tests that the payload setting logs JSON-RPC messages in full.
+   */
+  public function testPayloadsAreLoggedWhenEnabled(): void {
+    $inner = new TestLogger();
+    $logger = new McpContextLogger($inner, TRUE);
+    $request = (new CallToolRequest('echo', ['text' => 'secret']))->withId(7);
+
+    $logger->log(LogLevel::INFO, 'Handling request.', ['request' => $request]);
+
+    $this->assertStringContainsString('"text":"secret"', $inner->records[0]['context']['@mcp_request']);
+  }
+
+  /**
+   * Tests that array context is JSON-encoded when payloads are enabled.
    */
   public function testComplexContextIsSurfaced(): void {
     $inner = new TestLogger();
-    $logger = new McpContextLogger($inner);
+    $logger = new McpContextLogger($inner, TRUE);
 
     $logger->log(LogLevel::DEBUG, 'Processing request', [
       'arguments' => ['bundle' => 'image', 'name' => 'test'],
@@ -160,7 +210,7 @@ final class McpContextLoggerTest extends UnitTestCase {
    */
   public function testComplexContextIsTruncated(): void {
     $inner = new TestLogger();
-    $logger = new McpContextLogger($inner);
+    $logger = new McpContextLogger($inner, TRUE);
 
     $logger->log(LogLevel::DEBUG, 'Big payload', [
       'data' => array_fill(0, 200, str_repeat('x', 20)),

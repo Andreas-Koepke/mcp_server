@@ -1,5 +1,9 @@
 parameters:
   mcp_server.base_path: '/mcp'
+  # Logs tool arguments, tool results, and other request payloads in full.
+  # Turn on while debugging only, for example in development.services.yml;
+  # payloads can hold content a site would not otherwise log.
+  mcp_server.log_payloads: false
 
 services:
   # See McpExceptionSubscriber for the rationale (HTML → JSON-RPC
@@ -37,6 +41,7 @@ services:
     class: Drupal\mcp_server\Logger\McpContextLogger
     arguments:
       - '@logger.channel.mcp_server'
+      - '%mcp_server.log_payloads%'
 
   # MCP Server Factory.
   # Builds configured MCP Server instances. Tool plugins implement
