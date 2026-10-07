@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Entity;
 
-use Drupal\Core\Cache\Cache;
 use Drupal\Core\Config\Entity\ConfigEntityBase;
 use Drupal\Core\Config\Entity\ConfigEntityStorage;
 use Drupal\Core\Entity\Attribute\ConfigEntityType;
@@ -510,22 +509,6 @@ final class McpPromptConfig extends ConfigEntityBase {
         $message_index
       ));
     }
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function postSave(EntityStorageInterface $storage, $update = TRUE): void {
-    parent::postSave($storage, $update);
-    Cache::invalidateTags(['mcp_server:discovery']);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function postDelete(EntityStorageInterface $storage, array $entities): void {
-    parent::postDelete($storage, $entities);
-    Cache::invalidateTags(['mcp_server:discovery']);
   }
 
 }
