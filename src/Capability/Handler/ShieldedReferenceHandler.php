@@ -15,6 +15,8 @@ use Mcp\Capability\Registry\ReferenceHandlerInterface;
  * decorator covers them. See FiberShield for what goes wrong without it.
  * completion/complete does not pass through here; ShieldedCompletionProvider
  * covers that path.
+ *
+ * @internal
  */
 final readonly class ShieldedReferenceHandler implements ReferenceHandlerInterface {
 

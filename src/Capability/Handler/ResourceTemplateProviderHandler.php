@@ -14,6 +14,8 @@ use Mcp\Server\Handler\ResourceTemplateHandlerInterface;
  * Adapts a ResourceTemplateProviderInterface plugin to the SDK.
  *
  * Implements the SDK's ResourceTemplateHandlerInterface.
+ *
+ * @internal
  */
 final readonly class ResourceTemplateProviderHandler implements ResourceTemplateHandlerInterface {
 

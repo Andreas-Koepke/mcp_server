@@ -14,6 +14,8 @@ use Mcp\Capability\Completion\ProviderInterface;
  * rather than through the reference handler, so ShieldedReferenceHandler
  * never sees them. A provider that loads an entity would otherwise suspend
  * the session fiber. See FiberShield.
+ *
+ * @internal
  */
 final readonly class ShieldedCompletionProvider implements ProviderInterface {
 

@@ -23,6 +23,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Provides STDIO transport for MCP server, allowing AI assistants to interact
  * with Drupal via standard input/output streams.
+ *
+ * Not final so its kernel test can replace the transport and terminal checks.
+ *
+ * @internal
  */
 class McpServerCommands extends DrushCommands {
 

@@ -17,6 +17,8 @@ use Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator;
  * encoded with a wire-name-safe separator instead of `:`, producing valid MCP
  * wire names.
  *
+ * @internal
+ *
  * @see \Drupal\mcp_server\Plugin\Discovery\WireSafeDerivativeDiscoveryDecorator
  */
 trait WireSafeDerivativeSeparatorTrait {

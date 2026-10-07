@@ -35,6 +35,8 @@ use Psr\Log\LoggerTrait;
  * or ID, the SDK's raw input is dropped, and so is any other array or object.
  * Set the mcp_server.log_payloads container parameter to TRUE to log them in
  * full while debugging.
+ *
+ * @internal
  */
 final class McpContextLogger implements LoggerInterface {
 

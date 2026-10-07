@@ -13,6 +13,8 @@ use Mcp\Server\Handler\PromptHandlerInterface;
  *
  * Prompt content lives in the McpPromptConfig entity. Runtime arguments fill
  * {{ token }} placeholders in any string inside each content block.
+ *
+ * @internal
  */
 final readonly class PromptConfigHandler implements PromptHandlerInterface {
 

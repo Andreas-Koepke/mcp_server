@@ -12,6 +12,8 @@ use Mcp\Server\Handler\ResourceHandlerInterface;
 
 /**
  * Adapts a ResourceProviderInterface to the SDK ResourceHandlerInterface.
+ *
+ * @internal
  */
 final readonly class ResourceProviderHandler implements ResourceHandlerInterface {
 

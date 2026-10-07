@@ -24,6 +24,8 @@ use Mcp\Server\Suspension\RequestSuspension;
  * Every dispatch path that can run Drupal code goes through run(): the
  * reference handler for tools, prompts and resources, and the completion
  * providers, which the SDK calls directly.
+ *
+ * @internal
  */
 final class FiberShield {
 

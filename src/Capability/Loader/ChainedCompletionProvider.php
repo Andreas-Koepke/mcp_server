@@ -8,6 +8,8 @@ use Mcp\Capability\Completion\ProviderInterface;
 
 /**
  * Chains multiple completion providers for a single argument.
+ *
+ * @internal
  */
 final class ChainedCompletionProvider implements ProviderInterface {
 

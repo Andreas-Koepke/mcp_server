@@ -25,6 +25,8 @@ use Mcp\Exception\ResourceNotFoundException;
  * Plugins opt out of caching by returning a DTO whose CacheableMetadata
  * has max-age 0; in that case no cache reads or writes occur for content
  * (access is always re-evaluated regardless).
+ *
+ * @internal
  */
 final class ResourceContentCache {
 
