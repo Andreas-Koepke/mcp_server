@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\Core\Database\Connection;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\Transport\PassThroughMiddleware;
+use Drupal\mcp_server\Transport\SessionLockingStreamableHttpTransport;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server;
-use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -44,6 +45,7 @@ final class McpServerController extends ControllerBase {
     private readonly LoggerInterface $logger,
     private readonly LockBackendInterface $lock,
     private readonly TransportMiddlewareCollector $middlewareCollector,
+    private readonly Connection $database,
   ) {}
 
   /**
@@ -58,6 +60,7 @@ final class McpServerController extends ControllerBase {
       $container->get('logger.channel.mcp_server'),
       $container->get('lock'),
       $container->get('mcp_server.transport_middleware_collector'),
+      $container->get('database'),
     );
   }
 
@@ -106,12 +109,13 @@ final class McpServerController extends ControllerBase {
       // @see https://github.com/modelcontextprotocol/php-sdk/issues/523
       $middleware = $this->middlewareCollector->getMiddleware()
         ?: [new PassThroughMiddleware()];
-      $transport = new StreamableHttpTransport(
+      $transport = new SessionLockingStreamableHttpTransport(
         $psrRequest,
         $this->responseFactory,
         $this->streamFactory,
-        logger: $this->logger,
-        middleware: $middleware,
+        $this->logger,
+        $middleware,
+        $this->lock,
       );
 
       $psr_response = $this->mcpServer->run($transport);
@@ -134,8 +138,17 @@ final class McpServerController extends ControllerBase {
           throw new \UnexpectedValueException('MCP streaming requires a response callback.');
         }
         $callback = $response->getCallback();
-        $response->setCallback(function () use ($callback, $lock_name): void {
+        $response->setCallback(function () use ($callback, $lock_name, $transport): void {
           try {
+            // While the stream waits on the client, the client's answer
+            // arrives as another request on this session, so the lock is
+            // taken per session write instead of held to the end. A tool
+            // suspended inside a transaction keeps the lock: its rollback
+            // would undo the release.
+            if ($lock_name !== NULL && !$this->database->inTransaction()) {
+              $transport->lockSessionPerWrite($lock_name);
+              $this->lock->release($lock_name);
+            }
             $callback();
           }
           finally {

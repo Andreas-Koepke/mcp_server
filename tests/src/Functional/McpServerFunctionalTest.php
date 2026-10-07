@@ -6,8 +6,10 @@ namespace Drupal\Tests\mcp_server\Functional;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
+use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Functional coverage for the core MCP server runtime.
@@ -83,6 +85,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertToolCallReturnsPluginResult();
     $this->assertPromptArgumentCompletion();
     $this->assertResourceArgumentCompletion();
+    $this->assertElicitationAnswerResumesToolPromptly();
   }
 
   /**
@@ -309,6 +312,69 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   }
 
   /**
+   * An answer to an elicitation resumes the waiting tool without delay.
+   *
+   * The tool's stream polls the session for the answer, which the client
+   * sends as a second POST on the same session. If the stream held the
+   * session lock until it ended, that POST would wait out the 30-second
+   * lock lease.
+   */
+  private function assertElicitationAnswerResumesToolPromptly(): void {
+    $session_id = $this->initializeMcpSession('2025-06-18', [
+      'elicitation' => new \stdClass(),
+    ]);
+    $headers = [
+      'Content-Type' => 'application/json',
+      'Accept' => 'application/json, text/event-stream',
+      'Mcp-Session-Id' => $session_id,
+      'Mcp-Protocol-Version' => '2025-06-18',
+    ];
+
+    $call = $this->drupalPost('/mcp', Json::encode([
+      'jsonrpc' => '2.0',
+      'method' => 'tools/call',
+      'params' => ['name' => 'test_eliciting', 'arguments' => new \stdClass()],
+      'id' => 500,
+    ]), $headers, TRUE);
+    $this->assertSame(200, $call->getStatusCode());
+    $this->assertStringStartsWith('text/event-stream', $call->getHeaderLine('Content-Type'));
+    $stream = $call->getBody();
+
+    $elicitation = $this->readSseMessage($stream);
+    $this->assertSame('elicitation/create', $elicitation['method'] ?? NULL, Json::encode($elicitation));
+
+    $answered_at = microtime(TRUE);
+    $answer = $this->drupalPost('/mcp', Json::encode([
+      'jsonrpc' => '2.0',
+      'id' => $elicitation['id'],
+      'result' => ['action' => 'accept', 'content' => ['color' => 'teal']],
+    ]), $headers);
+    $this->assertSame(202, $answer->getStatusCode());
+
+    $body = $this->readSseMessage($stream);
+    $this->assertLessThan(10, microtime(TRUE) - $answered_at);
+    $this->assertSame(500, $body['id']);
+    $this->assertArrayNotHasKey('error', $body);
+    $this->assertSame(
+      ['color' => 'teal'],
+      Json::decode($body['result']['content'][0]['text'])['data'],
+    );
+  }
+
+  /**
+   * Reads the next server-sent event from a stream and decodes its data.
+   */
+  private function readSseMessage(StreamInterface $stream): array {
+    while (!$stream->eof()) {
+      $line = Utils::readLine($stream);
+      if (str_starts_with($line, 'data: ')) {
+        return Json::decode(substr($line, 6));
+      }
+    }
+    $this->fail('The event stream ended before the next message.');
+  }
+
+  /**
    * Sends a JSON-RPC request to /mcp and decodes the response body.
    */
   private function callMcp(string $method, array $params, int $id, string $session_id): array {
@@ -359,13 +425,13 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   /**
    * Initializes an MCP session and returns the assigned session ID.
    */
-  private function initializeMcpSession(): string {
+  private function initializeMcpSession(string $protocol_version = '2024-11-05', array $capabilities = []): string {
     $init_request = [
       'jsonrpc' => '2.0',
       'method' => 'initialize',
       'params' => [
-        'protocolVersion' => '2024-11-05',
-        'capabilities' => [],
+        'protocolVersion' => $protocol_version,
+        'capabilities' => $capabilities,
         'clientInfo' => ['name' => 'Test Client', 'version' => '1.0.0'],
       ],
       'id' => 0,
@@ -384,15 +450,29 @@ final class McpServerFunctionalTest extends BrowserTestBase {
 
   /**
    * Helper to make POST request to MCP endpoint.
+   *
+   * With $stream, returns once the headers arrive so an event stream can be
+   * read while it is still open.
    */
-  private function drupalPost(string $path, string $body, array $headers = []) {
+  private function drupalPost(string $path, string $body, array $headers = [], bool $stream = FALSE) {
     $headers['User-Agent'] = drupal_generate_test_ua($this->databasePrefix);
 
-    $response = $this->getHttpClient()->request('POST', $this->buildUrl($path), [
-      'body' => $body,
-      'headers' => $headers,
-      'http_errors' => FALSE,
-    ]);
+    // The HTML debug output reads the whole body, which on an open event
+    // stream blocks until the stream ends.
+    $html_output_enabled = $this->htmlOutputEnabled;
+    $this->htmlOutputEnabled = $html_output_enabled && !$stream;
+    try {
+      $response = $this->getHttpClient()->request('POST', $this->buildUrl($path), [
+        'body' => $body,
+        'headers' => $headers,
+        'http_errors' => FALSE,
+        'stream' => $stream,
+        'read_timeout' => 60,
+      ]);
+    }
+    finally {
+      $this->htmlOutputEnabled = $html_output_enabled;
+    }
     $stream = $response->getBody();
     if ($stream->isSeekable()) {
       $stream->rewind();
