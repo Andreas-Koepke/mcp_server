@@ -58,7 +58,11 @@ composer (next SDK):
     - !reference [.composer-base, script]
     # The base script already reported success, so a failed require has to
     # flip that flag or the dependent jobs would test the stable SDK.
-    - composer require "mcp/sdk:dev-main" --with-all-dependencies || { sed -i 's/^COMPOSER_END_CODE=0$/COMPOSER_END_CODE=1/' build.env; exit 1; }
+    # PHPStan is a root requirement, which --with-all-dependencies never
+    # moves. Update it too, so a PHPStan version the SDK conflicts with
+    # (php-sdk#536) does not block the install. Its extensions go along, or
+    # one that requires the blocked version forces PHPStan onto a dev branch.
+    - composer require "mcp/sdk:dev-main" --no-update && composer update mcp/sdk "phpstan/*" --with-all-dependencies || { sed -i 's/^COMPOSER_END_CODE=0$/COMPOSER_END_CODE=1/' build.env; exit 1; }
     - composer show mcp/sdk | grep -E '^(versions|source)'
 
 phpunit (next SDK):
