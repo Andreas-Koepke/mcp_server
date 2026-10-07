@@ -221,8 +221,9 @@ The public API is:
   `#[ArgumentCompletionProvider]`, and `#[Notification]` attributes, with
   their plugin interfaces, base classes, and `*Definition` classes.
 - The `plugin.manager.mcp_server.*` and `mcp_server.server.factory` services.
-- `ClientGatewayAwareInterface`, `McpAuthorizationDeniedException`, and
-  `WireSafeDerivativeDiscoveryDecorator`.
+- `ClientGatewayAwareInterface` and `WireSafeDerivativeDiscoveryDecorator`.
+- `McpAuthorizationDeniedException`, which is deprecated. Return a 401 or 403
+  from a transport middleware instead. The class may be removed before 2.0.0.
 - The `McpPromptConfig` config entity and `CacheableResourceContent`.
 - The `mcp_server.transport_middleware` service tag and
   `hook_mcp_server_instructions_alter()`.
