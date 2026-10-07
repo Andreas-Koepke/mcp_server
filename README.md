@@ -13,6 +13,7 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
   - [STDIO Transport (Command-line)](#stdio-transport-command-line)
   - [HTTP Transport (Web-based)](#http-transport-web-based)
 - [Creating MCP Tools](#creating-mcp-tools)
+- [Backward compatibility](#backward-compatibility)
 - [Troubleshooting](#troubleshooting)
 - [Resources](#resources)
 - [Contributing](#contributing)
@@ -208,6 +209,41 @@ OAuth2 scope enforcement, or tag your own middleware with
 allowlists, API keys, mTLS). See
 [.ai/kenkeep/nodes/auth/map-tool-authorization-extension-point.md](.ai/kenkeep/nodes/auth/map-tool-authorization-extension-point.md)
 for how the stack runs ahead of SDK dispatch.
+
+## Backward compatibility
+
+From 2.0.0, mcp_server follows semantic versioning for the API it owns. Minor
+and patch releases don't break it.
+
+The public API is:
+
+- The `#[Tool]`, `#[ResourceProvider]`, `#[ResourceTemplateProvider]`,
+  `#[ArgumentCompletionProvider]`, and `#[Notification]` attributes, with
+  their plugin interfaces, base classes, and `*Definition` classes.
+- The `plugin.manager.mcp_server.*` and `mcp_server.server.factory` services.
+- `ClientGatewayAwareInterface`, `McpAuthorizationDeniedException`, and
+  `WireSafeDerivativeDiscoveryDecorator`.
+- The `McpPromptConfig` config entity and `CacheableResourceContent`.
+- The `mcp_server.transport_middleware` service tag and
+  `hook_mcp_server_instructions_alter()`.
+- The config schema, the `mcp_server.handle` route, and the
+  `mcp_server.base_path` container parameter.
+
+Classes marked `@internal` are not API. Most of them adapt `mcp/sdk`
+internals and change whenever the SDK does. Controllers, event subscribers,
+and the other classes Drupal core's
+[BC policy](https://www.drupal.org/about/core/policies/core-change-policies/bc-policy)
+treats as internal aren't API either.
+
+### mcp/sdk
+
+Types from `mcp/sdk`, such as `ClientGateway`, `CallToolResult`, and
+`Mcp\Event\RequestEvent`, follow the SDK's
+[own policy](https://github.com/modelcontextprotocol/php-sdk/blob/main/docs/deprecation-policy.md).
+Before 1.0, the SDK can break its API in any minor release. So
+`composer.json` lists each supported SDK minor, a new SDK minor only arrives
+in an mcp_server minor release, and those release notes list what it breaks.
+Patch releases never change the supported SDK range.
 
 ## Troubleshooting
 
