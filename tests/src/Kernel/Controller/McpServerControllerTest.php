@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Controller;
 
+use ColinODell\PsrTestLogger\TestLogger;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Lock\DatabaseLockBackend;
 use Drupal\Core\Routing\RouteMatch;
@@ -165,6 +166,27 @@ final class McpServerControllerTest extends KernelTestBase {
     ]));
     $this->assertSame(200, $response->getStatusCode());
     $this->assertNotEmpty($response->headers->get('Mcp-Session-Id'));
+  }
+
+  /**
+   * The default transport middleware list does not log the SDK's warning.
+   *
+   * Core tags none of the SDK's edge middleware, and mcp/sdk 0.8 warns on
+   * every request when the transport gets an empty middleware list.
+   */
+  public function testDefaultMiddlewareListDoesNotLogEmptyListWarning(): void {
+    $this->setUpCurrentUser([], ['access mcp server']);
+    $log = new TestLogger();
+    $this->container->set('logger.channel.mcp_server', $log);
+
+    $response = $this->doRequest($this->buildJsonRpcRequest('initialize', [
+      'protocolVersion' => '2025-06-18',
+      'capabilities' => [],
+      'clientInfo' => ['name' => 'test', 'version' => '1.0'],
+    ]));
+
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertFalse($log->hasRecordThatContains('empty middleware list'));
   }
 
   /**

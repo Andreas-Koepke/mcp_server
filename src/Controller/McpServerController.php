@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
+use Drupal\mcp_server\Transport\PassThroughMiddleware;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server;
 use Mcp\Server\Transport\StreamableHttpTransport;
@@ -97,18 +98,20 @@ final class McpServerController extends ControllerBase {
 
     $release_lock = TRUE;
     try {
-      // Middleware come from services tagged mcp_server.transport_middleware,
-      // letting modules extend the stack. The SDK's default CORS and
-      // DNS-rebinding middleware are deliberately not registered: Drupal
-      // already owns CORS via cors.config (see McpCorsConfigPass) and Host
-      // validation via trusted_host_patterns, so the SDK versions would emit
-      // duplicate CORS headers and 403 every non-localhost Host.
+      // The SDK's default CORS and DNS-rebinding middleware are deliberately
+      // not registered: Drupal already owns CORS via cors.config (see
+      // McpCorsConfigPass) and Host validation via trusted_host_patterns.
+      // Passing NULL would install them, and passing [] logs a warning on
+      // every request, so the pass-through marks the opt-out as intentional.
+      // @see https://github.com/modelcontextprotocol/php-sdk/issues/523
+      $middleware = $this->middlewareCollector->getMiddleware()
+        ?: [new PassThroughMiddleware()];
       $transport = new StreamableHttpTransport(
         $psrRequest,
         $this->responseFactory,
         $this->streamFactory,
         logger: $this->logger,
-        middleware: $this->middlewareCollector->getMiddleware(),
+        middleware: $middleware,
       );
 
       $psr_response = $this->mcpServer->run($transport);

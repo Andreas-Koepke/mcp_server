@@ -18,7 +18,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`McpServerController::handle()` configures `StreamableHttpTransport` from `TransportMiddlewareCollector::getMiddleware()`, and core tags exactly one service into that collector: `ProtocolVersionMiddleware`. The SDK's default CORS and DNS-rebinding middleware are intentionally never tagged.
+`McpServerController::handle()` configures `StreamableHttpTransport` from `TransportMiddlewareCollector::getMiddleware()`. Core tags `ProtocolVersionMiddleware` on mcp/sdk 0.7 only. When nothing is tagged, the controller passes a `PassThroughMiddleware` so mcp/sdk 0.8 treats the empty stack as an intentional opt-out without logging a warning. The SDK's default CORS and DNS-rebinding middleware are intentionally never tagged.
 
 Rationale: Drupal already owns CORS (`McpCorsConfigPass` — see [[map-cors-compiler-pass]]) and Host validation (`trusted_host_patterns`). Leaving the SDK middleware in would emit duplicate CORS headers and 403 every non-localhost Host request.
 
