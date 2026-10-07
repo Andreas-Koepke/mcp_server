@@ -233,7 +233,8 @@ Classes marked `@internal` are not API. Most of them adapt `mcp/sdk`
 internals and change whenever the SDK does. Controllers, event subscribers,
 and the other classes Drupal core's
 [BC policy](https://www.drupal.org/about/core/policies/core-change-policies/bc-policy)
-treats as internal aren't API either.
+treats as internal aren't API either. Neither is the Drush command class;
+the `mcp:server` command and its argument are.
 
 ### mcp/sdk
 
