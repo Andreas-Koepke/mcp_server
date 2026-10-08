@@ -36,12 +36,25 @@ use Mcp\Server\ClientGateway;
   outputSchema: [
     'type' => 'object',
     'properties' => [
-      'echo' => [
+      'success' => [
+        'type' => 'boolean',
+      ],
+      'message' => [
         'type' => 'string',
         'description' => 'The echoed message, with optional prefix applied.',
       ],
+      'data' => [
+        'type' => 'object',
+        'properties' => [
+          'echo' => [
+            'type' => 'string',
+            'description' => 'The echoed message, with optional prefix applied.',
+          ],
+        ],
+        'required' => ['echo'],
+      ],
     ],
-    'required' => ['echo'],
+    'required' => ['success', 'message', 'data'],
   ],
   readOnly: TRUE,
   destructive: FALSE,
