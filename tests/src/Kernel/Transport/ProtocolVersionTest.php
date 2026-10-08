@@ -79,7 +79,10 @@ final class ProtocolVersionTest extends KernelTestBase {
 
     $this->assertSame(400, $response->getStatusCode(), (string) $response->getContent());
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
-    $this->assertSame(-32022, $body['error']['code']);
+    // mcp/sdk 0.7 answers with Invalid params; 0.8 added a dedicated code.
+    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
+    $expected_code = method_exists(StreamableHttpTransport::class, 'handshakeMiddleware') ? -32022 : -32602;
+    $this->assertSame($expected_code, $body['error']['code']);
   }
 
   /**

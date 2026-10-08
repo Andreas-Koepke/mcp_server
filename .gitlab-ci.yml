@@ -74,3 +74,24 @@ phpstan (next SDK):
   extends: phpstan
   needs: [composer (next SDK)]
   allow_failure: true
+
+# The composer job locks the newest SDK composer.json allows, so nothing
+# else proves the oldest listed minor still works. The minor is pinned, not
+# --prefer-lowest, so Composer fails instead of falling back to a newer
+# minor. Keep it on the lowest minor composer.json allows. Only mcp/sdk
+# moves; its dependencies stay locked. Unlike the next SDK jobs, composer
+# and PHPUnit failures block the pipeline, because composer.json claims
+# support for this version.
+composer (lowest SDK):
+  extends: composer
+  script:
+    - !reference [.composer-base, script]
+    - composer update mcp/sdk --with mcp/sdk:^0.7
+
+phpunit (lowest SDK):
+  extends: phpunit
+  needs: [composer (lowest SDK)]
+
+phpstan (lowest SDK):
+  extends: phpstan
+  needs: [composer (lowest SDK)]

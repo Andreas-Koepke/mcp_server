@@ -26,6 +26,24 @@
 
 **CRITICAL**: NEVER use `eval()` or have the code generate strings with code during runtime in order to integrate with `mcp/sdk` or for any other purpose.
 
+## Changing the mcp/sdk constraint
+
+`composer.json` lists each supported `mcp/sdk` minor explicitly, such as
+`^0.7.1 || ^0.8`, because the SDK ships BC breaks in every 0.x minor. CI tests
+the newest allowed release in the `composer` job, the floor in
+`composer (lowest SDK)`, and the SDK's unreleased `main` branch in
+`composer (next SDK)`.
+
+When you raise the floor, update the pinned minor in `composer (lowest SDK)`
+in `.gitlab-ci.yml` in the same MR:
+
+```yaml
+    - composer update mcp/sdk --with mcp/sdk:^0.8
+```
+
+If you forget, the job fails because the old minor conflicts with the new
+constraint. Adding a new minor at the top of the range doesn't change the job.
+
 ## Testing Philosophy
 
 ### Core Principle
