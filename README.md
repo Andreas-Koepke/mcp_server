@@ -220,15 +220,19 @@ The public API is:
 - The `#[Tool]`, `#[ResourceProvider]`, `#[ResourceTemplateProvider]`,
   `#[ArgumentCompletionProvider]`, and `#[Notification]` attributes, with
   their plugin interfaces, base classes, and `*Definition` classes.
-- The `plugin.manager.mcp_server.*` and `mcp_server.server.factory` services.
+- The `plugin.manager.mcp_server.*` services and their manager classes.
+- The `mcp_server.server.factory` service and the `mcp_server.server` service
+  it builds. `McpServerFactory::create()` builds the server; `addDiscovery()`
+  registers SDK-attribute capability directories from a service provider.
 - `ClientGatewayAwareInterface` and `WireSafeDerivativeDiscoveryDecorator`.
-- `McpAuthorizationDeniedException`, which is deprecated. Return a 401 or 403
-  from a transport middleware instead. The class may be removed before 2.0.0.
+- `McpAuthorizationDeniedException`, deprecated in 2.0.0-beta6 and removed in
+  3.0.0. Return a 401 or 403 response from a transport middleware instead.
 - The `McpPromptConfig` config entity and `CacheableResourceContent`.
 - The `mcp_server.transport_middleware` service tag and
   `hook_mcp_server_instructions_alter()`.
-- The config schema, the `mcp_server.handle` route, and the
-  `mcp_server.base_path` container parameter.
+- The config schema, the `mcp_server.handle` route, the `access mcp server`
+  and `access mcp server prompts` permissions, and the `mcp_server.base_path`
+  and `mcp_server.log_payloads` container parameters.
 
 Classes marked `@internal` are not API. Most of them adapt `mcp/sdk`
 internals and change whenever the SDK does. Controllers, event subscribers,
