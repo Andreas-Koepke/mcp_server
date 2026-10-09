@@ -9,7 +9,6 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\Core\Session\AnonymousUserSession;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\McpServerFactory;
 use Drupal\user\UserInterface;
 use Drush\Attributes as CLI;
@@ -89,37 +88,6 @@ class McpServerCommands extends DrushCommands {
       $this->serverFactory->create()->run($this->createTransport());
       $this->logger()?->info('MCP server stopped.');
     }
-    catch (McpAuthorizationDeniedException $e) {
-      // Match the HTTP path (McpExceptionSubscriber) and the exception's
-      // documented contract: 401 maps to -32001, 403 maps to -32002.
-      $error_code = $e->httpStatus === 401 ? -32001 : -32002;
-      $this->logger()?->info(
-        'Authorization denied (HTTP {status}): {reason}',
-        [
-          'status' => $e->httpStatus,
-          'reason' => $e->getMessage(),
-        ],
-      );
-
-      $error_response = json_encode([
-        'jsonrpc' => '2.0',
-        'error' => [
-          'code' => $error_code,
-          'message' => $e->getMessage(),
-        ],
-        'id' => NULL,
-      ]);
-
-      // Report the denial as JSON-RPC and end the session cleanly. The
-      // request id is not recoverable at this level, so NULL is the JSON-RPC
-      // fallback for an undetectable id. Rethrowing would only feed the MCP
-      // client a Drush backtrace on top of the error frame. The is_resource
-      // guard covers the degraded fopen-fallback path in createTransport(),
-      // where the transport received the real STDOUT and the SDK closed it.
-      if (is_resource(STDOUT)) {
-        fwrite(STDOUT, $error_response . "\n");
-      }
-    }
     catch (\Exception $e) {
       $this->logger()?->error('MCP server error: {message}', [
         'message' => $e->getMessage(),
@@ -158,12 +126,11 @@ class McpServerCommands extends DrushCommands {
   /**
    * Opens the STDIO transport over duplicates of the standard streams.
    *
-   * Server::run() closes the transport streams in its finally block, and
-   * handing it the process-global STDIN/STDOUT constants leaves STDOUT closed
-   * (the descriptor itself, beyond recovery via php://stdout) by the time the
-   * authorization-denied handler writes to it. The php:// wrappers reference
-   * duplicate file descriptors per the PHP manual, so the SDK closing them
-   * leaves the constants usable.
+   * Server::run() closes the transport streams in its finally block. Handing
+   * it the process-global STDIN/STDOUT constants would close those
+   * descriptors for the rest of the process, beyond recovery via
+   * php://stdout. The php:// wrappers reference duplicate file descriptors
+   * per the PHP manual, so the SDK closing them leaves the constants usable.
    */
   protected function createTransport(): StdioTransport {
     $stdin = fopen('php://stdin', 'r') ?: STDIN;

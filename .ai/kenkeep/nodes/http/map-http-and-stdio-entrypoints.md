@@ -24,7 +24,7 @@ kk_confidence: high
 
 The controller takes a per-session lock ([[map-session-lock-per-mcp-session-id]]), builds a `StreamableHttpTransport` from the injected PSR-7 request plus the collected middleware stack ([[practice-register-transport-middleware]]), and runs the server. Non-seekable (SSE) bodies are converted back to a streamed Symfony response; seekable ones are returned as PSR-7 directly.
 
-It does **not** translate auth failures itself: `McpAuthorizationDeniedException` is rethrown unlogged and `McpExceptionSubscriber` shapes the JSON-RPC error response ([[map-exception-subscriber-json-rpc-rewrite]]).
+It does **not** translate auth failures itself: `McpExceptionSubscriber` shapes the JSON-RPC error response for the route's permission denial ([[map-exception-subscriber-json-rpc-rewrite]]).
 
 **STDIO**: `drush mcp:server <account>` (alias `mcps`) runs the same server over STDIN/STDOUT via `McpServerCommands` (`src/Drush/Commands/McpServerCommands.php`). The required `account` argument is a user name or numeric ID, with `0` meaning anonymous. The command switches to that account with `account_switcher` before `McpServerFactory::create()` runs and switches back in `finally`, so tool and resource handlers, which hold the account proxy, evaluate access as that user. Unknown and blocked accounts throw before the handshake. This is executor attribution rather than client authentication: the process launcher is the trust boundary, and the MCP client never picks the account.
 

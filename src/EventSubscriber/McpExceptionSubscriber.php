@@ -6,8 +6,6 @@ namespace Drupal\mcp_server\EventSubscriber;
 
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,20 +18,19 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * MCP clients cannot parse Drupal's HTML access-denied page; they need a
  * JSON-RPC error body with the right HTTP status and WWW-Authenticate
- * header. This subscriber handles two throwables on the /mcp route:
- *
- * - AccessDeniedHttpException — the route's `_permission: 'access mcp
- *   server'` requirement denied the request.
- * - McpAuthorizationDeniedException — thrown inside the SDK request
- *   lifecycle (currently by mcp_server_oauth's per-tool OAuth subscriber).
+ * header. This subscriber handles one throwable on the /mcp route:
+ * AccessDeniedHttpException, raised when the route's `_permission: 'access
+ * mcp server'` requirement denies the request.
  *
  * Anonymous denials become HTTP 401 + JSON-RPC -32001; authenticated
  * denials become HTTP 403 + JSON-RPC -32002. Codes match
  * mcp_server_oauth's AuthenticationErrorSubscriber so the two modules
  * agree on the contract.
  *
- * SDK 0.5+ AuthorizationMiddleware returns its own PSR-7 response inline
- * and never throws, so OAuth-middleware denials bypass this subscriber.
+ * Per-tool authorization denials never reach this subscriber: a PSR-15
+ * transport middleware (a service tagged `mcp_server.transport_middleware`)
+ * answers them with its own PSR-7 response, which never enters the kernel
+ * exception path.
  */
 final class McpExceptionSubscriber implements EventSubscriberInterface {
 
@@ -43,7 +40,6 @@ final class McpExceptionSubscriber implements EventSubscriberInterface {
   public function __construct(
     private readonly AccountInterface $currentUser,
     private readonly RouteMatchInterface $routeMatch,
-    private readonly LoggerInterface $logger,
   ) {}
 
   /**
@@ -60,7 +56,7 @@ final class McpExceptionSubscriber implements EventSubscriberInterface {
   }
 
   /**
-   * Converts MCP authorization throwables into JSON-RPC responses.
+   * Converts MCP endpoint access denials into JSON-RPC responses.
    */
   public function onException(ExceptionEvent $event): void {
     if ($this->routeMatch->getRouteName() !== 'mcp_server.handle') {
@@ -69,19 +65,6 @@ final class McpExceptionSubscriber implements EventSubscriberInterface {
 
     $request = $event->getRequest();
     $throwable = $event->getThrowable();
-    if ($throwable instanceof McpAuthorizationDeniedException) {
-      $this->logger->info('MCP authorization denied (HTTP @status): @reason', [
-        '@status' => $throwable->httpStatus,
-        '@reason' => $throwable->getMessage(),
-      ]);
-      $event->setResponse($this->buildResponse(
-        $request,
-        $throwable->httpStatus,
-        $throwable->getMessage(),
-      ));
-      return;
-    }
-
     if ($throwable instanceof AccessDeniedHttpException) {
       $anonymous = $this->currentUser->isAnonymous();
       $event->setResponse($this->buildResponse(

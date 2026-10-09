@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Lock\LockBackendInterface;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\mcp_server\Transport\PassThroughMiddleware;
 use Drupal\mcp_server\Transport\SessionLockingStreamableHttpTransport;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
@@ -28,9 +27,8 @@ use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
  * Controller for MCP Server HTTP transport.
  *
  * HTTP endpoint that lets MCP clients interact with Drupal. Route access
- * uses `_permission: 'access mcp server'`. Denials and SDK-side
- * authorization failures are rewritten to JSON-RPC by
- * McpExceptionSubscriber.
+ * uses `_permission: 'access mcp server'`; McpExceptionSubscriber rewrites
+ * that denial into a JSON-RPC error response.
  */
 final class McpServerController extends ControllerBase {
 
@@ -164,11 +162,6 @@ final class McpServerController extends ControllerBase {
       }
 
       return $psr_response;
-    }
-    // Auth denials are routine; let the subscriber handle them without
-    // logging at error level.
-    catch (McpAuthorizationDeniedException $e) {
-      throw $e;
     }
     catch (\Exception $e) {
       $this->logger->error('MCP server HTTP error: @message', [

@@ -148,7 +148,8 @@ Core MCP tools are Drupal plugins: a class under `src/Plugin/mcp_server/Tool/` t
 extends `ToolPluginBase`, carries the `#[Tool]` attribute, and implements
 `execute()`. They are discovered automatically — no configuration entity or
 admin step is required. See
-[references/tools/index.md](references/tools/index.md) for the full contract.
+[.ai/kenkeep/nodes/tools/map-tool-plugin-interface-and-base.md](.ai/kenkeep/nodes/tools/map-tool-plugin-interface-and-base.md)
+for the full contract.
 
 ### Example: A Custom Tool
 
@@ -200,13 +201,13 @@ Tool API bridge companion project. Core `mcp_server` has no dependency on
 
 ### Authorization
 
-Per-call authorization rides on the SDK's `Mcp\Event\RequestEvent`. Core
-ships no auth-aware subscribers. Install the OAuth2 companion project for
-OAuth2 scope enforcement, or write a custom subscriber that throws
-`McpAuthorizationDeniedException` for other policies (role checks,
+Per-call authorization runs in the PSR-15 transport middleware stack. Core
+ships no auth-aware middleware. Install the OAuth2 companion project for
+OAuth2 scope enforcement, or tag your own middleware with
+`mcp_server.transport_middleware` for other policies (role checks,
 allowlists, API keys, mTLS). See
-[references/auth/index.md](references/auth/index.md) for the contract
-and examples.
+[.ai/kenkeep/nodes/auth/map-tool-authorization-extension-point.md](.ai/kenkeep/nodes/auth/map-tool-authorization-extension-point.md)
+for how the stack runs ahead of SDK dispatch.
 
 ## Troubleshooting
 

@@ -55,8 +55,8 @@ _None._
 ### #config-entity
 - Open [**McpPromptConfig entity fields and structure**](map-mcp-prompt-config-entity-shape.md) — Config entity at src/Entity/McpPromptConfig.php holds id, label, optional title/description, arguments, messages, status.
 ### #errors
-- Open [**Map auth denials to HTTP via McpAuthorizationDeniedException**](../auth/practice-auth-error-http-status-mapping.md) — Subscribers throw McpAuthorizationDeniedException with a status code; the controller catches it and emits the matching HTTP response.
-- Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDenied and McpAuthorizationDenied into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
+- Open [**Map auth denials to HTTP 401/403 and JSON-RPC -32001/-32002**](../auth/practice-auth-error-http-status-mapping.md) — Endpoint permission denials go through McpExceptionSubscriber; per-call denials are answered by transport middleware. Both share the same codes.
+- Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDeniedHttpException into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
 - Open [**Reject invalid completion values with PromptGetException**](practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.

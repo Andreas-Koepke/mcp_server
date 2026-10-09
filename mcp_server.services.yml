@@ -6,14 +6,13 @@ parameters:
   mcp_server.log_payloads: false
 
 services:
-  # See McpExceptionSubscriber for the rationale (HTML → JSON-RPC
-  # rewrite on /mcp, plus the SDK 0.5+ middleware interaction).
+  # See McpExceptionSubscriber for the rationale (HTML → JSON-RPC rewrite
+  # of the route permission denial on /mcp).
   mcp_server.exception_subscriber:
     class: Drupal\mcp_server\EventSubscriber\McpExceptionSubscriber
     arguments:
       - '@current_user'
       - '@current_route_match'
-      - '@logger.channel.mcp_server'
     tags:
       - { name: event_subscriber }
 

@@ -1,0 +1,14 @@
+services:
+  # The fixture is inert until a test arms it through State, so the other
+  # tests that enable this module see the stock request path.
+
+  # Exercises the mcp_server.transport_middleware extension point: answers a
+  # tools/call with its own 401 or 403 PSR-7 response ahead of SDK dispatch.
+  mcp_server_test.middleware.denying:
+    class: Drupal\mcp_server_test\Middleware\StateArmedDenyingMiddleware
+    arguments:
+      - '@state'
+      - '@mcp_server.psr17_factory'
+      - '@mcp_server.psr17_factory'
+    tags:
+      - { name: mcp_server.transport_middleware, priority: 50 }

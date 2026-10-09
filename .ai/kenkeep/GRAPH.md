@@ -267,7 +267,7 @@ Total nodes: 69
 ## map-tool-authorization-extension-point
 
 - **kind:** map
-- **title:** Tool-call authorization via Mcp\Event\RequestEvent
+- **title:** Tool-call authorization via PSR-15 transport middleware
 - **path:** auth/map-tool-authorization-extension-point.md
 - **tags:** auth, events, tools, extension-point
 
@@ -317,7 +317,7 @@ Total nodes: 69
 ## practice-auth-error-http-status-mapping
 
 - **kind:** practice
-- **title:** Map auth denials to HTTP via McpAuthorizationDeniedException
+- **title:** Map auth denials to HTTP 401/403 and JSON-RPC -32001/-32002
 - **path:** auth/practice-auth-error-http-status-mapping.md
 - **tags:** auth, errors, http, exceptions
 - **relates_to:** map-exception-subscriber-json-rpc-rewrite
@@ -325,7 +325,7 @@ Total nodes: 69
 ## practice-authorization-via-requestevent
 
 - **kind:** practice
-- **title:** Implement per-call authorization via the SDK's RequestEvent
+- **title:** Do not use the SDK's RequestEvent for authorization
 - **path:** auth/practice-authorization-via-requestevent.md
 - **tags:** auth, events, extension
 

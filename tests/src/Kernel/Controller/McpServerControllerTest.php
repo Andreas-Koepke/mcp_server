@@ -7,11 +7,8 @@ namespace Drupal\Tests\mcp_server\Kernel\Controller;
 use ColinODell\PsrTestLogger\TestLogger;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\Lock\DatabaseLockBackend;
-use Drupal\Core\Routing\RouteMatch;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Controller\McpServerController;
-use Drupal\mcp_server\EventSubscriber\McpExceptionSubscriber;
-use Drupal\mcp_server\Exception\McpAuthorizationDeniedException;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server;
@@ -22,10 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
-use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\Component\Routing\Route;
 
 /**
  * Kernel tests for McpServerController access control and session locking.
@@ -81,38 +75,6 @@ final class McpServerControllerTest extends KernelTestBase {
 
     $response = $this->doRequest($this->buildJsonRpcRequest('tools/list'));
 
-    $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
-    $body = json_decode($response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
-    $this->assertSame('2.0', $body['jsonrpc']);
-    $this->assertSame(-32002, $body['error']['code']);
-  }
-
-  /**
-   * McpAuthorizationDeniedException at httpStatus 401 → JSON-RPC -32001.
-   */
-  public function testMcpAuthorizationDeniedException401(): void {
-    $event = $this->dispatchSubscriberException(
-      new McpAuthorizationDeniedException('Authentication required', 401),
-    );
-    $response = $event->getResponse();
-    $this->assertNotNull($response);
-    $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
-    $this->assertStringContainsString('Bearer', $response->headers->get('WWW-Authenticate') ?? '');
-    $body = json_decode($response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
-    $this->assertSame('2.0', $body['jsonrpc']);
-    $this->assertSame(-32001, $body['error']['code']);
-    $this->assertSame('Authentication required', $body['error']['message']);
-  }
-
-  /**
-   * McpAuthorizationDeniedException at httpStatus 403 → JSON-RPC -32002.
-   */
-  public function testMcpAuthorizationDeniedException403(): void {
-    $event = $this->dispatchSubscriberException(
-      new McpAuthorizationDeniedException('insufficient_scope', 403),
-    );
-    $response = $event->getResponse();
-    $this->assertNotNull($response);
     $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
     $body = json_decode($response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertSame('2.0', $body['jsonrpc']);
@@ -289,31 +251,6 @@ final class McpServerControllerTest extends KernelTestBase {
     $this->assertInstanceOf(StreamedResponse::class, $response);
 
     return [$response, 'mcp_session:' . hash('sha256', $session_id)];
-  }
-
-  /**
-   * Dispatches an ExceptionEvent through McpExceptionSubscriber.
-   *
-   * The exception path inside the SDK request lifecycle is hard to
-   * exercise via http_kernel without mcp_server_oauth; this drives the
-   * subscriber directly with a request whose `_route` matches the MCP
-   * endpoint.
-   */
-  private function dispatchSubscriberException(\Throwable $throwable): ExceptionEvent {
-    $subscriber = new McpExceptionSubscriber(
-      $this->container->get('current_user'),
-      new RouteMatch('mcp_server.handle', new Route('/mcp')),
-      $this->container->get('logger.channel.mcp_server'),
-    );
-
-    $event = new ExceptionEvent(
-      $this->container->get('http_kernel'),
-      Request::create('/mcp', 'POST'),
-      HttpKernelInterface::MAIN_REQUEST,
-      $throwable,
-    );
-    $subscriber->onException($event);
-    return $event;
   }
 
   /**

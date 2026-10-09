@@ -1,9 +1,9 @@
 ---
 type: map
-title: Tool-call authorization via Mcp\Event\RequestEvent
+title: Tool-call authorization via PSR-15 transport middleware
 description: >-
-  Auth runs ahead of dispatch; subscribers throw McpAuthorizationDeniedException
-  with an HTTP status hint to deny.
+  Authorization runs in the HTTP transport stack ahead of SDK dispatch; a
+  tagged PSR-15 middleware answers denials with its own response.
 tags:
   - auth
   - events
@@ -16,6 +16,6 @@ kk_relates_to: []
 kk_depends_on: []
 kk_confidence: high
 ---
-Authorization for tool calls runs before SDK dispatch through `Mcp\Event\RequestEvent`. Subscribers (custom modules, or the OAuth2 companion project) inspect the request, look up any backing configuration they define, and throw `McpAuthorizationDeniedException` with an HTTP status hint to deny.
+Authorization for tool calls runs in the PSR-15 middleware stack that `McpServerController::handle()` hands to `StreamableHttpTransport`, ahead of SDK dispatch. Modules (custom code, or the OAuth2 companion project) register a middleware by tagging a service with `mcp_server.transport_middleware` and inspect the PSR-7 request there.
 
-On failure the exception propagates to the controller, which translates it to the appropriate HTTP status code.
+A denying middleware returns its own PSR-7 response instead of calling the next handler, so the denial never enters SDK dispatch and never reaches Drupal's kernel exception path. `Mcp\Event\RequestEvent` is not an authorization hook: up to mcp/sdk 0.8 the SDK catches every throwable per message and answers JSON-RPC -32603, and with php-sdk#528 the throw escapes to core as a 500, so throwing from a subscriber cannot deny a call.
