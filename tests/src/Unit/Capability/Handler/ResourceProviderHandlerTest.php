@@ -20,7 +20,6 @@ use Drupal\Tests\UnitTestCase;
 use Mcp\Schema\Content\BlobResourceContents;
 use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Server\ClientGateway;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -33,14 +32,23 @@ final class ResourceProviderHandlerTest extends UnitTestCase {
 
   /**
    * Both handlers convert text and blobs without losing content metadata.
+   */
+  public function testContentMetadata(): void {
+    $this->assertContentMetadata(FALSE, FALSE);
+    $this->assertContentMetadata(FALSE, TRUE);
+    $this->assertContentMetadata(TRUE, FALSE);
+    $this->assertContentMetadata(TRUE, TRUE);
+  }
+
+  /**
+   * Checks content metadata on fresh and cached reads for one handler.
    *
    * @param bool $template
    *   Whether to use the resource template handler.
    * @param bool $blob
    *   Whether to supply blob content.
    */
-  #[DataProvider('contentProvider')]
-  public function testContentMetadata(bool $template, bool $blob): void {
+  private function assertContentMetadata(bool $template, bool $blob): void {
     $uri = 'ui://test/app';
     $content = [
       'uri' => $uri,
@@ -77,18 +85,6 @@ final class ResourceProviderHandlerTest extends UnitTestCase {
       $this->assertInstanceOf($blob ? BlobResourceContents::class : TextResourceContents::class, $result);
       $this->assertEquals($content, $result->jsonSerialize());
     }
-  }
-
-  /**
-   * Covers both content types in both resource handlers.
-   */
-  public static function contentProvider(): array {
-    return [
-      'resource text' => [FALSE, FALSE],
-      'resource blob' => [FALSE, TRUE],
-      'template text' => [TRUE, FALSE],
-      'template blob' => [TRUE, TRUE],
-    ];
   }
 
 }
