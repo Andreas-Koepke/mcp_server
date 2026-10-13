@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\PrivateKey;
 use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\Core\Site\Settings;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceProviderHandler;
@@ -121,6 +124,8 @@ final class McpServerFactory {
    *   The discovery cache backend (cache.discovery).
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler, for the instructions alter hook.
+   * @param \Drupal\Core\PrivateKey $privateKey
+   *   The private key, for signing the multi round-trip request state.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -137,6 +142,7 @@ final class McpServerFactory {
     private readonly ResourceContentCache $resourceContentCache,
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
+    private readonly PrivateKey $privateKey,
   ) {}
 
   /**
@@ -192,6 +198,12 @@ final class McpServerFactory {
         new ShieldedReferenceHandler(new ReferenceHandler($this->container)),
       );
 
+    // mcp/sdk 0.7 predates protocol 2026-07-28 and has no request state.
+    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
+    if (method_exists($builder, 'setRequestState')) {
+      $builder->setRequestState($this->requestStateKey());
+    }
+
     $this->registerTools($builder);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
@@ -228,6 +240,20 @@ final class McpServerFactory {
       );
       throw $e;
     }
+  }
+
+  /**
+   * Derives the key that signs the multi round-trip request state.
+   *
+   * On protocol 2026-07-28 a tool that elicits more than once carries earlier
+   * answers to the next round in a requestState the client echoes back. The
+   * retry can reach any web head, so the key comes from secrets they share.
+   *
+   * @return string
+   *   The signing key.
+   */
+  private function requestStateKey(): string {
+    return Crypt::hmacBase64('mcp_server.request_state', $this->privateKey->get() . Settings::getHashSalt());
   }
 
   /**

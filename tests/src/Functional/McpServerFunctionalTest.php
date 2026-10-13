@@ -7,6 +7,7 @@ namespace Drupal\Tests\mcp_server\Functional;
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
 use GuzzleHttp\Psr7\Utils;
+use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Http\Message\StreamInterface;
@@ -86,6 +87,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertPromptArgumentCompletion();
     $this->assertResourceArgumentCompletion();
     $this->assertElicitationAnswerResumesToolPromptly();
+    $this->assertMultiRoundElicitationCarriesEarlierAnswers();
   }
 
   /**
@@ -359,6 +361,82 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       ['color' => 'teal'],
       Json::decode($body['result']['content'][0]['text'])['data'],
     );
+  }
+
+  /**
+   * A tool that elicits twice gets both answers on protocol 2026-07-28.
+   *
+   * Each question ends the request, and the client sends the call again with
+   * the answer. The client only echoes the latest answer, so the first one
+   * reaches the last round in the signed requestState.
+   */
+  private function assertMultiRoundElicitationCarriesEarlierAnswers(): void {
+    // mcp/sdk 0.7 does not serve the 2026-07-28 era.
+    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
+    if (!method_exists(StreamableHttpTransport::class, 'handshakeMiddleware')) {
+      return;
+    }
+
+    $first = $this->callModernTool('test_eliciting_twice', []);
+    $this->assertSame('input_required', $first['result']['resultType'] ?? NULL, Json::encode($first));
+    $this->assertSame(['color'], array_keys($first['result']['inputRequests']));
+
+    $second = $this->callModernTool('test_eliciting_twice', [
+      'inputResponses' => [
+        'color' => ['action' => 'accept', 'content' => ['color' => 'teal']],
+      ],
+    ]);
+    $this->assertSame(['size'], array_keys($second['result']['inputRequests'] ?? []), Json::encode($second));
+    $this->assertIsString($second['result']['requestState']);
+
+    $last = $this->callModernTool('test_eliciting_twice', [
+      'inputResponses' => [
+        'size' => ['action' => 'accept', 'content' => ['size' => 'large']],
+      ],
+      'requestState' => $second['result']['requestState'],
+    ]);
+    $this->assertFalse($last['result']['isError'] ?? TRUE, Json::encode($last));
+    $this->assertSame(
+      ['color' => 'teal', 'size' => 'large'],
+      Json::decode($last['result']['content'][0]['text'])['data'],
+    );
+  }
+
+  /**
+   * Sends a protocol 2026-07-28 tools/call, which carries no session.
+   *
+   * @param string $name
+   *   The tool name.
+   * @param array $round
+   *   The multi round-trip params: inputResponses and requestState.
+   */
+  private function callModernTool(string $name, array $round): array {
+    $version = '2026-07-28';
+    $response = $this->drupalPost('/mcp', Json::encode([
+      'jsonrpc' => '2.0',
+      'method' => 'tools/call',
+      'params' => [
+        'name' => $name,
+        'arguments' => new \stdClass(),
+        '_meta' => [
+          'io.modelcontextprotocol/protocolVersion' => $version,
+          'io.modelcontextprotocol/clientCapabilities' => [
+            'elicitation' => new \stdClass(),
+          ],
+        ],
+      ] + $round,
+      'id' => 600,
+    ]), [
+      'Content-Type' => 'application/json',
+      'Accept' => 'application/json, text/event-stream',
+      'MCP-Protocol-Version' => $version,
+      'Mcp-Method' => 'tools/call',
+      'Mcp-Name' => $name,
+    ]);
+
+    $body = $response->getBody()->getContents();
+    $this->assertSame(200, $response->getStatusCode(), $body);
+    return Json::decode($body);
   }
 
   /**

@@ -63,6 +63,7 @@ services:
       - '@mcp_server.resource_content_cache'
       - '@cache.discovery'
       - '@module_handler'
+      - '@private_key'
 
   # MCP Server.
   # The main server instance created by the factory.
