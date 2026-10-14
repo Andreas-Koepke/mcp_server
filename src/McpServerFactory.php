@@ -261,7 +261,7 @@ final class McpServerFactory {
 
       $registry ??= new SkillRegistry();
       $provider ??= new SkillProvider();
-      // Use the SDK's returned manifests to check ownership without rescanning.
+      // Check ownership using SDK manifests without scanning the files again.
       // A conflicting build is discarded before any resources can be served.
       foreach ($provider->registerInto($builder, $registry, $directory) as $skill) {
         if (!is_array($skill->resources)) {

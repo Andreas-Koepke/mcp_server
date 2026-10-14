@@ -16,6 +16,8 @@ use Symfony\Component\Uid\Uuid;
  * Tests enabled-module directory registration through the SDK Skills API.
  *
  * The registered-directory test requires the proposed php-sdk#372 API.
+ *
+ * @group mcp_server
  */
 #[Group('mcp_server')]
 #[RunTestsInSeparateProcesses]
