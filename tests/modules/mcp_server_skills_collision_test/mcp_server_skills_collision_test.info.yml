@@ -1,0 +1,7 @@
+name: 'mcp_server_skills_collision_test'
+type: module
+description: 'Tests conventional SDK skill directory discovery.'
+package: Testing
+core_version_requirement: ^11
+dependencies:
+  - mcp_server:mcp_server
