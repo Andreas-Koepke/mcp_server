@@ -92,6 +92,32 @@ final class McpServerTest extends KernelTestBase {
   }
 
   /**
+   * An inaccessible duplicate does not hide an accessible tool with that name.
+   */
+  public function testAccessIsCheckedBeforeDuplicateNamesAreDiscarded(): void {
+    $state = $this->container->get('state');
+    $manager = $this->container->get('plugin.manager.mcp_server.tool');
+    $state->set('mcp_server_test.duplicate_tool_names', TRUE);
+    $manager->clearCachedDefinitions();
+
+    try {
+      $definitions = $manager->getDefinitions();
+      $this->assertSame('test_duplicate_name', $definitions['test_echo']->id());
+      $this->assertSame('test_duplicate_name', $definitions['test_permission_gated']->id());
+      $account = $this->container->get('current_user');
+      $this->assertFalse($manager->createInstance('test_echo')->checkAccess($account)->isAllowed());
+      $this->assertTrue($manager->createInstance('test_permission_gated')->checkAccess($account)->isAllowed());
+      $names = $this->listToolNames('/mcp/default');
+    }
+    finally {
+      $state->delete('mcp_server_test.duplicate_tool_names');
+      $manager->clearCachedDefinitions();
+    }
+
+    $this->assertContains('test_duplicate_name', $names);
+  }
+
+  /**
    * Listed tools pull in their providing module as a dependency.
    */
   public function testToolDependencies(): void {

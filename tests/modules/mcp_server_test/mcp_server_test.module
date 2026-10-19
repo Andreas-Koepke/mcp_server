@@ -1,0 +1,42 @@
+<?php
+
+/**
+ * @file
+ * Contains test hooks for the MCP server module.
+ */
+
+declare(strict_types=1);
+
+use Drupal\mcp_server\Definition\ToolDefinition;
+
+/**
+ * Implements hook_mcp_server_tool_alter().
+ */
+function mcp_server_test_mcp_server_tool_alter(array &$definitions): void {
+  if (!\Drupal::state()->get('mcp_server_test.duplicate_tool_names')) {
+    return;
+  }
+
+  $echo_definition = $definitions['test_echo'];
+  $permission_definition = $definitions['test_permission_gated'];
+  $rename = static function (ToolDefinition $definition): ToolDefinition {
+    $renamed = new ToolDefinition(
+      id: 'test_duplicate_name',
+      label: $definition->label,
+      description: $definition->description,
+      module_dependencies: $definition->module_dependencies,
+      inputSchema: $definition->inputSchema,
+      outputSchema: $definition->outputSchema,
+      readOnly: $definition->readOnly,
+      destructive: $definition->destructive,
+      idempotent: $definition->idempotent,
+      openWorld: $definition->openWorld,
+    );
+    $renamed->setClass($definition->getClass());
+    $renamed->setProvider($definition->getProvider());
+    return $renamed;
+  };
+
+  $definitions['test_echo'] = $rename($permission_definition);
+  $definitions['test_permission_gated'] = $rename($echo_definition);
+}
