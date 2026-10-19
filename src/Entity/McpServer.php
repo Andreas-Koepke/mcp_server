@@ -12,7 +12,6 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
-use Drupal\mcp_server\Session\SessionStoreFactory;
 
 /**
  * Defines an MCP server: a named tool set served at its own endpoint.
@@ -349,11 +348,7 @@ final class McpServer extends ConfigEntityBase {
    *   The server machine name whose sessions to delete.
    */
   private static function deleteSessionCollection(string $id): void {
-    // SharedTempStoreFactory namespaces its collections with
-    // 'tempstore.shared.'; see SessionStoreFactory for the per-server name.
-    \Drupal::service('keyvalue.expirable')
-      ->get('tempstore.shared.' . SessionStoreFactory::COLLECTION_PREFIX . $id)
-      ->deleteAll();
+    \Drupal::service('mcp_server.session_store.factory')->deleteSessions($id);
   }
 
   /**

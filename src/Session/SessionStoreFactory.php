@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Session;
 
+use Drupal\Core\KeyValueStore\KeyValueExpirableFactoryInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\TempStore\SharedTempStoreFactory;
 use Drupal\mcp_server\Entity\McpServer;
@@ -22,13 +23,14 @@ final class SessionStoreFactory {
   /**
    * Prefix for per-server session collections.
    *
-   * McpServer::postDelete()/postSave() delete a server's collection through
-   * this constant, so the naming lives in exactly one place.
+   * Entity lifecycle hooks delete collections through this factory, keeping
+   * the collection name in one place.
    */
   public const COLLECTION_PREFIX = 'mcp_sessions.';
 
   public function __construct(
     private readonly SharedTempStoreFactory $tempStoreFactory,
+    private readonly KeyValueExpirableFactoryInterface $keyValueExpirableFactory,
     private readonly AccountProxyInterface $currentUser,
     private readonly LoggerInterface $logger,
   ) {}
@@ -38,6 +40,12 @@ final class SessionStoreFactory {
    *
    * The store resolves its SharedTempStore per operation so the recorded
    * owner follows account switches made after this call.
+   *
+   * @param \Drupal\mcp_server\Entity\McpServer $server
+   *   The MCP server.
+   *
+   * @return \Mcp\Server\Session\SessionStoreInterface
+   *   The session store for the server.
    */
   public function get(McpServer $server): SessionStoreInterface {
     return new SharedTempStoreSessionStore(
@@ -46,6 +54,15 @@ final class SessionStoreFactory {
       $this->currentUser,
       $this->logger,
     );
+  }
+
+  /**
+   * Deletes all sessions for a server ID.
+   */
+  public function deleteSessions(string $id): void {
+    $this->keyValueExpirableFactory
+      ->get('tempstore.shared.' . self::COLLECTION_PREFIX . $id)
+      ->deleteAll();
   }
 
 }
