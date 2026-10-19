@@ -81,6 +81,17 @@ final class McpServerTest extends KernelTestBase {
   }
 
   /**
+   * A tool that fails its enabled check does not block other tools.
+   */
+  public function testMisconfiguredToolDoesNotBlockOtherTools(): void {
+    $factory = $this->container->get('mcp_server.server.factory');
+    $exposed = $factory->exposedTools(McpServer::load('default'));
+
+    $this->assertArrayHasKey('test_echo', $exposed);
+    $this->assertArrayNotHasKey('test_throwing_enabled', $exposed);
+  }
+
+  /**
    * Listed tools pull in their providing module as a dependency.
    */
   public function testToolDependencies(): void {
