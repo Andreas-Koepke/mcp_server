@@ -120,7 +120,7 @@ final class McpServer extends ConfigEntityBase {
    * Gets the version reported in the initialize handshake.
    */
   public function getServerVersion(): string {
-    return $this->server_version ?? throw new \LogicException('The MCP server version is missing.');
+    return $this->server_version ?: '1.0.0';
   }
 
   /**
@@ -134,7 +134,7 @@ final class McpServer extends ConfigEntityBase {
    * Gets the maximum number of items per paginated response.
    */
   public function getPaginationLimit(): int {
-    return $this->pagination_limit ?? throw new \LogicException('The MCP server pagination limit is missing.');
+    return $this->pagination_limit ?: 50;
   }
 
   /**

@@ -85,6 +85,40 @@ final class CreateDefaultServerPostUpdateTest extends KernelTestBase {
   }
 
   /**
+   * Empty legacy settings become the shipped defaults.
+   */
+  public function testEmptyLegacySettingsUseDefaults(): void {
+    $this->seedPreEntitySettings([
+      'server_name' => '',
+      'server_version' => '',
+      'server_instructions' => '',
+      'pagination_limit' => 0,
+    ]);
+
+    mcp_server_post_update_create_default_server();
+
+    $server = McpServer::load('default');
+    $this->assertSame('Drupal MCP Server', $server->label());
+    $this->assertSame('1.0.0', $server->getServerVersion());
+    $this->assertSame(50, $server->getPaginationLimit());
+  }
+
+  /**
+   * Missing entity metadata falls back to the shipped defaults.
+   */
+  public function testMissingServerMetadataUsesDefaults(): void {
+    $server = McpServer::create([
+      'id' => 'missing',
+      'label' => 'Missing',
+      'server_version' => NULL,
+      'pagination_limit' => NULL,
+    ]);
+
+    $this->assertSame('1.0.0', $server->getServerVersion());
+    $this->assertSame(50, $server->getPaginationLimit());
+  }
+
+  /**
    * A site that already has the default server keeps it untouched.
    */
   public function testKeepsExistingDefaultServer(): void {

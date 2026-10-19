@@ -25,12 +25,15 @@ function mcp_server_post_update_create_default_server(): void {
     // "no instructions", so an untouched site ends up identical to a fresh
     // install.
     $instructions = $settings->get('server_instructions');
+    $server_name = $settings->get('server_name');
+    $server_version = $settings->get('server_version');
+    $pagination_limit = $settings->get('pagination_limit');
     McpServer::create([
       'id' => 'default',
-      'label' => $settings->get('server_name') ?? 'Drupal MCP Server',
-      'server_version' => $settings->get('server_version') ?? '1.0.0',
+      'label' => is_string($server_name) && $server_name !== '' ? $server_name : 'Drupal MCP Server',
+      'server_version' => is_string($server_version) && $server_version !== '' ? $server_version : '1.0.0',
       'server_instructions' => is_string($instructions) && $instructions !== '' ? $instructions : NULL,
-      'pagination_limit' => $settings->get('pagination_limit') ?? 50,
+      'pagination_limit' => is_int($pagination_limit) && $pagination_limit > 0 ? $pagination_limit : 50,
     ])->save();
   }
 
