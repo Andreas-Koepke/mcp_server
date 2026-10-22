@@ -64,6 +64,7 @@ interface ResourceProviderInterface extends PluginInspectionInterface {
    *   - description: string - Resource description (optional).
    *   - mimeType: string - MIME type of resource content (optional).
    *   - size: int - Advertised size in bytes (optional).
+   *   - meta: array - Optional descriptor metadata serialized as _meta.
    */
   public function getResources(): array;
 

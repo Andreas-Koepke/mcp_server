@@ -8,6 +8,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Mcp\Capability\Registry\ResourceReference;
 use Mcp\Capability\RegistryInterface;
 use Mcp\Exception\ResourceNotFoundException;
+use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\ReadResourceHandler;
 use Mcp\Server\Session\SessionInterface;
@@ -84,6 +85,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $this->assertSame('test://hello', $reference->resource->uri);
     $this->assertSame('Hello', $reference->resource->name);
     $this->assertSame('application/json', $reference->resource->mimeType);
+    $this->assertSame(['test/custom' => 'descriptor'], $reference->resource->meta);
   }
 
   /**
@@ -97,10 +99,11 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     assert($reference instanceof ResourceReference);
 
     $result = ($reference->handler)($this->argumentBag('test://hello'));
-    $this->assertIsArray($result);
-    $this->assertSame('test://hello', $result['uri']);
-    $this->assertSame('application/json', $result['mimeType']);
-    $this->assertSame('{"hello":"world"}', $result['text']);
+    $this->assertInstanceOf(TextResourceContents::class, $result);
+    $this->assertSame('test://hello', $result->uri);
+    $this->assertSame('application/json', $result->mimeType);
+    $this->assertSame('{"hello":"world"}', $result->text);
+    $this->assertSame(['test/custom' => 'content'], $result->meta);
   }
 
   /**
@@ -165,8 +168,9 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $first = ($reference->handler)($this->argumentBag('test://hello'));
     $second = ($reference->handler)($this->argumentBag('test://hello'));
 
-    $this->assertIsArray($first);
-    $this->assertSame($first, $second);
+    $this->assertInstanceOf(TextResourceContents::class, $first);
+    $this->assertEquals($first, $second);
+    $this->assertSame(['test/custom' => 'content'], $second->meta);
 
     $count = $this->container->get('state')
       ->get('test_resource.get_content_call_count', 0);

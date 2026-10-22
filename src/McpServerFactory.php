@@ -33,6 +33,7 @@ use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
 use Mcp\Capability\Registry\ReferenceHandler;
 use Mcp\Capability\Tool\NameValidator;
+use Mcp\Schema\Extension\Apps\McpApps;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
 use Mcp\Schema\ResourceDefinition;
@@ -204,6 +205,8 @@ final class McpServerFactory {
       $builder->setRequestState($this->requestStateKey());
     }
 
+    $builder->enableExtension(new McpApps());
+
     $this->registerTools($builder);
     $this->registerPrompts($builder);
     $this->registerResources($builder);
@@ -324,6 +327,7 @@ final class McpServerFactory {
           description: (string) $definition->description,
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
+          meta: $definition->meta ?: NULL,
         );
         $builder->add($tool, $plugin);
       }
@@ -683,6 +687,7 @@ final class McpServerFactory {
           name: $resource_data['name'],
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
+          meta: $resource_data['meta'] ?? NULL,
         );
         $builder->add($template, $handler, $completion_providers);
       }
@@ -753,6 +758,7 @@ final class McpServerFactory {
           description: $resource_data['description'] ?? '',
           mimeType: $resource_data['mimeType'] ?? 'application/json',
           size: $resource_data['size'] ?? NULL,
+          meta: $resource_data['meta'] ?? NULL,
         );
         $builder->add($resource, $handler);
       }

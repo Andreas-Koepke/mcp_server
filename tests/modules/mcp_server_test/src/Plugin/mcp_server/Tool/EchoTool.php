@@ -60,6 +60,7 @@ use Mcp\Server\ClientGateway;
   destructive: FALSE,
   idempotent: TRUE,
   openWorld: FALSE,
+  meta: ['ui' => ['resourceUri' => 'ui://test/app'], 'test/custom' => 7],
 )]
 final class EchoTool extends ToolPluginBase {
 
