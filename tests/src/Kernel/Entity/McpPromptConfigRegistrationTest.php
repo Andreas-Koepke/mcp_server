@@ -10,7 +10,6 @@ use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -87,7 +86,7 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
    *   The names from prompts/list.
    */
   private function listPromptNames(): array {
-    $initialized = $this->doRequest($this->buildRequest('initialize', [
+    $initialized = $this->doRequest($this->buildJsonRpcRequest('initialize', [
       'protocolVersion' => '2025-06-18',
       'capabilities' => [],
       'clientInfo' => ['name' => 'prompt-registration', 'version' => '1.0'],
@@ -95,36 +94,10 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
     $session_id = $initialized->headers->get('Mcp-Session-Id');
     $this->assertNotEmpty($session_id);
 
-    $response = $this->doRequest($this->buildRequest('prompts/list', [], $session_id));
+    $response = $this->doRequest($this->buildJsonRpcRequest('prompts/list', [], $session_id));
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     return array_column($body['result']['prompts'], 'name');
-  }
-
-  /**
-   * Builds a POST request to /mcp with a JSON-RPC payload.
-   *
-   * @param string $method
-   *   JSON-RPC method name.
-   * @param array<string, mixed> $params
-   *   Method parameters.
-   * @param string|null $session_id
-   *   The Mcp-Session-Id header value, if any.
-   */
-  private function buildRequest(string $method, array $params, ?string $session_id = NULL): Request {
-    $server = [
-      'CONTENT_TYPE' => 'application/json',
-      'HTTP_ACCEPT' => 'application/json, text/event-stream',
-    ];
-    if ($session_id !== NULL) {
-      $server['HTTP_MCP_SESSION_ID'] = $session_id;
-    }
-    return Request::create('/mcp', 'POST', [], [], [], $server, json_encode([
-      'jsonrpc' => '2.0',
-      'id' => 1,
-      'method' => $method,
-      'params' => $params,
-    ], JSON_THROW_ON_ERROR));
   }
 
 }

@@ -11,7 +11,6 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -96,7 +95,7 @@ final class FiberShieldTest extends KernelTestBase {
    *   The decoded JSON-RPC response.
    */
   private function assertJsonResult(string $method, array $params): array {
-    $initialized = $this->doRequest($this->buildRequest('initialize', [
+    $initialized = $this->doRequest($this->buildJsonRpcRequest('initialize', [
       'protocolVersion' => '2025-06-18',
       'capabilities' => [],
       'clientInfo' => ['name' => 'fiber-shield', 'version' => '1.0'],
@@ -104,32 +103,13 @@ final class FiberShieldTest extends KernelTestBase {
     $session_id = $initialized->headers->get('Mcp-Session-Id');
     $this->assertNotEmpty($session_id);
 
-    $response = $this->doRequest($this->buildRequest($method, $params, $session_id));
+    $response = $this->doRequest($this->buildJsonRpcRequest($method, $params, $session_id));
 
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $method);
     $this->assertStringStartsWith('application/json', (string) $response->headers->get('Content-Type'), $method);
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertArrayHasKey('result', $body, $method);
     return $body;
-  }
-
-  /**
-   * Builds a POST to /mcp that accepts both JSON and an event stream.
-   */
-  private function buildRequest(string $method, array $params, ?string $session_id = NULL): Request {
-    $server = [
-      'CONTENT_TYPE' => 'application/json',
-      'HTTP_ACCEPT' => 'application/json, text/event-stream',
-    ];
-    if ($session_id !== NULL) {
-      $server['HTTP_MCP_SESSION_ID'] = $session_id;
-    }
-    return Request::create('/mcp', 'POST', [], [], [], $server, json_encode([
-      'jsonrpc' => '2.0',
-      'id' => 1,
-      'method' => $method,
-      'params' => $params,
-    ], JSON_THROW_ON_ERROR));
   }
 
 }

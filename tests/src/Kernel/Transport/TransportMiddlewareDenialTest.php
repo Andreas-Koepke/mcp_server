@@ -14,7 +14,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -78,14 +77,14 @@ final class TransportMiddlewareDenialTest extends KernelTestBase {
     $session_id = $this->initialize();
 
     // Unarmed, the same stack serves the call.
-    $served = $this->doRequest($this->buildRequest('tools/call', $this->echoParams(), $session_id, 7));
+    $served = $this->doRequest($this->buildJsonRpcRequest('tools/call', $this->echoParams(), $session_id, id: 7));
     $this->assertSame(Response::HTTP_OK, $served->getStatusCode(), (string) $served->getContent());
     $body = json_decode((string) $served->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertArrayHasKey('result', $body);
     $this->assertStringContainsString('hello', json_encode($body['result'], JSON_THROW_ON_ERROR));
 
     $this->container->get('state')->set(StateArmedDenyingMiddleware::STATE_KEY, $status);
-    $denied = $this->doRequest($this->buildRequest('tools/call', $this->echoParams(), $session_id, 42));
+    $denied = $this->doRequest($this->buildJsonRpcRequest('tools/call', $this->echoParams(), $session_id, id: 42));
 
     $this->assertSame($status, $denied->getStatusCode(), (string) $denied->getContent());
     $this->assertSame($challenge, $denied->headers->get('WWW-Authenticate'));
@@ -98,7 +97,7 @@ final class TransportMiddlewareDenialTest extends KernelTestBase {
     // Other methods keep flowing to the SDK while the middleware is armed.
     // The middleware decoded this body to check the method, so this also
     // shows the SDK can still read it.
-    $listed = $this->doRequest($this->buildRequest('tools/list', [], $session_id, 43));
+    $listed = $this->doRequest($this->buildJsonRpcRequest('tools/list', [], $session_id, id: 43));
     $this->assertSame(Response::HTTP_OK, $listed->getStatusCode(), (string) $listed->getContent());
     $body = json_decode((string) $listed->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertArrayHasKey('tools', $body['result']);
@@ -113,7 +112,7 @@ final class TransportMiddlewareDenialTest extends KernelTestBase {
   public function testDenialNeedsNoSession(): void {
     $this->container->get('state')->set(StateArmedDenyingMiddleware::STATE_KEY, 401);
 
-    $denied = $this->doRequest($this->buildRequest('tools/call', $this->echoParams(), NULL, 1));
+    $denied = $this->doRequest($this->buildJsonRpcRequest('tools/call', $this->echoParams()));
 
     $this->assertSame(Response::HTTP_UNAUTHORIZED, $denied->getStatusCode(), (string) $denied->getContent());
     $this->assertSame('Bearer realm="mcp_server"', $denied->headers->get('WWW-Authenticate'));
@@ -123,11 +122,11 @@ final class TransportMiddlewareDenialTest extends KernelTestBase {
    * Opens a session and returns its id.
    */
   private function initialize(): string {
-    $initialized = $this->doRequest($this->buildRequest('initialize', [
+    $initialized = $this->doRequest($this->buildJsonRpcRequest('initialize', [
       'protocolVersion' => '2025-06-18',
       'capabilities' => [],
       'clientInfo' => ['name' => 'middleware-denial', 'version' => '1.0'],
-    ], NULL, 1));
+    ]));
     $this->assertSame(Response::HTTP_OK, $initialized->getStatusCode(), (string) $initialized->getContent());
     $session_id = $initialized->headers->get('Mcp-Session-Id');
     $this->assertNotEmpty($session_id);
@@ -142,34 +141,6 @@ final class TransportMiddlewareDenialTest extends KernelTestBase {
    */
   private function echoParams(): array {
     return ['name' => 'test_echo', 'arguments' => ['message' => 'hello']];
-  }
-
-  /**
-   * Builds a POST to /mcp that accepts both JSON and an event stream.
-   *
-   * @param string $method
-   *   JSON-RPC method name.
-   * @param array<string, mixed> $params
-   *   Method parameters.
-   * @param string|null $session_id
-   *   Optional Mcp-Session-Id header value.
-   * @param int $id
-   *   JSON-RPC request id, echoed back by every response shape under test.
-   */
-  private function buildRequest(string $method, array $params, ?string $session_id, int $id): Request {
-    $server = [
-      'CONTENT_TYPE' => 'application/json',
-      'HTTP_ACCEPT' => 'application/json, text/event-stream',
-    ];
-    if ($session_id !== NULL) {
-      $server['HTTP_MCP_SESSION_ID'] = $session_id;
-    }
-    return Request::create('/mcp', 'POST', [], [], [], $server, json_encode([
-      'jsonrpc' => '2.0',
-      'id' => $id,
-      'method' => $method,
-      'params' => $params,
-    ], JSON_THROW_ON_ERROR));
   }
 
 }

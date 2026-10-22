@@ -12,7 +12,6 @@ use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Kernel tests for the MCP-Protocol-Version check on the HTTP endpoint.
@@ -61,7 +60,7 @@ final class ProtocolVersionTest extends KernelTestBase {
         'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
         'io.modelcontextprotocol/clientCapabilities' => new \stdClass(),
       ],
-    ], '2026-07-28');
+    ], protocol_version: '2026-07-28');
     $request->headers->set('Mcp-Method', 'server/discover');
     $response = $this->doRequest($request);
 
@@ -75,7 +74,7 @@ final class ProtocolVersionTest extends KernelTestBase {
    * A handshake-era request with an unknown version header is still refused.
    */
   public function testUnsupportedVersionHeaderIsRejected(): void {
-    $response = $this->doRequest($this->buildJsonRpcRequest('tools/list', [], '2099-01-01'));
+    $response = $this->doRequest($this->buildJsonRpcRequest('tools/list', protocol_version: '2099-01-01'));
 
     $this->assertSame(400, $response->getStatusCode(), (string) $response->getContent());
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
@@ -83,31 +82,6 @@ final class ProtocolVersionTest extends KernelTestBase {
     // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
     $expected_code = method_exists(StreamableHttpTransport::class, 'handshakeMiddleware') ? -32022 : -32602;
     $this->assertSame($expected_code, $body['error']['code']);
-  }
-
-  /**
-   * Builds a POST request to /mcp with a JSON-RPC payload.
-   *
-   * @param string $method
-   *   JSON-RPC method name.
-   * @param array<string, mixed> $params
-   *   Method parameters.
-   * @param string $protocolVersion
-   *   The MCP-Protocol-Version header value.
-   */
-  private function buildJsonRpcRequest(string $method, array $params, string $protocolVersion): Request {
-    return Request::create(
-      '/mcp',
-      'POST',
-      [],
-      [],
-      [],
-      [
-        'CONTENT_TYPE' => 'application/json',
-        'HTTP_MCP_PROTOCOL_VERSION' => $protocolVersion,
-      ],
-      json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], JSON_THROW_ON_ERROR),
-    );
   }
 
 }

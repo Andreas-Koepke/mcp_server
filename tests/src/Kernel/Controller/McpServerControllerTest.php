@@ -16,7 +16,6 @@ use Mcp\Server\Session\InMemorySessionStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
@@ -251,32 +250,6 @@ final class McpServerControllerTest extends KernelTestBase {
     $this->assertInstanceOf(StreamedResponse::class, $response);
 
     return [$response, 'mcp_session:' . hash('sha256', $session_id)];
-  }
-
-  /**
-   * Builds a POST request to /mcp with a JSON-RPC payload.
-   *
-   * @param string $method
-   *   JSON-RPC method name.
-   * @param array<string, mixed> $params
-   *   Method parameters.
-   * @param string|null $sessionId
-   *   Optional Mcp-Session-Id header value.
-   */
-  private function buildJsonRpcRequest(string $method, array $params = [], ?string $sessionId = NULL): Request {
-    $server = ['CONTENT_TYPE' => 'application/json'];
-    if ($sessionId !== NULL) {
-      $server['HTTP_MCP_SESSION_ID'] = $sessionId;
-    }
-    return Request::create(
-      '/mcp',
-      'POST',
-      [],
-      [],
-      [],
-      $server,
-      json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], JSON_THROW_ON_ERROR),
-    );
   }
 
 }

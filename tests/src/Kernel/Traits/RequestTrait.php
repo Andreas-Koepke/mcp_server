@@ -8,11 +8,52 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Passes requests through the HTTP kernel inside kernel tests.
+ * Builds JSON-RPC requests and passes them through the HTTP kernel.
  *
- * Mirrors \Drupal\Tests\canvas\Kernel\Traits\RequestTrait.
+ * Its doRequest() mirrors \Drupal\Tests\canvas\Kernel\Traits\RequestTrait.
  */
 trait RequestTrait {
+
+  /**
+   * Builds a POST request to /mcp with a JSON-RPC payload.
+   *
+   * Accepts both JSON and an event stream, as MCP clients must.
+   *
+   * @param string $method
+   *   JSON-RPC method name.
+   * @param array<string, mixed> $params
+   *   Method parameters.
+   * @param string|null $session_id
+   *   The Mcp-Session-Id header value, if any.
+   * @param string|null $protocol_version
+   *   The MCP-Protocol-Version header value, if any.
+   * @param int $id
+   *   JSON-RPC request id.
+   */
+  protected function buildJsonRpcRequest(
+    string $method,
+    array $params = [],
+    ?string $session_id = NULL,
+    ?string $protocol_version = NULL,
+    int $id = 1,
+  ): Request {
+    $server = [
+      'CONTENT_TYPE' => 'application/json',
+      'HTTP_ACCEPT' => 'application/json, text/event-stream',
+    ];
+    if ($session_id !== NULL) {
+      $server['HTTP_MCP_SESSION_ID'] = $session_id;
+    }
+    if ($protocol_version !== NULL) {
+      $server['HTTP_MCP_PROTOCOL_VERSION'] = $protocol_version;
+    }
+    return Request::create('/mcp', 'POST', [], [], [], $server, json_encode([
+      'jsonrpc' => '2.0',
+      'id' => $id,
+      'method' => $method,
+      'params' => $params,
+    ], JSON_THROW_ON_ERROR));
+  }
 
   /**
    * Passes a request to the HTTP kernel and returns the response.

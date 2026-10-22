@@ -9,7 +9,6 @@ use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
-use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Tests the JSON-RPC errors a resources/read answers over the /mcp endpoint.
@@ -107,35 +106,6 @@ final class ResourceReadErrorTest extends KernelTestBase {
         ],
       ])
       ->save();
-  }
-
-  /**
-   * Builds a POST request to /mcp with a JSON-RPC payload.
-   *
-   * @param string $method
-   *   JSON-RPC method name.
-   * @param array<string, mixed> $params
-   *   Method parameters.
-   * @param string|null $sessionId
-   *   Optional Mcp-Session-Id header value.
-   */
-  private function buildJsonRpcRequest(string $method, array $params = [], ?string $sessionId = NULL): Request {
-    $server = [
-      'CONTENT_TYPE' => 'application/json',
-      'HTTP_ACCEPT' => 'application/json, text/event-stream',
-    ];
-    if ($sessionId !== NULL) {
-      $server['HTTP_MCP_SESSION_ID'] = $sessionId;
-    }
-    return Request::create(
-      '/mcp',
-      'POST',
-      [],
-      [],
-      [],
-      $server,
-      json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], JSON_THROW_ON_ERROR),
-    );
   }
 
 }
