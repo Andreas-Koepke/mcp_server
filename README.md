@@ -234,6 +234,11 @@ The public API is:
   and `access mcp server prompts` permissions, and the `mcp_server.base_path`
   and `mcp_server.log_payloads` container parameters.
 
+Constructors aren't API, including those of the plugin base classes, so a
+minor release can add a constructor argument. To give a plugin more
+services, override `create()`, call `parent::create()`, and set them on the
+returned instance instead of overriding `__construct()`.
+
 Classes marked `@internal` are not API. Most of them adapt `mcp/sdk`
 internals and change whenever the SDK does. Controllers, event subscribers,
 and the other classes Drupal core's
