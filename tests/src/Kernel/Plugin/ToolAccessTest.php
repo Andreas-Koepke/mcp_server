@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server_test\Plugin\mcp_server\Tool\PermissionGatedTool;
+use Drupal\mcp_server_tool_access_test\Hook\TestToolAccessHooks;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests ToolPluginInterface::checkAccess() gating tools/list and tools/call.
+ * Tests tool access checks gating tools/list and tools/call.
+ *
+ * Covers ToolPluginInterface::checkAccess() and how
+ * hook_mcp_server_tool_access() combines with it.
  *
  * Drives the built server over memory streams so the assertions cover what a
  * client sees rather than the factory's internals.
@@ -29,7 +35,13 @@ final class ToolAccessTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['system', 'user', 'mcp_server', 'mcp_server_test'];
+  protected static $modules = [
+    'system',
+    'user',
+    'mcp_server',
+    'mcp_server_test',
+    'mcp_server_tool_access_test',
+  ];
 
   /**
    * {@inheritdoc}
@@ -41,6 +53,8 @@ final class ToolAccessTest extends KernelTestBase {
     $this->installConfig(['mcp_server']);
     // Keep uid 1 out of the way so created users do not get superuser access.
     $this->createUser([], 'superuser');
+    TestToolAccessHooks::$results = [];
+    TestToolAccessHooks::$accounts = [];
   }
 
   /**
@@ -49,7 +63,7 @@ final class ToolAccessTest extends KernelTestBase {
   public function testDeniedToolIsHiddenAndNotCallable(): void {
     $viewer = $this->createUser([], 'viewer');
 
-    [$list, $call] = $this->runSession($viewer);
+    [$list, $call] = $this->runSession($viewer, 'test_permission_gated');
 
     $this->assertNotContains('test_permission_gated', $list);
     $this->assertContains('test_no_input', $list);
@@ -63,7 +77,7 @@ final class ToolAccessTest extends KernelTestBase {
   public function testAllowedToolIsListedAndCallable(): void {
     $editor = $this->createUser([PermissionGatedTool::PERMISSION], 'editor');
 
-    [$list, $call] = $this->runSession($editor);
+    [$list, $call] = $this->runSession($editor, 'test_permission_gated');
 
     $this->assertContains('test_permission_gated', $list);
     $this->assertArrayNotHasKey('error', $call);
@@ -73,12 +87,54 @@ final class ToolAccessTest extends KernelTestBase {
   }
 
   /**
+   * The access hook can hide a tool but never reveal one the plugin denies.
+   */
+  public function testAccessHookOnlyNarrowsVisibility(): void {
+    $viewer = $this->createUser([], 'viewer');
+
+    $this->assertHookResultHidesTool($viewer, AccessResult::forbidden());
+    // Unlike entity access hooks, neutral is not "no opinion": NULL is.
+    $this->assertHookResultHidesTool($viewer, AccessResult::neutral());
+
+    TestToolAccessHooks::$results = [
+      'test_no_input' => AccessResult::allowed(),
+      'test_permission_gated' => AccessResult::allowed(),
+    ];
+    [$list, $call] = $this->runSession($viewer, 'test_permission_gated');
+
+    $this->assertContains('test_no_input', $list);
+    $this->assertNotContains('test_permission_gated', $list);
+    $this->assertArrayHasKey('error', $call);
+    $this->assertSame((int) $viewer->id(), TestToolAccessHooks::$accounts['test_no_input']);
+  }
+
+  /**
+   * Asserts that a hook result hides a tool the plugin itself allows.
+   */
+  private function assertHookResultHidesTool(AccountInterface $account, AccessResultInterface $result): void {
+    TestToolAccessHooks::$results = ['test_no_input' => $result];
+
+    [$list, $call] = $this->runSession($account, 'test_no_input');
+
+    $this->assertNotContains('test_no_input', $list);
+    // Tools the hook has no opinion on keep the plugin's own decision.
+    $this->assertContains('test_echo', $list);
+    $this->assertArrayHasKey('error', $call);
+    $this->assertStringContainsString('test_no_input', $call['error']['message']);
+  }
+
+  /**
    * Builds the server as the account and requests tools/list and tools/call.
+   *
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   The account the server acts as.
+   * @param string $tool_name
+   *   The tool to call after listing.
    *
    * @return array{list<string>, array<string, mixed>}
    *   The tool names from tools/list and the raw tools/call response.
    */
-  private function runSession(AccountInterface $account): array {
+  private function runSession(AccountInterface $account, string $tool_name): array {
     $requests = [
       [
         'jsonrpc' => '2.0',
@@ -96,7 +152,7 @@ final class ToolAccessTest extends KernelTestBase {
         'jsonrpc' => '2.0',
         'id' => 3,
         'method' => 'tools/call',
-        'params' => ['name' => 'test_permission_gated', 'arguments' => []],
+        'params' => ['name' => $tool_name, 'arguments' => []],
       ],
     ];
     $stdin = fopen('php://memory', 'r+');

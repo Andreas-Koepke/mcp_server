@@ -14,7 +14,7 @@ _None._
 
 ## Components (what exists)
 - Open [**mcp_server companion projects**](map-companion-projects.md) to learn about: Optional functionality ships as separate projects: Admin UI, Tool API bridge, OAuth2, Examples. #companions #architecture #scope
-- Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) to learn about: Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field. #hooks #api #instructions #handshake #extension-point
+- Open [**hook_mcp_server_instructions_alter refines the handshake instructions**](map-server-instructions-alter-hook.md) to learn about: Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field. #hooks #api #instructions #handshake #extension-point
 - Open [**mcp_server core scope and dependencies**](map-mcp-server-core-scope.md) to learn about: Core runtime: MCP protocol impl, plugin managers, HTTP/STDIO transports. No Drupal module deps; requires only php + mcp/sdk. #scope #architecture #dependencies
 - Open [**mcp_server_ui prompt form lists all completion provider definitions**](map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions.md) to learn about: The Admin UI companion PluginSelectionFormTrait builds completion-provider checkboxes from ArgumentCompletionProviderManager::getDefinitions(). #completion #ui #companion #admin
 - Open [**mcp_server.settings keys and which ones are read**](map-mcp-server-settings-config.md) to learn about: server_name, server_version, server_instructions and pagination_limit are consumed by McpServerFactory; the pending.* subtree is declared but unread in core. #configuration #settings #factory
@@ -34,7 +34,7 @@ _None._
 ### #admin
 - Open [**mcp_server_ui prompt form lists all completion provider definitions**](map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions.md) — The Admin UI companion PluginSelectionFormTrait builds completion-provider checkboxes from ArgumentCompletionProviderManager::getDefinitions().
 ### #api
-- Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
+- Open [**hook_mcp_server_instructions_alter refines the handshake instructions**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #bridge
 - Open [**SDK handler interfaces and their module implementations**](map-sdk-handler-interface-implementations.md) — Each mcp/sdk handler interface has one bridge class in this module that adapts Drupal plugins/config to SDK dispatch.
 ### #companion
@@ -70,13 +70,13 @@ _None._
 ### #handlers
 - Open [**SDK handler interfaces and their module implementations**](map-sdk-handler-interface-implementations.md) — Each mcp/sdk handler interface has one bridge class in this module that adapts Drupal plugins/config to SDK dispatch.
 ### #handshake
-- Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
+- Open [**hook_mcp_server_instructions_alter refines the handshake instructions**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #hooks
-- Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
+- Open [**hook_mcp_server_instructions_alter refines the handshake instructions**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #install
 - Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
 ### #instructions
-- Open [**hook_mcp_server_instructions_alter is the module's only hook**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
+- Open [**hook_mcp_server_instructions_alter refines the handshake instructions**](map-server-instructions-alter-hook.md) — Modules refine the initialize-handshake instructions string via hook_mcp_server_instructions_alter(); empty or NULL omits the field.
 ### #logging
 - Open [**Log through mcp_server.context_logger to keep context values in watchdog**](practice-log-context-via-mcp-context-logger.md) — McpContextLogger appends key="@mcp_key" suffixes so unreferenced context values survive into dblog; the suffix format is load-bearing. Payloads stay out unless the mcp_server.log_payloads parameter is true.
 ### #php
