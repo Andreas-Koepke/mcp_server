@@ -1,0 +1,8 @@
+name: 'MCP Server Tool Access Test'
+type: module
+description: 'Provides a test implementation of hook_mcp_server_tool_access().'
+package: Testing
+core_version_requirement: ^10 || ^11
+dependencies:
+  - mcp_server:mcp_server
+hidden: true

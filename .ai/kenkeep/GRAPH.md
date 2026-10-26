@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:09a3e1b28c68630b8e16b61c74eace9bbbcc2c9d7d8f05e2320d78a556f2cd0c'
+nodes_hash: 'sha256:97db07a0ec14b431d1e56a341650ddde99cbc3c09b18d5e1f9047b776c39e1c2'
 node_count: 69
 ---
 # kenkeep Graph
@@ -230,7 +230,7 @@ Total nodes: 69
 ## map-server-instructions-alter-hook
 
 - **kind:** map
-- **title:** hook_mcp_server_instructions_alter is the module's only hook
+- **title:** hook_mcp_server_instructions_alter refines the handshake instructions
 - **path:** architecture/map-server-instructions-alter-hook.md
 - **tags:** hooks, api, instructions, handshake, extension-point
 - **relates_to:** map-mcp-server-factory

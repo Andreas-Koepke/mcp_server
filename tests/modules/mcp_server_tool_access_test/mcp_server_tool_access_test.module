@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * @file
+ * Procedural hook for Drupal 10, which does not discover hook classes.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\mcp_server\Plugin\ToolPluginInterface;
+use Drupal\mcp_server_tool_access_test\Hook\TestToolAccessHooks;
+
+/**
+ * Implements hook_mcp_server_tool_access().
+ */
+#[LegacyHook]
+function mcp_server_tool_access_test_mcp_server_tool_access(ToolPluginInterface $tool, AccountInterface $account): ?AccessResultInterface {
+  return (new TestToolAccessHooks())->toolAccess($tool, $account);
+}

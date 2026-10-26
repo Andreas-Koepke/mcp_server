@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server;
 
 use Drupal\Component\Utility\Crypt;
+use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
@@ -123,7 +124,7 @@ final class McpServerFactory {
    * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
    *   The discovery cache backend (cache.discovery).
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
-   *   The module handler, for the instructions alter hook.
+   *   The module handler, for the instructions alter and tool access hooks.
    * @param \Drupal\Core\PrivateKey $privateKey
    *   The private key, for signing the multi round-trip request state.
    */
@@ -281,9 +282,9 @@ final class McpServerFactory {
         // access here gates both tools/list and tools/call for the acting
         // account: a tool the account may not use is never registered, and a
         // call to it fails with the SDK's own "tool not found" error.
-        if (!$plugin->checkAccess($this->currentUser)->isAllowed()) {
+        if (!$this->checkToolAccess($plugin)->isAllowed()) {
           $this->logger->debug(
-            'Tool "@id" hidden from user @uid by checkAccess().',
+            'Tool "@id" hidden from user @uid by its access check.',
             ['@id' => $plugin_id, '@uid' => $this->currentUser->id()],
           );
           continue;
@@ -334,6 +335,28 @@ final class McpServerFactory {
         );
       }
     }
+  }
+
+  /**
+   * Combines a tool's own access check with hook_mcp_server_tool_access().
+   *
+   * The hook lets a module apply policy to tools it did not write, such as
+   * OAuth scopes. andIf() means a hook can only narrow visibility: a NULL
+   * result is skipped, any other non-allowed result hides the tool, and no
+   * result reveals a tool the plugin itself denies.
+   *
+   * @param \Drupal\mcp_server\Plugin\ToolPluginInterface $plugin
+   *   The tool plugin.
+   *
+   * @return \Drupal\Core\Access\AccessResultInterface
+   *   The combined access result for the acting account.
+   */
+  private function checkToolAccess(ToolPluginInterface $plugin): AccessResultInterface {
+    return array_reduce(
+      $this->moduleHandler->invokeAll('mcp_server_tool_access', [$plugin, $this->currentUser]),
+      static fn(AccessResultInterface $access, AccessResultInterface $result) => $access->andIf($result),
+      $plugin->checkAccess($this->currentUser),
+    );
   }
 
   /**

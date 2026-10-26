@@ -1,6 +1,6 @@
 ---
 type: map
-title: hook_mcp_server_instructions_alter is the module's only hook
+title: hook_mcp_server_instructions_alter refines the handshake instructions
 description: >-
   Modules refine the initialize-handshake instructions string via
   hook_mcp_server_instructions_alter(); empty or NULL omits the field.
@@ -18,7 +18,7 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`mcp_server.api.php` documents exactly one hook, `hook_mcp_server_instructions_alter(?string &$instructions): void`. MCP lets a server return a server-level `instructions` string in its initialize response, delivered to every client on connect.
+`mcp_server.api.php` documents two hooks: `hook_mcp_server_instructions_alter(?string &$instructions): void`, described here, and `hook_mcp_server_tool_access()`, described in [[map-tool-plugin-interface-and-base]]. MCP lets a server return a server-level `instructions` string in its initialize response, delivered to every client on connect.
 
 `McpServerFactory::buildInstructions()` reads the `server_instructions` setting, passes it by reference through `$moduleHandler->alter('mcp_server_instructions', ...)`, then returns it only if it is a non-empty string after `trim()` — otherwise `NULL`, and the SDK omits the field.
 
