@@ -5,23 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel\Controller;
 
 use ColinODell\PsrTestLogger\TestLogger;
-use Drupal\Core\Lock\LockBackendInterface;
-use Drupal\Core\Lock\DatabaseLockBackend;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Controller\McpServerController;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
-use Mcp\Server;
-use Mcp\Server\Session\InMemorySessionStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
- * Kernel tests for McpServerController access control and session locking.
+ * Kernel tests for McpServerController access control.
  *
  * @group mcp_server
  * @coversDefaultClass \Drupal\mcp_server\Controller\McpServerController
@@ -81,59 +75,10 @@ final class McpServerControllerTest extends KernelTestBase {
   }
 
   /**
-   * Exercises session concurrency lock behavior.
-   */
-  public function testLockBehavior(): void {
-    // Lock timeout: a session request whose lock never frees throws 503.
-    $mockLock = $this->createMock(LockBackendInterface::class);
-    $mockLock->method('acquire')
-      ->willReturnCallback(static fn(string $name): bool => !str_starts_with($name, 'mcp_session:'));
-    $mockLock->method('wait')->willReturn(TRUE);
-    $this->container->set('lock', $mockLock);
-
-    // Call the controller directly: a 5xx routed through the kernel is logged
-    // at error level, which the test error handler escalates. The controller's
-    // job is to throw the right exception; rendering it is the framework's.
-    $request = $this->buildJsonRpcRequest(
-      'tools/list',
-      [],
-      '550e8400-e29b-41d4-a716-446655440000',
-    );
-    $controller = McpServerController::create($this->container);
-    $psr_request = $this->container->get('psr7.http_message_factory')->createRequest($request);
-    try {
-      $controller->handle($request, $psr_request);
-      $this->fail('Expected a ServiceUnavailableHttpException on lock timeout.');
-    }
-    catch (ServiceUnavailableHttpException $e) {
-      $this->assertSame(Response::HTTP_SERVICE_UNAVAILABLE, $e->getStatusCode());
-      $this->assertSame(1, $e->getHeaders()['Retry-After']);
-    }
-
-    // Skip lock: initialize carries no Mcp-Session-Id, so the lock is never
-    // attempted. The mock still rejects mcp_session: keys — a 503 would mean it
-    // was tried. Grant the endpoint permission so the request reaches the
-    // controller instead of the access layer.
-    $this->setUpCurrentUser([], ['access mcp server']);
-    $mockLock = $this->createMock(LockBackendInterface::class);
-    $mockLock->method('acquire')
-      ->willReturnCallback(static fn(string $name): bool => !str_starts_with($name, 'mcp_session:'));
-    $this->container->set('lock', $mockLock);
-
-    $response = $this->doRequest($this->buildJsonRpcRequest('initialize', [
-      'protocolVersion' => '2024-11-05',
-      'capabilities' => [],
-      'clientInfo' => ['name' => 'test', 'version' => '1.0'],
-    ]));
-    $this->assertSame(200, $response->getStatusCode());
-    $this->assertNotEmpty($response->headers->get('Mcp-Session-Id'));
-  }
-
-  /**
    * The default transport middleware list does not log the SDK's warning.
    *
-   * Core tags none of the SDK's edge middleware, and mcp/sdk 0.8 warns on
-   * every request when the transport gets an empty middleware list.
+   * Core tags none of the SDK's edge middleware, and mcp/sdk warns on every
+   * request when the transport gets an empty middleware list.
    */
   public function testDefaultMiddlewareListDoesNotLogEmptyListWarning(): void {
     $this->setUpCurrentUser([], ['access mcp server']);
@@ -148,108 +93,6 @@ final class McpServerControllerTest extends KernelTestBase {
 
     $this->assertSame(200, $response->getStatusCode());
     $this->assertFalse($log->hasRecordThatContains('empty middleware list'));
-  }
-
-  /**
-   * The session lock is held until a streamed response finishes.
-   *
-   * The tool rolls back a transaction it opened before suspending. Releasing
-   * the lock while that transaction is open would let the rollback restore
-   * the deleted semaphore row.
-   */
-  public function testStreamedResponseHoldsSessionLockUntilSent(): void {
-    /** @var \ArrayObject<string, bool> $state */
-    $state = new \ArrayObject();
-    [$response, $lock_name] = $this->callSuspendingTool($state, TRUE);
-    $lock = $this->container->get('lock');
-    $this->assertFalse($state['completed']);
-    $this->assertFalse($lock->lockMayBeAvailable($lock_name));
-
-    $wire = '';
-    ob_start(static function (string $chunk) use (&$wire): string {
-      $wire .= $chunk;
-      return '';
-    });
-    try {
-      $response->sendContent();
-    }
-    finally {
-      ob_end_clean();
-    }
-
-    $this->assertStringContainsString('Suspending tool finished', $wire);
-    $this->assertTrue($state['completed']);
-    $this->assertFalse($this->container->get('database')->inTransaction());
-    $this->assertTrue($lock->lockMayBeAvailable($lock_name));
-  }
-
-  /**
-   * A streamed response that is never sent is freed by releaseAll().
-   *
-   * The stream callback never runs in this case, so the lock depends on the
-   * shutdown function that DatabaseLockBackend registers.
-   */
-  public function testUnsentStreamedResponseLockIsFreedByReleaseAll(): void {
-    /** @var \ArrayObject<string, bool> $state */
-    $state = new \ArrayObject();
-    [$response, $lock_name] = $this->callSuspendingTool($state, FALSE);
-    $lock = $this->container->get('lock');
-    $this->assertInstanceOf(StreamedResponse::class, $response);
-    $this->assertFalse($lock->lockMayBeAvailable($lock_name));
-
-    $lock->releaseAll();
-
-    $this->assertFalse($state['completed']);
-    $this->assertTrue($lock->lockMayBeAvailable($lock_name));
-  }
-
-  /**
-   * Calls a tool that suspends its Fiber, through the real SDK transport.
-   *
-   * @param \ArrayObject<string, bool> $state
-   *   Receives a 'completed' key, TRUE once the tool resumes and returns.
-   * @param bool $in_transaction
-   *   Whether the tool suspends inside a transaction that it then rolls back.
-   *
-   * @return array{\Symfony\Component\HttpFoundation\StreamedResponse, string}
-   *   The unsent streamed response and the session lock name.
-   */
-  private function callSuspendingTool(\ArrayObject $state, bool $in_transaction): array {
-    $state['completed'] = FALSE;
-    $database = $this->container->get('database');
-    $this->container->set('lock', new DatabaseLockBackend($database));
-    $server = Server::builder()
-      ->setServerInfo('lock-regression', '1.0.0')
-      ->setSession(new InMemorySessionStore())
-      ->addTool(static function () use ($database, $in_transaction, $state): string {
-        $transaction = $in_transaction ? $database->startTransaction() : NULL;
-        \Fiber::suspend();
-        $transaction?->rollBack();
-        $state['completed'] = TRUE;
-        return 'Suspending tool finished';
-      }, name: 'suspending_fixture')
-      ->build();
-    $this->container->set('mcp_server.server', $server);
-    $controller = McpServerController::create($this->container);
-    $factory = $this->container->get('psr7.http_message_factory');
-
-    $request = $this->buildJsonRpcRequest('initialize', [
-      'protocolVersion' => '2025-06-18',
-      'capabilities' => [],
-      'clientInfo' => ['name' => 'lock-regression', 'version' => '1.0'],
-    ]);
-    $initialized = $controller->handle($request, $factory->createRequest($request));
-    $session_id = $initialized->getHeaderLine('Mcp-Session-Id');
-    $this->assertNotEmpty($session_id);
-
-    $request = $this->buildJsonRpcRequest('tools/call', [
-      'name' => 'suspending_fixture',
-      'arguments' => new \stdClass(),
-    ], $session_id);
-    $response = $controller->handle($request, $factory->createRequest($request));
-    $this->assertInstanceOf(StreamedResponse::class, $response);
-
-    return [$response, 'mcp_session:' . hash('sha256', $session_id)];
   }
 
 }

@@ -29,7 +29,7 @@
 ## Changing the mcp/sdk constraint
 
 `composer.json` lists each supported `mcp/sdk` minor explicitly, such as
-`^0.7.1 || ^0.8`, because the SDK ships BC breaks in every 0.x minor. CI tests
+`^0.8 || ^0.9`, because the SDK ships BC breaks in every 0.x minor. CI tests
 the newest allowed release in the `composer` job, the floor in
 `composer (lowest SDK)`, and the SDK's unreleased `main` branch in
 `composer (next SDK)`.
@@ -38,7 +38,7 @@ When you raise the floor, update the pinned minor in `composer (lowest SDK)`
 in `.gitlab-ci.yml` in the same MR:
 
 ```yaml
-    - composer update mcp/sdk --with mcp/sdk:^0.8
+    - composer update mcp/sdk --with mcp/sdk:^0.9
 ```
 
 If you forget, the job fails because the old minor conflicts with the new
@@ -131,5 +131,5 @@ By: e0ipso
 <!-- >>> kenkeep:kk-index >>> -->
 You are required to load [.ai/kenkeep/ENTRY.md](.ai/kenkeep/ENTRY.md), the small curated entry catalog for this repo. Enter there and descend using progressive disclosure principles.
 
-
+> kenkeep navigation: the injected body above is the root index node, the top-level catalog of branches and root-level leaves. Do not expect the whole knowledge base here; descend on demand. Read the root index node, pick one or more branches whose intent and tags match your task (several branches can be relevant), and read those branch `index.md` nodes. Descend further only where the task needs it, opening only the leaves you have confirmed are relevant. Follow each leaf's `relates_to` and `depends_on` cross edges to reach related leaves in other branches. You decide how deep to go per branch.
 <!-- <<< kenkeep:kk-index <<< -->

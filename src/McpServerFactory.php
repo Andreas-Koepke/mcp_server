@@ -41,6 +41,7 @@ use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Session\SessionLockInterface;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
@@ -104,6 +105,8 @@ final class McpServerFactory {
    *   The event dispatcher (PSR-14, for the SDK builder).
    * @param \Mcp\Server\Session\SessionStoreInterface $sessionStore
    *   The session store.
+   * @param \Mcp\Server\Session\SessionLockInterface $sessionLock
+   *   The session lock.
    * @param \Drupal\mcp_server\Plugin\ToolPluginManager $toolPluginManager
    *   The tool plugin manager.
    * @param \Drupal\mcp_server\Plugin\ResourceProviderManager $resourceProviderManager
@@ -132,6 +135,7 @@ final class McpServerFactory {
     private readonly LoggerInterface $logger,
     private readonly EventDispatcherInterface $eventDispatcher,
     private readonly SessionStoreInterface $sessionStore,
+    private readonly SessionLockInterface $sessionLock,
     private readonly ToolPluginManager $toolPluginManager,
     private readonly ResourceProviderManager $resourceProviderManager,
     private readonly ResourceTemplateProviderManager $resourceTemplateProviderManager,
@@ -193,16 +197,13 @@ final class McpServerFactory {
       ->setLogger($this->logger)
       ->setEventDispatcher($this->eventDispatcher)
       ->setSession($this->sessionStore)
+      ->setSessionLock($this->sessionLock)
       ->setContainer($this->container)
       ->setReferenceHandler(
         new ShieldedReferenceHandler(new ReferenceHandler($this->container)),
       );
 
-    // mcp/sdk 0.7 predates protocol 2026-07-28 and has no request state.
-    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
-    if (method_exists($builder, 'setRequestState')) {
-      $builder->setRequestState($this->requestStateKey());
-    }
+    $builder->setRequestState($this->requestStateKey());
 
     $this->registerTools($builder);
     $this->registerPrompts($builder);
@@ -382,6 +383,11 @@ final class McpServerFactory {
     }
 
     foreach (self::SUB_SCHEMA_MAP_KEYWORDS as $keyword) {
+      // Tool API writes an empty map as \ArrayObject so it encodes as `{}`,
+      // but the SDK's Tool only accepts an array or \stdClass there.
+      if (($schema[$keyword] ?? NULL) instanceof \ArrayObject) {
+        $schema[$keyword] = $schema[$keyword]->getArrayCopy();
+      }
       if (!isset($schema[$keyword]) || !is_array($schema[$keyword])) {
         continue;
       }

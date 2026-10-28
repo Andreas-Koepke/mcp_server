@@ -7,7 +7,6 @@ namespace Drupal\Tests\mcp_server\Functional;
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
 use GuzzleHttp\Psr7\Utils;
-use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Psr\Http\Message\StreamInterface;
@@ -371,12 +370,6 @@ final class McpServerFunctionalTest extends BrowserTestBase {
    * reaches the last round in the signed requestState.
    */
   private function assertMultiRoundElicitationCarriesEarlierAnswers(): void {
-    // mcp/sdk 0.7 does not serve the 2026-07-28 era.
-    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
-    if (!method_exists(StreamableHttpTransport::class, 'handshakeMiddleware')) {
-      return;
-    }
-
     $first = $this->callModernTool('test_eliciting_twice', []);
     $this->assertSame('input_required', $first['result']['resultType'] ?? NULL, Json::encode($first));
     $this->assertSame(['color'], array_keys($first['result']['inputRequests']));

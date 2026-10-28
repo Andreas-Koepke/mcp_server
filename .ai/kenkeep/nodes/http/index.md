@@ -17,9 +17,9 @@ _None._
 ## Components (what exists)
 - Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](map-exception-subscriber-json-rpc-rewrite.md) to learn about: On the mcp_server.handle route it converts AccessDeniedHttpException into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate. #http #auth #errors #jsonrpc #event-subscriber
 - Open [**MCP route path is /mcp, overridable via mcp_server.base_path**](map-mcp-base-path-parameter.md) to learn about: The mcp_server.handle route defaults to /mcp; McpRouteSubscriber rewrites it from the mcp_server.base_path container parameter. #http #routing #configuration #deployment
-- Open [**Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock**](map-session-lock-per-mcp-session-id.md) to learn about: McpServerController acquires lock 'mcp_session:<sha256 of session id>' around the whole run, returning 503 on timeout. #http #sessions #concurrency #lock
 - Open [**HTTP /mcp and STDIO drush mcp:server entry points**](map-http-and-stdio-entrypoints.md) to learn about: Two entry points run the same server: McpServerController serves /mcp (cookie auth); drush mcp:server runs it over STDIN/STDOUT. #http #stdio #controller #drush
 - Open [**McpCorsConfigPass widens Drupal's cors.config for MCP clients**](map-cors-compiler-pass.md) to learn about: A compiler pass registered by McpServerServiceProvider adds MCP methods and headers to the cors.config container parameter. #http #cors #compiler-pass #container
+- Open [**The SDK serializes requests per Mcp-Session-Id with a Drupal lock**](map-session-lock-per-mcp-session-id.md) to learn about: McpServerFactory passes LockBackendSessionLock to Builder::setSessionLock(); the SDK holds lock 'mcp_session:<sha256 of session id>' per session write and answers 503 on timeout. #http #sessions #concurrency #lock
 - Open [**_format: json route requirement blocks SSE GET without ?_format=json**](map-format-json-route-requirement-blocks-sse-get-without-format-json.md) to learn about: Adding _format: json to /mcp makes Drupal require json format, so GET Accept: text/event-stream no longer matches unless ?_format=json is appended. #http #routing #sse #drupal
 
 ## By topic
@@ -49,7 +49,7 @@ _None._
 ### #compiler-pass
 - Open [**McpCorsConfigPass widens Drupal's cors.config for MCP clients**](map-cors-compiler-pass.md) — A compiler pass registered by McpServerServiceProvider adds MCP methods and headers to the cors.config container parameter.
 ### #concurrency
-- Open [**Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerController acquires lock 'mcp_session:<sha256 of session id>' around the whole run, returning 503 on timeout.
+- Open [**The SDK serializes requests per Mcp-Session-Id with a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerFactory passes LockBackendSessionLock to Builder::setSessionLock(); the SDK holds lock 'mcp_session:<sha256 of session id>' per session write and answers 503 on timeout.
 ### #configuration
 - Open [**Session TTL inherits SharedTempStoreFactory default; decorate to change**](../sessions/practice-session-ttl-not-configurable.md) — Session TTL is the SharedTempStoreFactory default (1 week on Drupal 11.x) and is not module-configurable.
 - Open [**mcp_server.settings keys and which ones are read**](../architecture/map-mcp-server-settings-config.md) — server_name, server_version, server_instructions and pagination_limit are consumed by McpServerFactory; the pending.* subtree is declared but unread in core.
@@ -81,13 +81,13 @@ _None._
 - Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDeniedHttpException into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
 - Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](../auth/map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.
 ### #lock
-- Open [**Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerController acquires lock 'mcp_session:<sha256 of session id>' around the whole run, returning 503 on timeout.
+- Open [**The SDK serializes requests per Mcp-Session-Id with a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerFactory passes LockBackendSessionLock to Builder::setSessionLock(); the SDK holds lock 'mcp_session:<sha256 of session id>' per session write and answers 503 on timeout.
 ### #permissions
 - Open [**Grant the \`access mcp server\` permission to MCP-consuming roles**](practice-access-mcp-server-permission.md) — The /mcp endpoint now requires \`access mcp server\` (previously \`access content\`). Grant it to any role needing MCP access.
 ### #sessions
 - Open [**Session TTL inherits SharedTempStoreFactory default; decorate to change**](../sessions/practice-session-ttl-not-configurable.md) — Session TTL is the SharedTempStoreFactory default (1 week on Drupal 11.x) and is not module-configurable.
 - Open [**Session GC piggybacks on system_cron; module adds no hook_cron**](../sessions/practice-session-gc-via-system-cron.md) — Session garbage collection runs via system_cron executing keyvalue.expirable GC; the store's gc() is a no-op.
-- Open [**Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock**](map-session-lock-per-mcp-session-id.md) — McpServerController acquires lock 'mcp_session:<sha256 of session id>' around the whole run, returning 503 on timeout.
+- Open [**SharedTempStoreSessionStore backs MCP session persistence**](../sessions/map-shared-tempstore-session-store.md) — SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting sessions to the mcp_sessions SharedTempStore collection.
 ### #sse
 - Open [**_format: json route requirement blocks SSE GET without ?_format=json**](map-format-json-route-requirement-blocks-sse-get-without-format-json.md) — Adding _format: json to /mcp makes Drupal require json format, so GET Accept: text/event-stream no longer matches unless ?_format=json is appended.
 ### #stdio

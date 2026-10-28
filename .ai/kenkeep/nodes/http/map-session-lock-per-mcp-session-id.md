@@ -1,9 +1,10 @@
 ---
 type: map
-title: Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock
+title: The SDK serializes requests per Mcp-Session-Id with a Drupal lock
 description: >-
-  McpServerController acquires lock 'mcp_session:<sha256 of session id>' around
-  the whole run, returning 503 on timeout.
+  McpServerFactory passes LockBackendSessionLock to Builder::setSessionLock();
+  the SDK holds lock 'mcp_session:<sha256 of session id>' per session write
+  and answers 503 on timeout.
 tags:
   - http
   - sessions
@@ -17,10 +18,12 @@ kk_relates_to:
 kk_depends_on: []
 kk_confidence: high
 ---
-`McpServerController::handle()` reads the `Mcp-Session-Id` request header and, when present, acquires the Drupal lock `mcp_session:` . `hash('sha256', $session_id)` for the duration of `Server::run()`. The lock is released in a `finally` block, so it survives exceptions.
+`McpServerFactory::create()` passes the `mcp_server.session_lock` service, `LockBackendSessionLock`, to `Builder::setSessionLock()`. It implements the SDK's `SessionLockInterface` on Drupal's `lock` service with the lock name `mcp_session:` . `hash('sha256', $session_id)`. `McpServerController` takes no lock itself.
 
-If the first `acquire()` fails, the controller `wait()`s and retries once; a second failure throws `ServiceUnavailableHttpException` with `retryAfter: 1` — the client sees HTTP 503, not a corrupted session.
+The SDK decides when to lock. `Protocol` holds the lock from before it reads a session until it saves it, and releases it while a tool waits on the client, so the client's answer to `ClientGateway::elicit()` or `sample()` gets in. The SSE loop's polls use `tryAcquire()` and skip a tick when another request holds the lock. Storing what a resumed tool yields, and saving its session once it returns, wait for the lock.
 
-The consequence is that a single MCP session processes one request at a time. A long-running tool call blocks other requests on the same session; concurrency across *different* sessions is unaffected. Requests with no `Mcp-Session-Id` header (including the initialize handshake) take no lock at all.
+A request that cannot get the lock within the backend's wait gets HTTP 503 with a JSON-RPC error from the SDK. Requests without a session (the `initialize` handshake and protocol `2026-07-28`) take no lock.
 
-Session state itself lives in a SharedTempStore — see [[map-shared-tempstore-session-store]]. The lock guards against interleaved read-modify-write on that store.
+A tool can suspend inside a database transaction. A release in that transaction is invisible to other requests, and a rollback restores the semaphore row, so `LockBackendSessionLock` defers the release until the transaction ends. While deferred, the session stays locked and the client's answer waits for the lock lease.
+
+Session state lives in a SharedTempStore; see [[map-shared-tempstore-session-store]]. The SDK saves the session as one blob, so every write after the session exists must hold the lock or it can drop another request's change, such as a stored answer.

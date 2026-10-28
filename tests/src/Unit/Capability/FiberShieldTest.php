@@ -7,6 +7,10 @@ namespace Drupal\Tests\mcp_server\Unit\Capability;
 use Drupal\Core\Utility\FiberResumeType;
 use Drupal\mcp_server\Capability\FiberShield;
 use Drupal\Tests\UnitTestCase;
+use Mcp\Schema\Notification\InitializedNotification;
+use Mcp\Schema\Request\PingRequest;
+use Mcp\Server\Suspension\NotificationSuspension;
+use Mcp\Server\Suspension\RequestSuspension;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -68,7 +72,7 @@ final class FiberShieldTest extends UnitTestCase {
    * A ClientGateway operation reaches the SDK and the answer comes back.
    */
   public function testGatewayOperationPassesThrough(): void {
-    $operation = ['type' => 'request', 'request' => 'sampling/createMessage'];
+    $operation = new RequestSuspension(new PingRequest(), 'session');
     $outer = new \Fiber(static fn (): mixed => FiberShield::run(
       static fn (): mixed => \Fiber::suspend($operation),
     ));
@@ -85,7 +89,7 @@ final class FiberShieldTest extends UnitTestCase {
    * Drupal suspends mixed with a gateway operation all resolve in order.
    */
   public function testDrupalSuspendsAroundGatewayOperation(): void {
-    $operation = ['type' => 'notification'];
+    $operation = new NotificationSuspension(new InitializedNotification(), 'session');
     $outer = new \Fiber(static fn (): mixed => FiberShield::run(
       static function () use ($operation): array {
         \Fiber::suspend();

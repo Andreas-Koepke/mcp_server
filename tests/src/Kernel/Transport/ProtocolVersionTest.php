@@ -8,7 +8,6 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\McpServerServiceProvider;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
-use Mcp\Server\Transport\StreamableHttpTransport;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -50,11 +49,6 @@ final class ProtocolVersionTest extends KernelTestBase {
    * A 2026-07-28 request reaches the SDK instead of a 400 at the edge.
    */
   public function testModernEraRequestIsServed(): void {
-    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
-    if (!method_exists(StreamableHttpTransport::class, 'handshakeMiddleware')) {
-      $this->markTestSkipped('mcp/sdk 0.7 does not serve the 2026-07-28 era.');
-    }
-
     $request = $this->buildJsonRpcRequest('server/discover', [
       '_meta' => [
         'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
@@ -78,10 +72,7 @@ final class ProtocolVersionTest extends KernelTestBase {
 
     $this->assertSame(400, $response->getStatusCode(), (string) $response->getContent());
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
-    // mcp/sdk 0.7 answers with Invalid params; 0.8 added a dedicated code.
-    // @phpstan-ignore function.alreadyNarrowedType (false on mcp/sdk 0.7)
-    $expected_code = method_exists(StreamableHttpTransport::class, 'handshakeMiddleware') ? -32022 : -32602;
-    $this->assertSame($expected_code, $body['error']['code']);
+    $this->assertSame(-32022, $body['error']['code']);
   }
 
 }

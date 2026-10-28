@@ -28,8 +28,8 @@ my_module.middleware.audit:
 
 The service must implement `Psr\Http\Server\MiddlewareInterface`. Drupal's `service_collector` pass feeds each tagged service to `TransportMiddlewareCollector::addMiddleware()` in descending priority order. Higher priority runs first.
 
-Core tags `mcp_server.middleware.protocol_version` (the SDK's `ProtocolVersionMiddleware`) at priority 100. It only applies on mcp/sdk 0.7: from 0.8 the transport runs it on handshake-era requests itself, and `McpServerServiceProvider::alter()` removes this service.
+Core tags none. Do not tag the SDK's `ProtocolVersionMiddleware`: the transport already applies it to handshake-era requests, and in the tagged stack it runs before the era is known, so it rejects every `2026-07-28` request.
 
-`McpServerController::handle()` passes the collected middleware to `StreamableHttpTransport`. When nothing is tagged, it passes a `PassThroughMiddleware` instead, marking the empty stack as an intentional opt-out so mcp/sdk 0.8 does not log its empty-list warning ([php-sdk#523](https://github.com/modelcontextprotocol/php-sdk/issues/523)). If a module tags middleware, the controller passes that stack unchanged.
+`McpServerController::handle()` passes the collected middleware to `StreamableHttpTransport`. When nothing is tagged, it passes the SDK's `PassthroughMiddleware` instead, marking the empty stack as an intentional opt-out so the SDK does not log its empty-list warning ([php-sdk#523](https://github.com/modelcontextprotocol/php-sdk/issues/523)). If a module tags middleware, the controller passes that stack unchanged.
 
 The SDK's CORS and DNS-rebinding middleware are deliberately not tagged — see [[practice-omit-sdk-cors-dns-middleware]].

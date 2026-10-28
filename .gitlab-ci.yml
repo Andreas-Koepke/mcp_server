@@ -86,7 +86,7 @@ composer (lowest SDK):
   extends: composer
   script:
     - !reference [.composer-base, script]
-    - composer update mcp/sdk --with mcp/sdk:^0.7
+    - composer update mcp/sdk --with mcp/sdk:^0.9
 
 phpunit (lowest SDK):
   extends: phpunit

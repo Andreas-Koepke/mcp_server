@@ -80,6 +80,20 @@ final class ToolSchemaNormalizationTest extends KernelTestBase {
   }
 
   /**
+   * An \ArrayObject properties map, as Tool API writes it, is still listed.
+   */
+  public function testArrayObjectPropertiesAreListedAsObject(): void {
+    $tools = json_decode($this->listToolsRaw(), FALSE, 512, JSON_THROW_ON_ERROR)->result->tools;
+    $listed = array_values(array_filter(
+      $tools,
+      static fn (\stdClass $tool): bool => $tool->name === 'test_array_object_input',
+    ));
+
+    $this->assertCount(1, $listed);
+    $this->assertInstanceOf(\stdClass::class, $listed[0]->inputSchema->properties);
+  }
+
+  /**
    * Runs an initialize + tools/list session and returns the raw list response.
    */
   private function listToolsRaw(): string {
@@ -97,7 +111,9 @@ final class ToolSchemaNormalizationTest extends KernelTestBase {
       ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'],
       ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'],
     ];
-    $stdin = fopen('php://memory', 'r+');
+    // StdioTransport waits on stdin with stream_select(), which rejects
+    // php://memory streams.
+    $stdin = tmpfile();
     $stdout = fopen('php://memory', 'r+');
     $this->assertIsResource($stdin);
     $this->assertIsResource($stdout);

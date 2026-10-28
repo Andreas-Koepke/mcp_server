@@ -232,7 +232,9 @@ final class McpServerCommandsTest extends KernelTestBase {
         'params' => ['name' => 'test_current_user', 'arguments' => []],
       ],
     ];
-    $stdin = fopen('php://memory', 'r+');
+    // StdioTransport waits on stdin with stream_select(), which rejects
+    // php://memory streams.
+    $stdin = tmpfile();
     $stdout = fopen('php://memory', 'r+');
     $this->assertIsResource($stdin);
     $this->assertIsResource($stdout);

@@ -5,23 +5,19 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\Database\Connection;
-use Drupal\Core\Lock\LockBackendInterface;
-use Drupal\mcp_server\Transport\PassThroughMiddleware;
-use Drupal\mcp_server\Transport\SessionLockingStreamableHttpTransport;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server;
+use Mcp\Server\Transport\Http\Middleware\PassthroughMiddleware;
+use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;
-use Psr\Http\Message\StreamFactoryInterface;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpFoundationFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 /**
  * Controller for MCP Server HTTP transport.
@@ -41,9 +37,7 @@ final class McpServerController extends ControllerBase {
     private readonly ResponseFactoryInterface $responseFactory,
     private readonly StreamFactoryInterface $streamFactory,
     private readonly LoggerInterface $logger,
-    private readonly LockBackendInterface $lock,
     private readonly TransportMiddlewareCollector $middlewareCollector,
-    private readonly Connection $database,
   ) {}
 
   /**
@@ -56,9 +50,7 @@ final class McpServerController extends ControllerBase {
       $container->get('mcp_server.psr17_factory'),
       $container->get('mcp_server.psr17_factory'),
       $container->get('logger.channel.mcp_server'),
-      $container->get('lock'),
       $container->get('mcp_server.transport_middleware_collector'),
-      $container->get('database'),
     );
   }
 
@@ -85,19 +77,6 @@ final class McpServerController extends ControllerBase {
         : $this->currentUser()->getAccountName(),
     ]);
 
-    $session_id = $psrRequest->getHeaderLine('Mcp-Session-Id') ?: NULL;
-    $lock_name = $session_id !== NULL
-      ? 'mcp_session:' . hash('sha256', $session_id)
-      : NULL;
-
-    if ($lock_name !== NULL && !$this->lock->acquire($lock_name)) {
-      $this->lock->wait($lock_name);
-      if (!$this->lock->acquire($lock_name)) {
-        throw new ServiceUnavailableHttpException(retryAfter: 1, message: 'MCP session lock timeout');
-      }
-    }
-
-    $release_lock = TRUE;
     try {
       // The SDK's default CORS and DNS-rebinding middleware are deliberately
       // not registered: Drupal already owns CORS via cors.config (see
@@ -106,14 +85,13 @@ final class McpServerController extends ControllerBase {
       // every request, so the pass-through marks the opt-out as intentional.
       // @see https://github.com/modelcontextprotocol/php-sdk/issues/523
       $middleware = $this->middlewareCollector->getMiddleware()
-        ?: [new PassThroughMiddleware()];
-      $transport = new SessionLockingStreamableHttpTransport(
+        ?: [new PassthroughMiddleware()];
+      $transport = new StreamableHttpTransport(
         $psrRequest,
         $this->responseFactory,
         $this->streamFactory,
-        $this->logger,
-        $middleware,
-        $this->lock,
+        logger: $this->logger,
+        middleware: $middleware,
       );
 
       $psr_response = $this->mcpServer->run($transport);
@@ -126,39 +104,9 @@ final class McpServerController extends ControllerBase {
         ],
       );
 
-      $body = $psr_response->getBody();
-
       // SSE responses are not seekable and must be streamed.
-      if (!$body->isSeekable()) {
-        $response = $this->httpFoundationFactory
-          ->createResponse($psr_response, TRUE);
-        if (!$response instanceof StreamedResponse || !$response->getCallback()) {
-          throw new \UnexpectedValueException('MCP streaming requires a response callback.');
-        }
-        $callback = $response->getCallback();
-        $response->setCallback(function () use ($callback, $lock_name, $transport): void {
-          try {
-            // While the stream waits on the client, the client's answer
-            // arrives as another request on this session, so the lock is
-            // taken per session write instead of held to the end. A tool
-            // suspended inside a transaction keeps the lock: its rollback
-            // would undo the release.
-            if ($lock_name !== NULL && !$this->database->inTransaction()) {
-              $transport->lockSessionPerWrite($lock_name);
-              $this->lock->release($lock_name);
-            }
-            $callback();
-          }
-          finally {
-            if ($lock_name !== NULL) {
-              $this->lock->release($lock_name);
-            }
-          }
-        });
-        // The SDK may suspend inside a tool transaction. Releasing here can
-        // both allow concurrent session writes and be undone by its rollback.
-        $release_lock = FALSE;
-        return $response;
+      if (!$psr_response->getBody()->isSeekable()) {
+        return $this->httpFoundationFactory->createResponse($psr_response, TRUE);
       }
 
       return $psr_response;
@@ -168,11 +116,6 @@ final class McpServerController extends ControllerBase {
         '@message' => $e->getMessage(),
       ]);
       throw $e;
-    }
-    finally {
-      if ($release_lock && $lock_name !== NULL) {
-        $this->lock->release($lock_name);
-      }
     }
   }
 

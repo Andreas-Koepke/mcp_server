@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:09a3e1b28c68630b8e16b61c74eace9bbbcc2c9d7d8f05e2320d78a556f2cd0c'
+nodes_hash: 'sha256:652cae47ccd002d8e91c55ba2f1952e0ce2f07fb14cc02becc99832834ada0ed'
 node_count: 69
 ---
 # kenkeep Graph
@@ -238,7 +238,7 @@ Total nodes: 69
 ## map-session-lock-per-mcp-session-id
 
 - **kind:** map
-- **title:** Concurrent requests are serialized per Mcp-Session-Id by a Drupal lock
+- **title:** The SDK serializes requests per Mcp-Session-Id with a Drupal lock
 - **path:** http/map-session-lock-per-mcp-session-id.md
 - **tags:** http, sessions, concurrency, lock
 - **relates_to:** map-shared-tempstore-session-store

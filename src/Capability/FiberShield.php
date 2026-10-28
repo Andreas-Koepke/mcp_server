@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability;
 
+use Mcp\Server\Suspension\NotificationSuspension;
+use Mcp\Server\Suspension\RequestSuspension;
+
 /**
  * Runs SDK dispatch in a fiber of its own so Drupal's suspends stay inside.
  *
@@ -27,11 +30,11 @@ final class FiberShield {
   /**
    * Runs a callable in its own fiber and returns its result.
    *
-   * An array carrying a 'type' key is a ClientGateway operation: it is
-   * re-yielded to the SDK and the peer's answer is handed back to the
-   * callable. Anything else has no protocol meaning, and there is no
-   * scheduler to run meanwhile, so the callable is resumed on the spot, which
-   * is what Drupal's FiberResumeType::Immediate asks for.
+   * A RequestSuspension or NotificationSuspension is a ClientGateway
+   * operation: it is re-yielded to the SDK and the peer's answer is handed
+   * back to the callable. Anything else has no protocol meaning, and there is
+   * no scheduler to run meanwhile, so the callable is resumed on the spot,
+   * which is what Drupal's FiberResumeType::Immediate asks for.
    *
    * @param callable(): mixed $callable
    *   The dispatch to shield.
@@ -44,7 +47,7 @@ final class FiberShield {
     $yielded = $fiber->start();
 
     while (!$fiber->isTerminated()) {
-      $yielded = is_array($yielded) && isset($yielded['type'])
+      $yielded = $yielded instanceof RequestSuspension || $yielded instanceof NotificationSuspension
         ? $fiber->resume(\Fiber::suspend($yielded))
         : $fiber->resume();
     }
