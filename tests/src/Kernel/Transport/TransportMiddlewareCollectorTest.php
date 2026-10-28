@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Transport;
 
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server\Transport\Http\Middleware\ProtocolVersionMiddleware;
@@ -20,6 +21,7 @@ use Psr\Http\Server\MiddlewareInterface;
  */
 #[Group('mcp_server')]
 #[CoversClass(TransportMiddlewareCollector::class)]
+#[RunTestsInSeparateProcesses]
 final class TransportMiddlewareCollectorTest extends KernelTestBase {
 
   /**
