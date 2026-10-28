@@ -55,7 +55,7 @@ to any roles that need MCP endpoint access.
 - Drupal 10.1 or higher, 11.x, or 12.x
 - PHP 8.2 or higher
 - Composer
-- Drush 12 or higher (for STDIO transport)
+- Drush 13 or higher (for STDIO transport)
 
 ## Installation
 
