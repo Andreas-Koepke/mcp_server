@@ -1,6 +1,4 @@
 parameters:
-  bootstrapFiles:
-    - phpstan/bootstrap.php
   level: 5
   reportUnmatchedIgnoredErrors: false
   stubFiles:

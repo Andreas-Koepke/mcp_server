@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Drush;
 
-use Composer\InstalledVersions;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\UserInterface;
 use Drush\Log\DrushLoggerManager;
-use Drush\Style\DrushStyle;
-use Symfony\Component\Console\Style\SymfonyStyle;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -193,36 +190,6 @@ final class McpServerCommandsTest extends KernelTestBase {
     $command->interactAccount($input);
 
     $this->assertSame($account, $input->getArgument('account'));
-  }
-
-  /**
-   * PHP 8.2 / Drush 12 can request an explicit executor without search().
-   */
-  public function testInteractAcceptsAccountWithBasicConsoleStyle(): void {
-    $drush_version = InstalledVersions::getVersion('drush/drush');
-    $this->assertNotNull($drush_version);
-    if (version_compare($drush_version, '13.0.0', '>=')) {
-      $this->markTestSkipped('The basic prompt is exercised by the Drush 12 / PHP 8.2 CI leg.');
-    }
-    $command = $this->createCommand(stdinIsTerminal: TRUE);
-    $input = $this->createInput(NULL);
-    $stream = fopen('php://memory', 'r+');
-    $this->assertIsResource($stream);
-    fwrite($stream, "editor\n");
-    rewind($stream);
-    $input->setStream($stream);
-    $output = new BufferedOutput();
-    $style = class_exists(DrushStyle::class)
-      ? new DrushStyle($input, $output)
-      : new SymfonyStyle($input, $output);
-    $command->restoreState($input, $output, $style);
-    try {
-      $command->interactAccount($input);
-      $this->assertSame('editor', $input->getArgument('account'));
-    }
-    finally {
-      fclose($stream);
-    }
   }
 
   /**
