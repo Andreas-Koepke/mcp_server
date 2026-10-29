@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Kernel\Drush;
 
+use Drupal\Component\Plugin\Discovery\CachedDiscoveryInterface;
+use Drupal\Component\Plugin\Discovery\DiscoveryTrait;
+use Drupal\Core\Cache\DatabaseCacheTagsChecksum;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
@@ -18,6 +22,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Tests that drush mcp:server runs the STDIO session as the given account.
@@ -45,6 +50,18 @@ final class McpServerCommandsTest extends KernelTestBase {
    * @var list<string>
    */
   private array $logRecords = [];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    $container->register('mcp_server_test.plugin_manager')
+      ->setSynthetic(TRUE);
+    $container->register('mcp_server_test.request_scoped')
+      ->setSynthetic(TRUE)
+      ->addTag('mcp_server.request_scoped');
+  }
 
   /**
    * {@inheritdoc}
@@ -106,6 +123,91 @@ final class McpServerCommandsTest extends KernelTestBase {
     $this->runServer('editor');
 
     $this->assertSame(0, (int) $this->container->get('current_user')->id());
+  }
+
+  /**
+   * Each message starts like a new web request.
+   */
+  public function testEachMessageStartsFreshRequest(): void {
+    $this->createUser([], 'editor');
+    $state = $this->container->get('state');
+    $checksum = $this->container->get('cache_tags.invalidator.checksum');
+    $config_factory = $this->container->get('config.factory');
+    $memory = $this->container->get('entity.memory_cache');
+    $state->set('mcp_server_test.value', 'before');
+    $tag_checksum = $checksum->getCurrentChecksum(['mcp_server_test']);
+    $settings = $config_factory->get('mcp_server.settings')->getRawData();
+    $memory->set('mcp_server_test', 'loaded');
+    $this->container->get('request_stack')->getCurrentRequest()->server->set('REQUEST_TIME', 1);
+    $opted_in = new class() implements ResetInterface {
+
+      /**
+       * Whether reset() ran.
+       */
+      public bool $wasReset = FALSE;
+
+      /**
+       * {@inheritdoc}
+       */
+      public function reset(): void {
+        $this->wasReset = TRUE;
+      }
+
+    };
+    $this->container->set('mcp_server_test.request_scoped', $opted_in);
+    $plugin_manager = new class() implements CachedDiscoveryInterface {
+
+      use DiscoveryTrait;
+
+      /**
+       * Arguments of each useCaches() call.
+       *
+       * @var list<bool>
+       */
+      public array $useCaches = [];
+
+      /**
+       * {@inheritdoc}
+       */
+      public function getDefinitions() {
+        return [];
+      }
+
+      /**
+       * {@inheritdoc}
+       */
+      public function clearCachedDefinitions() {
+        throw new \LogicException('Clearing would invalidate the discovery cache.');
+      }
+
+      /**
+       * {@inheritdoc}
+       */
+      public function useCaches($use_caches = FALSE) {
+        $this->useCaches[] = $use_caches;
+      }
+
+    };
+    $this->container->set('mcp_server_test.plugin_manager', $plugin_manager);
+    $user_storage = $this->container->get('entity_type.manager')->getStorage('user');
+
+    $this->container->get('keyvalue')->get('state')->set('mcp_server_test.value', 'after');
+    (new DatabaseCacheTagsChecksum($this->container->get('database')))->invalidateTags(['mcp_server_test']);
+    $this->container->get('config.storage')->write('mcp_server.settings', ['server_name' => 'Renamed'] + $settings);
+    $this->assertSame('before', $state->get('mcp_server_test.value'));
+    $this->assertSame($tag_checksum, $checksum->getCurrentChecksum(['mcp_server_test']));
+    $this->assertSame('Drupal MCP Server', $config_factory->get('mcp_server.settings')->get('server_name'));
+
+    $this->runServer('editor');
+
+    $this->assertSame('after', $state->get('mcp_server_test.value'));
+    $this->assertNotSame($tag_checksum, $checksum->getCurrentChecksum(['mcp_server_test']));
+    $this->assertSame('Renamed', $config_factory->get('mcp_server.settings')->get('server_name'));
+    $this->assertFalse($memory->get('mcp_server_test'));
+    $this->assertGreaterThan(1, $this->container->get('datetime.time')->getRequestTime());
+    $this->assertTrue($opted_in->wasReset);
+    $this->assertSame([[FALSE, TRUE], [FALSE, TRUE]], array_chunk($plugin_manager->useCaches, 2));
+    $this->assertSame($user_storage, $this->container->get('entity_type.manager')->getStorage('user'));
   }
 
   /**
@@ -328,6 +430,8 @@ final class McpServerCommandsTest extends KernelTestBase {
       $this->container->get('mcp_server.server.factory'),
       $this->container->get('account_switcher'),
       $this->container->get('entity_type.manager'),
+      $this->container->get('event_dispatcher'),
+      $this->container->get('mcp_server.stdio_request_scope'),
       $transport,
       $stdinIsTerminal,
     ) extends McpServerCommands {
@@ -339,10 +443,12 @@ final class McpServerCommandsTest extends KernelTestBase {
         mixed $serverFactory,
         mixed $accountSwitcher,
         mixed $entityTypeManager,
+        mixed $eventDispatcher,
+        mixed $requestScope,
         private readonly StdioTransport|\Throwable|null $transport,
         private readonly bool $terminal,
       ) {
-        parent::__construct($serverFactory, $accountSwitcher, $entityTypeManager);
+        parent::__construct($serverFactory, $accountSwitcher, $entityTypeManager, $eventDispatcher, $requestScope);
       }
 
       /**

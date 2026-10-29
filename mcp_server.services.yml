@@ -89,6 +89,16 @@ services:
       - '@module_handler'
       - '@private_key'
 
+  mcp_server.stdio_request_scope:
+    class: Drupal\mcp_server\Transport\StdioRequestScope
+    arguments:
+      - '@service_container'
+      - '@request_stack'
+      - '@datetime.time'
+      - '%kernel.destructable_services%'
+    tags:
+      - { name: service_id_collector, tag: mcp_server.request_scoped }
+
   # MCP Server.
   # The main server instance created by the factory.
   # Set to not shared so it's recreated for each request with current user context.
