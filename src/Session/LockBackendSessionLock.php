@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Session;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Lock\LockBackendInterface;
 use Mcp\Exception\SessionLockTimeoutException;
@@ -19,8 +20,21 @@ use Symfony\Component\Uid\Uuid;
  * A tool can suspend inside a database transaction. A release in that
  * transaction is invisible to other requests, and its rollback restores the
  * semaphore row. So the lock stays held until the transaction ends.
+ *
+ * LockBackendInterface::wait() returns as soon as the lock looks free, and
+ * another request waiting on the same session can take it first. Clients
+ * send several requests on one session at once, so a lost race waits again
+ * instead of failing. All waits share one budget of WAIT_SECONDS.
  */
 final class LockBackendSessionLock implements SessionLockInterface {
+
+  /**
+   * Seconds acquire() waits for the lock in total, across every lost race.
+   *
+   * The same as the default delay of LockBackendInterface::wait(), so a
+   * request never waits longer than one plain wait() would.
+   */
+  private const WAIT_SECONDS = 30;
 
   /**
    * Lock names whose release waits for the open transaction to end.
@@ -36,10 +50,13 @@ final class LockBackendSessionLock implements SessionLockInterface {
    *   The lock backend.
    * @param \Drupal\Core\Database\Connection $database
    *   The database connection, to detect an open transaction.
+   * @param \Drupal\Component\Datetime\TimeInterface $time
+   *   The time service, to track the wait budget.
    */
   public function __construct(
     private readonly LockBackendInterface $lock,
     private readonly Connection $database,
+    private readonly TimeInterface $time,
   ) {}
 
   /**
@@ -47,13 +64,23 @@ final class LockBackendSessionLock implements SessionLockInterface {
    */
   public function acquire(Uuid $sessionId): void {
     $lock_name = self::lockName($sessionId);
-    if ($this->stillHeld($lock_name) || $this->lock->acquire($lock_name)) {
+    if ($this->stillHeld($lock_name)) {
       return;
     }
 
-    $this->lock->wait($lock_name);
-    if (!$this->lock->acquire($lock_name)) {
-      throw new SessionLockTimeoutException(sprintf('Timed out waiting for the lock of session "%s".', $sessionId->toRfc4122()));
+    $deadline = $this->time->getCurrentMicroTime() + self::WAIT_SECONDS;
+    while (!$this->lock->acquire($lock_name)) {
+      // wait() takes whole seconds, so round up rather than end early.
+      $seconds_left = (int) ceil($deadline - $this->time->getCurrentMicroTime());
+      if ($seconds_left <= 0) {
+        throw $this->timeoutException($sessionId);
+      }
+      // TRUE means the lock stayed held for all of $seconds_left. FALSE means
+      // it looked free, but another request may have taken it first, which
+      // the next acquire() finds out.
+      if ($this->lock->wait($lock_name, $seconds_left)) {
+        throw $this->timeoutException($sessionId);
+      }
     }
   }
 
@@ -77,6 +104,13 @@ final class LockBackendSessionLock implements SessionLockInterface {
 
     unset($this->releasesAfterTransaction[$lock_name]);
     $this->lock->release($lock_name);
+  }
+
+  /**
+   * Builds the exception for a lock that stayed busy for the whole budget.
+   */
+  private function timeoutException(Uuid $session_id): SessionLockTimeoutException {
+    return new SessionLockTimeoutException(sprintf('Timed out after %d seconds waiting for the lock of session "%s".', self::WAIT_SECONDS, $session_id->toRfc4122()));
   }
 
   /**

@@ -33,6 +33,7 @@ services:
     arguments:
       - '@lock'
       - '@database'
+      - '@datetime.time'
 
   # Resource content cache service.
   # Wraps getResourceContent() calls with a variation-cache layer keyed by

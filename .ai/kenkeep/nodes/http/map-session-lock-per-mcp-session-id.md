@@ -22,7 +22,7 @@ kk_confidence: high
 
 The SDK decides when to lock. `Protocol` holds the lock from before it reads a session until it saves it, and releases it while a tool waits on the client, so the client's answer to `ClientGateway::elicit()` or `sample()` gets in. The SSE loop's polls use `tryAcquire()` and skip a tick when another request holds the lock. Storing what a resumed tool yields, and saving its session once it returns, wait for the lock.
 
-A request that cannot get the lock within the backend's wait gets HTTP 503 with a JSON-RPC error from the SDK. Requests without a session (the `initialize` handshake and protocol `2026-07-28`) take no lock.
+`acquire()` waits up to 30 seconds in total. `LockBackendInterface::wait()` returns as soon as the lock looks free, and with several requests on one session another waiter can take it first, so a lost race waits again with whatever is left of the timeout (#3585955). A request that still has no lock after that gets HTTP 503 with a JSON-RPC error from the SDK. Requests without a session (the `initialize` handshake and protocol `2026-07-28`) take no lock.
 
 A tool can suspend inside a database transaction. A release in that transaction is invisible to other requests, and a rollback restores the semaphore row, so `LockBackendSessionLock` defers the release until the transaction ends. While deferred, the session stays locked and the client's answer waits for the lock lease.
 

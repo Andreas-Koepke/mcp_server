@@ -144,7 +144,7 @@ final class LockBackendSessionLockTest extends KernelTestBase {
     $other_process_server = Server::builder()
       ->setServerInfo('lock-regression', '1.0.0')
       ->setSession($store)
-      ->setSessionLock(new LockBackendSessionLock($other_process_lock, $this->container->get('database')))
+      ->setSessionLock(new LockBackendSessionLock($other_process_lock, $this->container->get('database'), $this->container->get('datetime.time')))
       ->build();
     $this->container->set('mcp_server.server', $server);
 
@@ -175,7 +175,7 @@ final class LockBackendSessionLockTest extends KernelTestBase {
     $lock = $this->createMock(LockBackendInterface::class);
     $lock->method('acquire')->willReturn(FALSE);
     $lock->method('wait')->willReturn(TRUE);
-    $this->container->set('mcp_server.session_lock', new LockBackendSessionLock($lock, $this->container->get('database')));
+    $this->container->set('mcp_server.session_lock', new LockBackendSessionLock($lock, $this->container->get('database'), $this->container->get('datetime.time')));
 
     $session_id = $this->initialize();
     $response = $this->doRequest($this->buildJsonRpcRequest('tools/list', [], $session_id));
