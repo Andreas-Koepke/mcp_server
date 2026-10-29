@@ -16,6 +16,15 @@ services:
     tags:
       - { name: event_subscriber }
 
+  # Gives each JSON-RPC request of a long-lived `drush mcp:server` process
+  # its own request time; see StdioRequestTimeSubscriber.
+  mcp_server.stdio_request_time_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\StdioRequestTimeSubscriber
+    arguments:
+      - '@request_stack'
+    tags:
+      - { name: event_subscriber }
+
   # SharedTempStore-backed session store for MCP server.
   # Delegates all persistence to Drupal's expirable key-value store.
   # TTL is the SharedTempStoreFactory default (1 week); not configurable.
