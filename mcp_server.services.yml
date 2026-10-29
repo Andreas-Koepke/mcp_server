@@ -50,8 +50,14 @@ services:
   mcp_server.resource_content_cache:
     class: Drupal\mcp_server\Resource\ResourceContentCache
     arguments:
-      - '@cache.default'
-      - '@cache_contexts_manager'
+      - '@mcp_server.variation_cache.resource'
+
+  # Core's variation cache over the default bin, which resolves cache
+  # contexts for the current caller on every lookup.
+  mcp_server.variation_cache.resource:
+    class: Drupal\Core\Cache\VariationCacheInterface
+    factory: ['@variation_cache_factory', 'get']
+    arguments: [default]
 
   mcp_server.context_logger:
     class: Drupal\mcp_server\Logger\McpContextLogger

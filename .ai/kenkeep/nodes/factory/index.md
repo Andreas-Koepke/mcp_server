@@ -41,7 +41,7 @@ _None._
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) — Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path.
 ### #cache
 - Open [**Declare resource cacheability via CacheableResourceContent**](../resources/practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
-- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](../resources/map-resource-content-cache-strategy.md) — A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached.
+- Open [**ResourceContentCache stores content in core's variation cache**](../resources/map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 ### #capabilities
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) — Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path.

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Resource;
 
 use Drupal\Core\Access\AccessResultInterface;
-use Drupal\Core\Cache\CacheBackendInterface;
-use Drupal\Core\Cache\Context\CacheContextsManager;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Cache\VariationCacheInterface;
 use Mcp\Exception\ResourceNotFoundException;
 
 /**
@@ -16,12 +16,11 @@ use Mcp\Exception\ResourceNotFoundException;
  * closures delegate to this service so the access-check, cache-lookup,
  * cache-store flow lives in one place.
  *
- * Cache key strategy (mirrors Drupal render caching):
- * 1. Look up a variation-pointer stored at "mcp_resource:{uri}".
- * 2. If present, reconstruct "mcp_resource:{uri}:{context_suffix}" and
- *    fetch the real entry.
- * 3. On miss: invoke the content callback, merge access metadata, derive
- *    the context suffix, store both pointer and content entry, return.
+ * Content is stored in core's variation cache under the resource URI, the
+ * same store render caching uses. The access result is the initial
+ * cacheability, and the content's cache contexts are resolved for the
+ * current caller on every lookup, so each caller gets the variation for
+ * their own context values.
  *
  * Plugins opt out of caching by returning a DTO whose CacheableMetadata
  * has max-age 0; in that case no cache reads or writes occur for content
@@ -32,14 +31,11 @@ final class ResourceContentCache {
   /**
    * Constructs a ResourceContentCache.
    *
-   * @param \Drupal\Core\Cache\CacheBackendInterface $cache
-   *   The default cache backend.
-   * @param \Drupal\Core\Cache\Context\CacheContextsManager $cacheContextsManager
-   *   The cache contexts manager for resolving context tokens to keys.
+   * @param \Drupal\Core\Cache\VariationCacheInterface $variationCache
+   *   The variation cache resource contents are stored in.
    */
   public function __construct(
-    private readonly CacheBackendInterface $cache,
-    private readonly CacheContextsManager $cacheContextsManager,
+    private readonly VariationCacheInterface $variationCache,
   ) {}
 
   /**
@@ -50,7 +46,7 @@ final class ResourceContentCache {
    * circuited on cache hit.
    *
    * @param string $expandedUri
-   *   The fully-expanded resource URI used as the cache key base.
+   *   The fully-expanded resource URI used as the cache key.
    * @param callable $accessCallback
    *   Returns an \Drupal\Core\Access\AccessResultInterface. Invoked before
    *   any cache lookup; result is never cached.
@@ -77,54 +73,26 @@ final class ResourceContentCache {
       throw new ResourceNotFoundException($expandedUri);
     }
 
-    $baseKey = 'mcp_resource:' . $expandedUri;
-
-    // Check for a variation pointer stored at the base key.
-    $pointer = $this->cache->get($baseKey);
-    if ($pointer !== FALSE && is_string($pointer->data)) {
-      $contextKey = $baseKey . ':' . $pointer->data;
-      $entry = $this->cache->get($contextKey);
-      if ($entry !== FALSE) {
-        return $entry->data;
-      }
+    // The URI is client-controlled and the variation cache joins keys and
+    // context keys with ':', so hash it: no URI can spell another entry's ID.
+    $keys = ['mcp_resource', hash('sha256', $expandedUri)];
+    $access_cacheability = CacheableMetadata::createFromObject($access);
+    $cached = $this->variationCache->get($keys, $access_cacheability);
+    if ($cached !== FALSE) {
+      return $cached->data;
     }
 
-    // Cache miss — generate content.
     $dto = $contentCallback();
     if ($dto === NULL) {
       throw new ResourceNotFoundException($expandedUri);
     }
 
-    // Merge access result cacheability into the DTO metadata.
-    $dto = $dto->addCacheableDependency($access);
-
-    $metadata = $dto->metadata;
-    $maxAge = $metadata->getCacheMaxAge();
-
-    // Build the context-suffix for the keyed cache entry.
-    $contexts = $metadata->getCacheContexts();
-    $contextSuffix = implode(
-      ':',
-      $this->cacheContextsManager->convertTokensToKeys($contexts)->getKeys(),
-    );
-
-    // Store only when max-age is non-zero.
-    if ($maxAge !== 0) {
-      $contextKey = $baseKey . ':' . $contextSuffix;
-      $expire = $maxAge === CacheBackendInterface::CACHE_PERMANENT
-        ? CacheBackendInterface::CACHE_PERMANENT
-        : time() + $maxAge;
-      $this->cache->set(
-        $contextKey,
-        $dto->toResourceContents(),
-        $expire,
-        $metadata->getCacheTags(),
-      );
-      // Store the variation pointer so future requests resolve the key.
-      $this->cache->set($baseKey, $contextSuffix, $expire);
-    }
-
-    return $dto->toResourceContents();
+    // The access result's contexts are the initial cacheability, so the
+    // stored variation must vary by them too.
+    $dto = $dto->addCacheableDependency($access_cacheability);
+    $contents = $dto->toResourceContents();
+    $this->variationCache->set($keys, $contents, $dto->metadata, $access_cacheability);
+    return $contents;
   }
 
 }

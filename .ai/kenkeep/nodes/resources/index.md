@@ -16,7 +16,7 @@ _None._
 ## Components (what exists)
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) to learn about: ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations. #resources #plugins #registration #config #completion
 - Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) to learn about: Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration. #resources #config #storage
-- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](map-resource-content-cache-strategy.md) to learn about: A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached. #resources #cache #variation #access
+- Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) to learn about: Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached. #resources #cache #variation #access
 - Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) to learn about: Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent(). #resources #plugins #interface
 
 ## By topic
@@ -27,7 +27,7 @@ _None._
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #cache
 - Open [**Declare resource cacheability via CacheableResourceContent**](practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
-- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](map-resource-content-cache-strategy.md) — A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached.
+- Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](../factory/map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
 ### #config
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
@@ -37,7 +37,7 @@ _None._
 - Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #access
-- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](map-resource-content-cache-strategy.md) — A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached.
+- Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.
 ### #completion
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
@@ -60,4 +60,4 @@ _None._
 - Open [**SharedTempStoreSessionStore backs MCP session persistence**](../sessions/map-shared-tempstore-session-store.md) — SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting sessions to the mcp_sessions SharedTempStore collection.
 - Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) — Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration.
 ### #variation
-- Open [**ResourceContentCache uses a two-key variation-pointer scheme**](map-resource-content-cache-strategy.md) — A pointer at mcp_resource:{uri} stores the resolved context suffix; the payload lives at mcp_resource:{uri}:{suffix}. Access is never cached.
+- Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.

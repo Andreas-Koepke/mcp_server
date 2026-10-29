@@ -1,6 +1,6 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:b97c26a330bc2e4cb336f379ce823a216954791b083630547cf135925650ce6e'
+nodes_hash: 'sha256:ee3d07d831a7410b26715e07b2a7d292c23dc2cd7acc254e8b8ead2ffe189f27'
 node_count: 69
 ---
 # kenkeep Graph
@@ -186,7 +186,7 @@ Total nodes: 69
 ## map-resource-content-cache-strategy
 
 - **kind:** map
-- **title:** ResourceContentCache uses a two-key variation-pointer scheme
+- **title:** ResourceContentCache stores content in core's variation cache
 - **path:** resources/map-resource-content-cache-strategy.md
 - **tags:** resources, cache, variation, access
 - **relates_to:** practice-cacheable-resource-content-dto
