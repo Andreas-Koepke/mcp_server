@@ -9,7 +9,6 @@ use Drupal\mcp_server\Drush\Commands\McpServerCommands;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Drupal\user\UserInterface;
 use Drush\Log\DrushLoggerManager;
-use Drush\Style\DrushStyle;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -397,7 +396,8 @@ final class McpServerCommandsTest extends KernelTestBase {
     $command->setLogger($logger);
     $input = $this->createInput(NULL);
     $output = new BufferedOutput();
-    $command->restoreState($input, $output, new DrushStyle($input, $output));
+    $command->setInput($input);
+    $command->setOutput($output);
     return $command;
   }
 

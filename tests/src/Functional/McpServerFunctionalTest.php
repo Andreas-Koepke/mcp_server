@@ -6,6 +6,8 @@ namespace Drupal\Tests\mcp_server\Functional;
 
 use Drupal\Component\Serialization\Json;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -65,7 +67,9 @@ final class McpServerFunctionalTest extends BrowserTestBase {
       ->get('plugin.manager.mcp_server.resource_template_provider')
       ->clearCachedDefinitions();
 
-    user_role_grant_permissions('anonymous', [
+    $anonymous = Role::load(RoleInterface::ANONYMOUS_ID);
+    $this->assertInstanceOf(RoleInterface::class, $anonymous);
+    $this->grantPermissions($anonymous, [
       'access content',
       'access mcp server',
       'access mcp server prompts',
