@@ -71,23 +71,6 @@ final class McpServerSkillsTest extends KernelTestBase {
   }
 
   /**
-   * Conflicting modules must never silently replace another module's content.
-   */
-  public function testModuleCollision(): void {
-    $this->enableModules(['mcp_server_skills_test', 'mcp_server_skills_collision_test']);
-    try {
-      $this->container->get('mcp_server.server.factory')->create();
-    }
-    catch (\LogicException $exception) {
-      $this->assertStringContainsString('Skill resource "skill://draft-page/SKILL.md"', $exception->getMessage());
-      $this->assertStringContainsString('"mcp_server_skills_test"', $exception->getMessage());
-      $this->assertStringContainsString('"mcp_server_skills_collision_test"', $exception->getMessage());
-      return;
-    }
-    $this->fail('Conflicting module resources must prevent server creation.');
-  }
-
-  /**
    * Exercises the factory's SDK wiring without endpoint authentication setup.
    */
   private function exchange(array $calls): array {

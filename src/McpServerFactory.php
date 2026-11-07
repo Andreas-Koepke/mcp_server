@@ -33,7 +33,6 @@ use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
 use Mcp\Capability\Registry\ReferenceHandler;
 use Mcp\Capability\Tool\NameValidator;
-use Mcp\Schema\Extension\Skills\McpSkills;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
 use Mcp\Schema\ResourceDefinition;
@@ -43,8 +42,6 @@ use Mcp\Schema\ToolAnnotations;
 use Mcp\Server;
 use Mcp\Server\Builder;
 use Mcp\Server\Session\SessionStoreInterface;
-use Mcp\Server\Skill\SkillProvider;
-use Mcp\Server\Skill\SkillRegistry;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -250,35 +247,11 @@ final class McpServerFactory {
    * Delegates enabled modules' conventional skill directories to the SDK.
    */
   private function registerSkills(Builder $builder): void {
-    $registry = NULL;
-    $provider = NULL;
-    $owners = [];
-    foreach ($this->moduleHandler->getModuleList() as $module => $extension) {
+    foreach ($this->moduleHandler->getModuleList() as $extension) {
       $directory = $extension->getFileInfo()->getPath() . '/.agents/skills';
-      if (!is_dir($directory)) {
-        continue;
+      if (is_dir($directory)) {
+        $builder->addSkillsFromDirectory($directory);
       }
-
-      $registry ??= new SkillRegistry();
-      $provider ??= new SkillProvider();
-      // Check ownership using SDK manifests without scanning the files again.
-      // A conflicting build is discarded before any resources can be served.
-      foreach ($provider->registerInto($builder, $registry, $directory) as $skill) {
-        if (!is_array($skill->resources)) {
-          throw new \LogicException('Directory skills must have static resource manifests to check module ownership.');
-        }
-        foreach ($skill->resources as $resource) {
-          if (isset($owners[$resource->uri]) && $owners[$resource->uri] !== $module) {
-            throw new \LogicException(sprintf('Skill resource "%s" is provided by both modules "%s" and "%s".', $resource->uri, $owners[$resource->uri], $module));
-          }
-          // Nested skills can share supporting resources within one module.
-          $owners[$resource->uri] = $module;
-        }
-      }
-    }
-
-    if ($registry !== NULL) {
-      $builder->enableExtension(new McpSkills($registry));
     }
   }
 
