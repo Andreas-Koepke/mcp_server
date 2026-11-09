@@ -66,7 +66,7 @@ _None._
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
 - Open [**McpServerFactory builds per-request Server instances**](../factory/map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
-- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
+- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory builds every discovered provider that turns itself on, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 ### #handlers
 - Open [**SDK handler interfaces and their module implementations**](map-sdk-handler-interface-implementations.md) — Each mcp/sdk handler interface has one bridge class in this module that adapts Drupal plugins/config to SDK dispatch.
 ### #handshake

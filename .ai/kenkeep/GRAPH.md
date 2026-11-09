@@ -1,11 +1,11 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:ee3d07d831a7410b26715e07b2a7d292c23dc2cd7acc254e8b8ead2ffe189f27'
-node_count: 69
+nodes_hash: 'sha256:d963afa8115e11c33203abf450a055d333cf205991857334c3f5d3b7c5c802f4'
+node_count: 68
 ---
 # kenkeep Graph
 
-Total nodes: 69
+Total nodes: 68
 
 ## map-auth-error-www-authenticate-header
 
@@ -197,13 +197,6 @@ Total nodes: 69
 - **title:** ResourceProviderInterface: concrete-URI plugins
 - **path:** resources/map-resource-provider-interface.md
 - **tags:** resources, plugins, interface
-
-## map-resource-providers-config-storage
-
-- **kind:** map
-- **title:** mcp_server.resource_providers config object
-- **path:** resources/map-resource-providers-config-storage.md
-- **tags:** resources, config, storage
 
 ## map-resource-providers-registration-flow
 

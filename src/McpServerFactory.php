@@ -632,32 +632,11 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers enabled resource template plugins.
+   * Registers the templates of every discovered resource template provider.
    */
   private function registerResources(Builder $builder): void {
-    try {
-      $config = $this->configFactory
-        ->get('mcp_server.resource_template_providers');
-      $plugins = $config->get('plugins') ?? [];
-
-      $enabled_plugins = array_filter(
-        $plugins,
-        static fn(array $cfg) => !empty($cfg['enabled']),
-      );
-
-      foreach ($enabled_plugins as $plugin_config) {
-        $this->registerPluginResources(
-          $builder,
-          $plugin_config['id'],
-          $plugin_config['configuration'] ?? [],
-        );
-      }
-    }
-    catch (\Exception $e) {
-      $this->logger->error(
-        'Failed to register MCP resource templates: @message',
-        ['@message' => $e->getMessage()]
-      );
+    foreach (array_keys($this->resourceTemplateProviderManager->getDefinitions()) as $plugin_id) {
+      $this->registerPluginResources($builder, $plugin_id);
     }
   }
 
@@ -667,13 +646,13 @@ final class McpServerFactory {
   private function registerPluginResources(
     Builder $builder,
     string $plugin_id,
-    array $configuration,
   ): void {
     try {
-      $plugin = $this->resourceTemplateProviderManager->createInstance(
-        $plugin_id,
-        $configuration,
-      );
+      $plugin = $this->resourceTemplateProviderManager->createInstance($plugin_id);
+      // A provider turns itself on, as a tool does (#3585964).
+      if (!$plugin->isEnabled()) {
+        return;
+      }
 
       $handler = new ResourceTemplateProviderHandler(
         $plugin,
@@ -705,32 +684,11 @@ final class McpServerFactory {
   }
 
   /**
-   * Registers enabled resource provider plugins.
+   * Registers the resources of every discovered resource provider.
    */
   private function registerResourceProviders(Builder $builder): void {
-    try {
-      $config = $this->configFactory
-        ->get('mcp_server.resource_providers');
-      $plugins = $config->get('plugins') ?? [];
-
-      $enabled_plugins = array_filter(
-        $plugins,
-        static fn(array $cfg) => !empty($cfg['enabled']),
-      );
-
-      foreach ($enabled_plugins as $plugin_config) {
-        $this->registerProviderResources(
-          $builder,
-          $plugin_config['id'],
-          $plugin_config['configuration'] ?? [],
-        );
-      }
-    }
-    catch (\Exception $e) {
-      $this->logger->error(
-        'Failed to register MCP resource providers: @message',
-        ['@message' => $e->getMessage()]
-      );
+    foreach (array_keys($this->resourceProviderManager->getDefinitions()) as $plugin_id) {
+      $this->registerProviderResources($builder, $plugin_id);
     }
   }
 
@@ -740,13 +698,13 @@ final class McpServerFactory {
   private function registerProviderResources(
     Builder $builder,
     string $plugin_id,
-    array $configuration,
   ): void {
     try {
-      $plugin = $this->resourceProviderManager->createInstance(
-        $plugin_id,
-        $configuration,
-      );
+      $plugin = $this->resourceProviderManager->createInstance($plugin_id);
+      // A provider turns itself on, as a tool does (#3585964).
+      if (!$plugin->isEnabled()) {
+        return;
+      }
       $handler = new ResourceProviderHandler(
         $plugin,
         $this->resourceContentCache,

@@ -23,9 +23,9 @@ Resource template providers are Drupal plugins discovered via the `#[ResourceTem
 
 `getCompletionProviders()` returns provider declarations keyed by URI-template variable name. Each value is an ordered list of `{plugin_id, configuration}` pairs referencing the shared `ArgumentCompletionProvider` plugin pool.
 
-Enablement is driven by the `mcp_server.resource_template_providers` config object (not config entities), with per-entry `id`, `enabled`, and `configuration`. Core ships no admin form for this config — the admin UI companion project owns the form at `/admin/config/services/mcp-server/resource-templates`.
+A provider turns itself on through `defaultConfiguration()`, the way a tool does; nothing stores which providers are enabled (#3585964).
 
-During server build, `McpServerFactory::registerResources()` reads that config, filters for enabled plugins, instantiates each via the manager, resolves completion providers per template URI, and registers templates with the SDK via `$builder->add()`. Core ships no resource template providers; concrete ones live in the examples companion project.
+During server build, `McpServerFactory::registerResources()` walks the manager's definitions, creates each provider, skips it unless `isEnabled()` returns TRUE, resolves completion providers per template URI, and registers templates with the SDK via `$builder->add()`. Core ships no resource template providers; concrete ones live in the examples companion project.
 
 <!-- kk:related:start -->
 # Related

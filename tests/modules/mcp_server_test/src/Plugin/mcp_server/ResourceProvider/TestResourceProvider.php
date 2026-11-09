@@ -79,8 +79,10 @@ final class TestResourceProvider extends ResourceProviderBase {
     $plugin_id,
     $plugin_definition,
   ): static {
+    // Tests set the options through state: mcp_server builds every provider
+    // with its default configuration (#3585964).
     return new static(
-      $configuration,
+      $container->get('state')->get('test_resource.configuration', []) + $configuration,
       $plugin_id,
       $plugin_definition,
       $container->get('entity_type.manager'),
@@ -107,7 +109,8 @@ final class TestResourceProvider extends ResourceProviderBase {
    * {@inheritdoc}
    */
   public function defaultConfiguration(): array {
-    return parent::defaultConfiguration() + [
+    return [
+      'enabled' => TRUE,
       'forbid' => FALSE,
       'missing' => FALSE,
       'max_age' => NULL,
