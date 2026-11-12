@@ -97,7 +97,7 @@ services:
   # The main server instance created by the factory.
   # Set to not shared so it's recreated for each request with current user context.
   mcp_server.server:
-    class: Mcp\Server
+    class: Mcp\Server\Server
     factory: ['@mcp_server.server.factory', 'create']
     shared: false
 

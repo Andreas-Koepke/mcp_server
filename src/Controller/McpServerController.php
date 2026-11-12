@@ -6,7 +6,7 @@ namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
-use Mcp\Server;
+use Mcp\Server\Server;
 use Mcp\Server\Transport\Http\Middleware\PassthroughMiddleware;
 use Mcp\Server\Transport\StreamableHttpTransport;
 use Psr\Http\Message\ResponseFactoryInterface;

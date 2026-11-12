@@ -38,7 +38,7 @@ When you raise the floor, update the pinned minor in `composer (lowest SDK)`
 in `.gitlab-ci.yml` in the same MR:
 
 ```yaml
-    - composer update mcp/sdk --with mcp/sdk:^0.9
+    - composer update mcp/sdk --with mcp/sdk:^0.10
 ```
 
 If you forget, the job fails because the old minor conflicts with the new

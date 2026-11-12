@@ -30,19 +30,19 @@ use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
-use Mcp\Capability\Discovery\CachedDiscoverer;
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Capability\Registry\Loader\DiscoveryLoader;
-use Mcp\Capability\Registry\ReferenceHandler;
-use Mcp\Capability\Tool\NameValidator;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Capability\Discovery\CachedDiscoverer;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Registry\Loader\DiscoveryLoader;
+use Mcp\Server\Capability\Registry\ReferenceHandler;
+use Mcp\Server\Capability\Tool\NameValidator;
+use Mcp\Server\Server;
 use Mcp\Server\Session\SessionLockInterface;
 use Mcp\Server\Session\SessionStoreInterface;
 use Psr\Container\ContainerInterface;
@@ -183,7 +183,7 @@ final class McpServerFactory {
   /**
    * Creates a configured MCP Server instance.
    *
-   * @return \Mcp\Server
+   * @return \Mcp\Server\Server
    *   The configured MCP server.
    */
   public function create(): Server {
@@ -567,7 +567,7 @@ final class McpServerFactory {
    * @param array<string, array<int, array{plugin_id: string, configuration?: array<string, mixed>}>> $declarations
    *   Provider declarations keyed by argument name.
    *
-   * @return array<string, \Mcp\Capability\Completion\ProviderInterface>
+   * @return array<string, \Mcp\Server\Capability\Completion\ProviderInterface>
    *   Completion providers keyed by argument name. Arguments whose
    *   declarations all fail to instantiate are omitted.
    */

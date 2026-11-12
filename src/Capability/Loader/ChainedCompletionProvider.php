@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability\Loader;
 
-use Mcp\Capability\Completion\ProviderInterface;
+use Mcp\Server\Capability\Completion\ProviderInterface;
 
 /**
  * Chains multiple completion providers for a single argument.
@@ -14,7 +14,7 @@ final class ChainedCompletionProvider implements ProviderInterface {
   /**
    * Constructs a new object.
    *
-   * @param array<int, \Mcp\Capability\Completion\ProviderInterface> $providers
+   * @param array<int, \Mcp\Server\Capability\Completion\ProviderInterface> $providers
    *   Providers configured for an argument in the order they should execute.
    */
   public function __construct(

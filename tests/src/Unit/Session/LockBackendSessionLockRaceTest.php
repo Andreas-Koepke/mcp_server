@@ -7,7 +7,7 @@ namespace Drupal\Tests\mcp_server\Unit\Session;
 use Drupal\Core\Database\Connection;
 use Drupal\mcp_server\Session\LockBackendSessionLock;
 use Drupal\Tests\UnitTestCase;
-use Mcp\Exception\SessionLockTimeoutException;
+use Mcp\Server\Exception\SessionLockTimeoutException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Uid\Uuid;

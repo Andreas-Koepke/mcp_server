@@ -6,11 +6,11 @@ namespace Drupal\Tests\mcp_server\Unit\Capability\Handler;
 
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\Tests\UnitTestCase;
-use Mcp\Capability\Completion\ProviderInterface;
-use Mcp\Capability\Formatter\PromptResultFormatter;
-use Mcp\Exception\PromptGetException;
 use Mcp\Schema\Content\TextContent;
+use Mcp\Server\Capability\Completion\ProviderInterface;
+use Mcp\Server\Capability\Formatter\PromptResultFormatter;
 use Mcp\Server\ClientGateway;
+use Mcp\Server\Exception\PromptGetException;
 use PHPUnit\Framework\Attributes\Group;
 
 /**

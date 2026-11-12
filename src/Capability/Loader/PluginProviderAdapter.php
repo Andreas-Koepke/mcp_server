@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Capability\Loader;
 
 use Drupal\mcp_server\Plugin\ArgumentCompletionProviderInterface;
-use Mcp\Capability\Completion\ProviderInterface;
+use Mcp\Server\Capability\Completion\ProviderInterface;
 
 /**
  * Adapts Drupal completion provider plugins to MCP SDK ProviderInterface.
