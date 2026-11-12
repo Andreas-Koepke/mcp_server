@@ -23,11 +23,11 @@ final readonly class PrincipalRequestStateBinder implements RequestStateBinderIn
    * Constructs a PrincipalRequestStateBinder.
    *
    * @param \Mcp\Server\Stateless\RequestStateBinderInterface $inner
-   *   The binder for the originating request.
+   *   Binds the method, the tool, prompt or resource, and the arguments.
    * @param \Drupal\mcp_server\Principal\PrincipalResolverInterface $principalResolver
-   *   The principal resolver.
+   *   Turns the account into the principal sessions are bound to as well.
    * @param \Drupal\Core\Session\AccountProxyInterface $currentUser
-   *   The current user.
+   *   The account the request is authenticated as.
    */
   public function __construct(
     private RequestStateBinderInterface $inner,
@@ -41,7 +41,7 @@ final readonly class PrincipalRequestStateBinder implements RequestStateBinderIn
   public function bind(Request $request, ?AccessToken $accessToken): string {
     return json_encode([
       'request' => $this->inner->bind($request, $accessToken),
-      'principal' => $this->principalResolver->resolve($this->currentUser),
+      'principal' => $this->principalResolver->resolve($this->currentUser->getAccount()),
     ], JSON_THROW_ON_ERROR);
   }
 

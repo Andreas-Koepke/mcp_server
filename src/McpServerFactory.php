@@ -16,6 +16,7 @@ use Drupal\Core\PrivateKey;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
+use Drupal\mcp_server\Capability\Handler\ArrayArgumentsToolHandler;
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceProviderHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceTemplateProviderHandler;
@@ -335,7 +336,7 @@ final class McpServerFactory {
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
         );
-        $builder->add($tool, $plugin);
+        $builder->add($tool, new ArrayArgumentsToolHandler($plugin));
       }
       catch (\Exception $e) {
         $this->logger->error(

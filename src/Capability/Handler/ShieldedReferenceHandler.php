@@ -15,10 +15,6 @@ use Mcp\Server\Capability\Registry\ReferenceHandlerInterface;
  * decorator covers them. See FiberShield for what goes wrong without it.
  * completion/complete does not pass through here; ShieldedCompletionProvider
  * covers that path.
- *
- * The SDK passes nested JSON objects in arguments as \stdClass. Drupal tool,
- * prompt and resource plugins expect arrays at every level, so this converts
- * them before dispatch.
  */
 final readonly class ShieldedReferenceHandler implements ReferenceHandlerInterface {
 
@@ -36,21 +32,7 @@ final readonly class ShieldedReferenceHandler implements ReferenceHandlerInterfa
    * {@inheritdoc}
    */
   public function handle(ElementReference $reference, array $arguments): mixed {
-    $arguments = array_map(self::objectsToArrays(...), $arguments);
     return FiberShield::run(fn (): mixed => $this->inner->handle($reference, $arguments));
-  }
-
-  /**
-   * Converts \stdClass values to arrays, at every level.
-   *
-   * Other objects, such as the session the SDK passes in the arguments, stay
-   * as they are.
-   */
-  private static function objectsToArrays(mixed $value): mixed {
-    if ($value instanceof \stdClass) {
-      $value = get_object_vars($value);
-    }
-    return is_array($value) ? array_map(self::objectsToArrays(...), $value) : $value;
   }
 
 }

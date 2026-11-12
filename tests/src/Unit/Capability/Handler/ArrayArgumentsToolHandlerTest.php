@@ -4,32 +4,30 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\mcp_server\Unit\Capability\Handler;
 
-use Drupal\mcp_server\Capability\Handler\ShieldedReferenceHandler;
+use Drupal\mcp_server\Capability\Handler\ArrayArgumentsToolHandler;
 use Drupal\Tests\UnitTestCase;
-use Mcp\Server\Capability\Registry\ElementReference;
-use Mcp\Server\Capability\Registry\ReferenceHandlerInterface;
-use Mcp\Server\Session\InMemorySessionStore;
-use Mcp\Server\Session\Session;
+use Mcp\Server\ClientGateway;
+use Mcp\Server\Handler\ToolHandlerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * Tests ShieldedReferenceHandler hands plugins arrays at every level.
+ * Tests ArrayArgumentsToolHandler hands tool plugins arrays at every level.
  *
  * @group mcp_server
  */
 #[Group('mcp_server')]
-#[CoversClass(ShieldedReferenceHandler::class)]
-final class ShieldedReferenceHandlerTest extends UnitTestCase {
+#[CoversClass(ArrayArgumentsToolHandler::class)]
+final class ArrayArgumentsToolHandlerTest extends UnitTestCase {
 
   /**
-   * Nested JSON objects reach the handler as arrays.
+   * Nested JSON objects reach the tool as arrays.
    */
   public function testNestedObjectsBecomeArrays(): void {
-    $inner = new class() implements ReferenceHandlerInterface {
+    $tool = new class() implements ToolHandlerInterface {
 
       /**
-       * The arguments the handler received.
+       * The arguments the tool received.
        *
        * @var array<string, mixed>
        */
@@ -38,23 +36,21 @@ final class ShieldedReferenceHandlerTest extends UnitTestCase {
       /**
        * {@inheritdoc}
        */
-      public function handle(ElementReference $reference, array $arguments): mixed {
+      public function execute(array $arguments, ClientGateway $gateway): mixed {
         $this->arguments = $arguments;
         return NULL;
       }
 
     };
-    $session = new Session(new InMemorySessionStore());
 
-    (new ShieldedReferenceHandler($inner))->handle(new ElementReference('about_us'), [
+    (new ArrayArgumentsToolHandler($tool))->execute([
       'fields' => (object) [
         'title' => (object) ['value' => 'About us'],
         'tags' => [(object) ['name' => 'company'], 'news'],
         'meta' => new \stdClass(),
       ],
       'count' => 2,
-      '_session' => $session,
-    ]);
+    ], $this->createMock(ClientGateway::class));
 
     $this->assertSame([
       'fields' => [
@@ -63,8 +59,7 @@ final class ShieldedReferenceHandlerTest extends UnitTestCase {
         'meta' => [],
       ],
       'count' => 2,
-      '_session' => $session,
-    ], $inner->arguments);
+    ], $tool->arguments);
   }
 
 }

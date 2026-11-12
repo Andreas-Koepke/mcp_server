@@ -15,8 +15,9 @@ use Drupal\Core\Session\AccountInterface;
  *
  * The service is mcp_server.principal_resolver. Decorate it to tell apart
  * callers that act as the same account, for example two OAuth clients of one
- * user. Return a value that stays the same for the life of a session: a
- * value that changes on token refresh ends the client's session.
+ * user: on a simple_oauth request the account is a TokenAuthUser, which
+ * carries the consumer. Return a value that stays the same for the life of a
+ * session: a value that changes on token refresh ends the client's session.
  */
 interface PrincipalResolverInterface {
 

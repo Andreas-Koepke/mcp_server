@@ -92,7 +92,7 @@ final class McpServerController extends ControllerBase {
       $transport = new StreamableHttpTransport(
         $psrRequest->withAttribute(
           StreamableHttpTransport::PRINCIPAL_ATTRIBUTE,
-          $this->principalResolver->resolve($this->currentUser()),
+          $this->principalResolver->resolve($this->currentUser()->getAccount()),
         ),
         $this->responseFactory,
         $this->streamFactory,

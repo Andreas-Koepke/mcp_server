@@ -12,6 +12,7 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -43,7 +44,7 @@ final class PrincipalBindingTest extends KernelTestBase {
   }
 
   /**
-   * Another account gets 404 on a session it did not open.
+   * Another account gets 404 on a session it did not open, and can't end it.
    */
   public function testSessionServesOnlyTheAccountThatOpenedIt(): void {
     $editor = $this->createUser(['access mcp server']);
@@ -63,6 +64,10 @@ final class PrincipalBindingTest extends KernelTestBase {
 
     $this->setCurrentUser($reviewer);
     $this->assertSame(404, $this->doRequest($this->buildJsonRpcRequest('ping', [], $session_id, '2025-06-18', 3))->getStatusCode());
+    $this->assertSame(404, $this->doRequest($this->buildDeleteRequest($session_id))->getStatusCode());
+
+    $this->setCurrentUser($editor);
+    $this->assertSame(200, $this->doRequest($this->buildJsonRpcRequest('ping', [], $session_id, '2025-06-18', 4))->getStatusCode());
   }
 
   /**
@@ -93,6 +98,17 @@ final class PrincipalBindingTest extends KernelTestBase {
 
     $this->setCurrentUser($editor);
     $this->assertSame(200, $this->callModernTool($last_round)->getStatusCode());
+  }
+
+  /**
+   * Builds a DELETE request that ends the session.
+   */
+  private function buildDeleteRequest(string $session_id): Request {
+    return Request::create('/mcp', 'DELETE', server: [
+      'HTTP_ACCEPT' => 'application/json, text/event-stream',
+      'HTTP_MCP_SESSION_ID' => $session_id,
+      'HTTP_MCP_PROTOCOL_VERSION' => '2025-06-18',
+    ]);
   }
 
   /**
