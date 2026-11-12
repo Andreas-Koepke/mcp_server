@@ -45,6 +45,7 @@ use Mcp\Server\Capability\Tool\NameValidator;
 use Mcp\Server\Server;
 use Mcp\Server\Session\SessionLockInterface;
 use Mcp\Server\Session\SessionStoreInterface;
+use Mcp\Server\Stateless\RequestStateBinderInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -133,6 +134,8 @@ final class McpServerFactory {
    *   The module handler, for the instructions alter hook.
    * @param \Drupal\Core\PrivateKey $privateKey
    *   The private key, for signing the multi round-trip request state.
+   * @param \Mcp\Server\Stateless\RequestStateBinderInterface $requestStateBinder
+   *   Binds each multi round-trip request state to its request and principal.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -152,6 +155,7 @@ final class McpServerFactory {
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly PrivateKey $privateKey,
+    private readonly RequestStateBinderInterface $requestStateBinder,
   ) {}
 
   /**
@@ -208,7 +212,7 @@ final class McpServerFactory {
         new ShieldedReferenceHandler(new ReferenceHandler($this->container)),
       );
 
-    $builder->setRequestState($this->requestStateKey());
+    $builder->setRequestState($this->requestStateKey(), binder: $this->requestStateBinder);
 
     $this->registerTools($builder);
     $this->registerPrompts($builder);

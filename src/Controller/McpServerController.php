@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
+use Drupal\mcp_server\Principal\PrincipalResolverInterface;
 use Drupal\mcp_server\Transport\TransportMiddlewareCollector;
 use Mcp\Server\Server;
 use Mcp\Server\Transport\Http\Middleware\PassthroughMiddleware;
@@ -38,6 +39,7 @@ final class McpServerController extends ControllerBase {
     private readonly StreamFactoryInterface $streamFactory,
     private readonly LoggerInterface $logger,
     private readonly TransportMiddlewareCollector $middlewareCollector,
+    private readonly PrincipalResolverInterface $principalResolver,
   ) {}
 
   /**
@@ -51,6 +53,7 @@ final class McpServerController extends ControllerBase {
       $container->get('mcp_server.psr17_factory'),
       $container->get('logger.channel.mcp_server'),
       $container->get('mcp_server.transport_middleware_collector'),
+      $container->get('mcp_server.principal_resolver'),
     );
   }
 
@@ -87,7 +90,10 @@ final class McpServerController extends ControllerBase {
       $middleware = $this->middlewareCollector->getMiddleware()
         ?: [new PassthroughMiddleware()];
       $transport = new StreamableHttpTransport(
-        $psrRequest,
+        $psrRequest->withAttribute(
+          StreamableHttpTransport::PRINCIPAL_ATTRIBUTE,
+          $this->principalResolver->resolve($this->currentUser()),
+        ),
         $this->responseFactory,
         $this->streamFactory,
         logger: $this->logger,

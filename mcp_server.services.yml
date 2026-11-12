@@ -92,6 +92,24 @@ services:
       - '@cache.discovery'
       - '@module_handler'
       - '@private_key'
+      - '@mcp_server.request_state_binder'
+
+  # Who an MCP request acts for. The SDK binds each session and each
+  # multi round-trip requestState to it. Decorate it to tell apart callers
+  # of one account, such as OAuth clients; see PrincipalResolverInterface.
+  mcp_server.principal_resolver:
+    class: Drupal\mcp_server\Principal\AccountPrincipalResolver
+
+  mcp_server.request_state_binder:
+    class: Drupal\mcp_server\Principal\PrincipalRequestStateBinder
+    arguments:
+      - '@mcp_server.originating_request_binder'
+      - '@mcp_server.principal_resolver'
+      - '@current_user'
+
+  mcp_server.originating_request_binder:
+    class: Mcp\Server\Stateless\OriginatingRequestBinder
+    public: false
 
   # MCP Server.
   # The main server instance created by the factory.
