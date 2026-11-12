@@ -13,16 +13,16 @@ _None._
 - Open [**Use '.' as derivative ID separator for wire-exposed plugin managers**](practice-derivative-id-dot-separator.md) to learn about: mcp_server swaps Drupal core's ':' derivative separator to '.' at discovery for plugin managers whose IDs become MCP wire names. #plugins #derivatives #naming #mcp
 
 ## Components (what exists)
-- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) to learn about: \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character. #mcp #sdk #validation #naming
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) to learn about: \`Mcp\\Server\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character. #mcp #sdk #validation #naming
 
 ## By topic
 
 ### #mcp
-- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Server\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
 - Open [**Use '.' as derivative ID separator for wire-exposed plugin managers**](practice-derivative-id-dot-separator.md) — mcp_server swaps Drupal core's ':' derivative separator to '.' at discovery for plugin managers whose IDs become MCP wire names.
 - Open [**{{ name }} placeholders are a module convention, not MCP spec**](../prompts/map-name-placeholders-are-a-module-convention-not-mcp-spec.md) — MCP defines prompt arguments and composed messages but no placeholder syntax; {{ name }} is this module's template format.
 ### #naming
-- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Server\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
 - Open [**Use '.' as derivative ID separator for wire-exposed plugin managers**](practice-derivative-id-dot-separator.md) — mcp_server swaps Drupal core's ':' derivative separator to '.' at discovery for plugin managers whose IDs become MCP wire names.
 ### #derivatives
 - Open [**#\[Tool\] attribute and runtime ToolDefinition split**](../tools/map-tool-attribute-and-tooldefinition.md) — #\[Tool\] is a pure authoring surface; its get() builds a final ToolDefinition (DerivablePluginDefinitionInterface) the manager returns.
@@ -38,4 +38,4 @@ _None._
 ### #validation
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**PromptConfigHandler bridges config entities to SDK prompts**](../prompts/map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
-- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](map-mcp-name-validator.md) — \`Mcp\\Server\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
