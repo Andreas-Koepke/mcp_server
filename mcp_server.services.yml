@@ -123,6 +123,15 @@ services:
     tags:
       - { name: service_collector, call: addMiddleware, tag: mcp_server.transport_middleware }
 
+  # Before core's method (10) and format (0) filters, so the server route's
+  # _format: json requirement never sees a browser's request.
+  mcp_server.browser_redirect_route_filter:
+    class: Drupal\mcp_server\Routing\BrowserRedirectRouteFilter
+    arguments:
+      - '@config.factory'
+    tags:
+      - { name: route_filter, priority: 20 }
+
   # Argument Completion Provider plugin manager.
   # Manages completion providers shared by prompts and resource templates.
   plugin.manager.mcp_server.argument_completion_provider:

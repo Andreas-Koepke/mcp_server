@@ -19,6 +19,10 @@ mcp_server.settings:
       type: integer
       label: 'Pagination limit'
       description: 'Maximum number of items to return in paginated responses'
+    browser_redirect:
+      type: string
+      label: 'Browser redirect'
+      description: 'A path (/connect) or URL where a browser opening the MCP endpoint is sent. Empty: browsers get the same JSON-RPC response as any other client.'
     pending:
       type: mapping
       label: 'Pending request settings'

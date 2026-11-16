@@ -142,6 +142,19 @@ For web-based MCP clients, configure them to use:
 }
 ```
 
+#### Browser visitors
+
+People open the endpoint URL in a browser too, and get a JSON-RPC error. To
+send them to a page instead, such as one explaining how to connect, set
+`browser_redirect` to a path or URL:
+
+```
+drush config:set mcp_server.settings browser_redirect /connect
+```
+
+Only a GET that accepts `text/html` and not `text/event-stream` is
+redirected; MCP clients never send one.
+
 ## Creating MCP Tools
 
 Core MCP tools are Drupal plugins: a class under `src/Plugin/mcp_server/Tool/` that

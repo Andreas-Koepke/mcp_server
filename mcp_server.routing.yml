@@ -12,3 +12,17 @@ mcp_server.handle:
   options:
     _auth: ['cookie']
     no_cache: TRUE
+
+mcp_server.browser_redirect:
+  # Shares the server's path. BrowserRedirectRouteFilter keeps one of the
+  # two routes per request.
+  path: '/mcp'
+  defaults:
+    _controller: '\Drupal\mcp_server\Controller\BrowserRedirectController::redirectBrowser'
+  requirements:
+    # It only redirects to a page the site chose, whose own access applies.
+    _access: 'TRUE'
+  methods: [GET]
+  options:
+    # A cached redirect would be served to agents on the same URL.
+    no_cache: TRUE
