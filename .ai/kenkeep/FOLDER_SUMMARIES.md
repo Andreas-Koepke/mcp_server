@@ -23,12 +23,12 @@ summaries:
     parameter, transport middleware, session locking, CORS, and auth-error
     responses; read when changing HTTP entry points, middleware, server
     selection, or endpoint access
-  notifications: >-
-    the contract-only MCP notification provider plugin type; read before
-    assuming notifications are wired up
   mcp: >-
     MCP protocol naming and wire-name validation; read when working with MCP
     wire identifiers or derivatives
+  notifications: >-
+    the contract-only MCP notification provider plugin type; read before
+    assuming notifications are wired up
   policy: >-
     Project policies such as no BC layers and no runtime code generation; read
     when considering compatibility or security policy
@@ -56,8 +56,8 @@ summaries:
 - `factory`: the four MCP capability types, their factory registration paths, and the SDK-attribute discovery escape hatch; read when changing server build or capability registration
 - `gitlab`: GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read when managing issues or merge requests
 - `http`: the /mcp and /mcp/{id} endpoints, the server resolver chain, the base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, server selection, or endpoint access
-- `notifications`: the contract-only MCP notification provider plugin type; read before assuming notifications are wired up
 - `mcp`: MCP protocol naming and wire-name validation; read when working with MCP wire identifiers or derivatives
+- `notifications`: the contract-only MCP notification provider plugin type; read before assuming notifications are wired up
 - `policy`: Project policies such as no BC layers and no runtime code generation; read when considering compatibility or security policy
 - `prompts`: MCP prompt config entities, registration, and argument completion; read when working with prompts or prompt arguments
 - `resources`: MCP resource providers, templates, and cacheability; read when adding or changing resource providers

@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
  * a session ID issued by one server cannot resume against another with a
  * different tool set.
  */
-final class SessionStoreFactory {
+final class SessionStoreFactory implements SessionStoreFactoryInterface {
 
   /**
    * Prefix for per-server session collections.
@@ -36,16 +36,10 @@ final class SessionStoreFactory {
   ) {}
 
   /**
-   * Gets the session store for a server.
+   * {@inheritdoc}
    *
    * The store resolves its SharedTempStore per operation so the recorded
    * owner follows account switches made after this call.
-   *
-   * @param \Drupal\mcp_server\Entity\McpServer $server
-   *   The MCP server.
-   *
-   * @return \Mcp\Server\Session\SessionStoreInterface
-   *   The session store for the server.
    */
   public function get(McpServer $server): SessionStoreInterface {
     return new SharedTempStoreSessionStore(
@@ -57,7 +51,7 @@ final class SessionStoreFactory {
   }
 
   /**
-   * Deletes all sessions for a server ID.
+   * {@inheritdoc}
    */
   public function deleteSessions(string $id): void {
     $this->keyValueExpirableFactory

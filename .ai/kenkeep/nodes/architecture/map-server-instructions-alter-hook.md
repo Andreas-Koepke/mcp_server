@@ -26,7 +26,7 @@ kk_confidence: high
 
 This is the intended way for a companion module to point agents at its own tools without owning the site's configuration. The second argument lets an implementation vary instructions per server (`$server->id()`, `$server->getTools()`), which matters once a site runs more than one server profile. Because the first parameter is by reference and nullable, an implementation must handle receiving `NULL` as well as an existing string it may append to or replace.
 
-The value is computed per `Server` build, and `mcp_server.server` is `shared: false` — see [[map-mcp-server-factory]] — so an implementation may vary instructions by current user or request without caching concerns.
+The value is computed per `Server` build, and a fresh `Server` is built for every request — see [[map-mcp-server-factory]] — so an implementation may vary instructions by current user or request without caching concerns.
 
 <!-- kk:related:start -->
 # Related

@@ -8,14 +8,15 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Lock\DatabaseLockBackend;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\Session\LockBackendSessionLock;
+use Drupal\mcp_server\Session\SessionStoreFactoryInterface;
+use Drupal\mcp_server_lock_test\Plugin\mcp_server\Tool\HookedElicitingTool;
+use Drupal\mcp_server_lock_test\Plugin\mcp_server\Tool\SuspendingTool;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
-use Mcp\Schema\Elicitation\ElicitationSchema;
-use Mcp\Schema\Elicitation\StringSchemaDefinition;
-use Mcp\Server;
-use Mcp\Server\ClientGateway;
 use Mcp\Server\Session\InMemorySessionStore;
+use Mcp\Server\Session\SessionStoreInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -47,7 +48,13 @@ final class LockBackendSessionLockTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['system', 'user', 'mcp_server', 'mcp_server_test'];
+  protected static $modules = [
+    'system',
+    'user',
+    'mcp_server',
+    'mcp_server_test',
+    'mcp_server_lock_test',
+  ];
 
   /**
    * {@inheritdoc}
@@ -70,6 +77,41 @@ final class LockBackendSessionLockTest extends KernelTestBase {
   }
 
   /**
+   * Builds the default server over a session store that checks the lock.
+   *
+   * @param \Mcp\Server\Session\SessionStoreInterface|null $inner
+   *   The store that keeps the data, or NULL for the default server's own.
+   */
+  private function useLockCheckingStore(?SessionStoreInterface $inner = NULL): LockCheckingSessionStore {
+    $factory = $this->container->get('mcp_server.session_store.factory');
+    $inner ??= $factory->get(McpServer::load('default'));
+    $store = new LockCheckingSessionStore($inner, $this->container->get('lock'));
+    $this->container->set('mcp_server.session_store.factory', new class($factory, $store) implements SessionStoreFactoryInterface {
+
+      public function __construct(
+        private readonly SessionStoreFactoryInterface $inner,
+        private readonly SessionStoreInterface $store,
+      ) {}
+
+      /**
+       * {@inheritdoc}
+       */
+      public function get(McpServer $server): SessionStoreInterface {
+        return $this->store;
+      }
+
+      /**
+       * {@inheritdoc}
+       */
+      public function deleteSessions(string $id): void {
+        $this->inner->deleteSessions($id);
+      }
+
+    });
+    return $store;
+  }
+
+  /**
    * Two tools eliciting on one session each get their own answer.
    *
    * Every session write after the session exists must happen under the
@@ -77,11 +119,7 @@ final class LockBackendSessionLockTest extends KernelTestBase {
    * drop an answer another request stored in the meantime.
    */
   public function testConcurrentElicitingToolsGetTheirOwnAnswers(): void {
-    $store = new LockCheckingSessionStore(
-      $this->container->get('mcp_server.shared_tempstore_session_store'),
-      $this->container->get('lock'),
-    );
-    $this->container->set('mcp_server.shared_tempstore_session_store', $store);
+    $store = $this->useLockCheckingStore();
 
     $session_id = $this->initialize(['elicitation' => new \stdClass()]);
     // Creating the session needs no lock: no other request knows its ID.
@@ -112,25 +150,12 @@ final class LockBackendSessionLockTest extends KernelTestBase {
    * sends it again.
    */
   public function testReplyDuringResumedSaveIsRefused(): void {
-    $store = new LockCheckingSessionStore(new InMemorySessionStore(), $this->container->get('lock'));
-    $reply_during_save = NULL;
-    $server = Server::builder()
-      ->setServerInfo('lock-regression', '1.0.0')
-      ->setSession($store)
-      ->setSessionLock($this->container->get('mcp_server.session_lock'))
-      ->addTool(static function (ClientGateway $gateway) use ($store, &$reply_during_save): string {
-        $result = $gateway->elicit(
-          'Pick a color.',
-          new ElicitationSchema(['color' => new StringSchemaDefinition('Color')], ['color']),
-        );
-        // The next read is the resumed save loading the session.
-        $store->afterNextRead = $reply_during_save;
-        $reply_during_save = NULL;
-        return (string) ($result->content['color'] ?? '');
-      }, name: 'test_eliciting')
-      ->build();
+    $store = $this->useLockCheckingStore(new InMemorySessionStore());
     // Another process: its lock backend has its own owner, and does not
-    // wait for a lock held by this one.
+    // wait for a lock held by this one. The server is built per request, so
+    // switching the backend the session lock uses switches the process the
+    // next request runs in.
+    $this_process_lock = $this->container->get('lock');
     $other_process_lock = new class($this->container->get('database')) extends DatabaseLockBackend {
 
       /**
@@ -141,29 +166,28 @@ final class LockBackendSessionLockTest extends KernelTestBase {
       }
 
     };
-    $other_process_server = Server::builder()
-      ->setServerInfo('lock-regression', '1.0.0')
-      ->setSession($store)
-      ->setSessionLock(new LockBackendSessionLock($other_process_lock, $this->container->get('database'), $this->container->get('datetime.time')))
-      ->build();
-    $this->container->set('mcp_server.server', $server);
+    $process_lock = new SwitchableLockBackend($this_process_lock);
+    $this->container->set('mcp_server.session_lock', new LockBackendSessionLock($process_lock, $this->container->get('database'), $this->container->get('datetime.time')));
 
     $session_id = $this->initialize(['elicitation' => new \stdClass()]);
-    $first = $this->callElicitingTool($session_id, 1);
+    $first = $this->callElicitingTool($session_id, 1, 'test_hooked_eliciting');
     $second = $this->callElicitingTool($session_id, 2);
     [$first_request_id, $second_request_id] = $this->pendingRequestIds($store, $session_id);
     $this->answerElicitation($session_id, $first_request_id, 'teal');
     $status_during_save = NULL;
-    $reply_during_save = function () use ($server, $other_process_server, $session_id, $second_request_id, &$status_during_save): void {
-      $this->container->set('mcp_server.server', $other_process_server);
-      $status_during_save = $this->replyToElicitation($session_id, $second_request_id, 'plum')->getStatusCode();
-      $this->container->set('mcp_server.server', $server);
+    // The next read after the answer is the resumed save loading the session.
+    HookedElicitingTool::$afterAnswer = function () use ($store, $process_lock, $this_process_lock, $other_process_lock, $session_id, $second_request_id, &$status_during_save): void {
+      $store->afterNextRead = function () use ($process_lock, $this_process_lock, $other_process_lock, $session_id, $second_request_id, &$status_during_save): void {
+        $process_lock->inner = $other_process_lock;
+        $status_during_save = $this->replyToElicitation($session_id, $second_request_id, 'plum')->getStatusCode();
+        $process_lock->inner = $this_process_lock;
+      };
     };
 
     $this->assertStringContainsString('teal', $this->send($first));
     $this->assertSame(Response::HTTP_SERVICE_UNAVAILABLE, $status_during_save);
 
-    $this->container->set('mcp_server.server', $other_process_server);
+    $process_lock->inner = $other_process_lock;
     $this->answerElicitation($session_id, $second_request_id, 'plum');
     $this->assertStringContainsString('plum', $this->send($second));
   }
@@ -211,29 +235,24 @@ final class LockBackendSessionLockTest extends KernelTestBase {
   #[DataProvider('suspensionProvider')]
   public function testSuspendedToolLockUntilSent(bool $in_transaction): void {
     $database = $this->container->get('database');
-    $server = Server::builder()
-      ->setServerInfo('lock-regression', '1.0.0')
-      ->setSession(new InMemorySessionStore())
-      ->setSessionLock($this->container->get('mcp_server.session_lock'))
-      ->addTool(static function () use ($database, $in_transaction): string {
-        $transaction = $in_transaction ? $database->startTransaction() : NULL;
-        \Fiber::suspend();
-        $transaction?->rollBack();
-        return 'Suspending tool finished';
-      }, name: 'suspending_fixture')
-      ->build();
-    $this->container->set('mcp_server.server', $server);
+    SuspendingTool::$inTransaction = $in_transaction;
+    SuspendingTool::$completed = FALSE;
     $session_id = $this->initialize();
 
+    // Progress suspends the tool's Fiber until the response streams it.
     $response = $this->doRequest($this->buildJsonRpcRequest('tools/call', [
-      'name' => 'suspending_fixture',
+      'name' => 'test_suspending',
       'arguments' => new \stdClass(),
+      '_meta' => ['progressToken' => 'lock-test'],
     ], $session_id));
+    $this->assertInstanceOf(StreamedResponse::class, $response);
+    $this->assertFalse(SuspendingTool::$completed);
     $lock = $this->container->get('lock');
     $lock_name = LockBackendSessionLock::lockName(Uuid::fromString($session_id));
     $this->assertSame(!$in_transaction, $lock->lockMayBeAvailable($lock_name));
 
     $this->assertStringContainsString('Suspending tool finished', $this->send($response));
+    $this->assertTrue(SuspendingTool::$completed);
     $this->assertFalse($database->inTransaction());
     $this->assertTrue($lock->lockMayBeAvailable($lock_name));
   }
@@ -256,11 +275,11 @@ final class LockBackendSessionLockTest extends KernelTestBase {
   }
 
   /**
-   * Calls test_eliciting, which suspends until the client answers.
+   * Calls an eliciting tool, which suspends until the client answers.
    */
-  private function callElicitingTool(string $session_id, int $id): StreamedResponse {
+  private function callElicitingTool(string $session_id, int $id, string $tool = 'test_eliciting'): StreamedResponse {
     $response = $this->doRequest($this->buildJsonRpcRequest('tools/call', [
-      'name' => 'test_eliciting',
+      'name' => $tool,
       'arguments' => new \stdClass(),
     ], $session_id, id: $id));
     $this->assertInstanceOf(StreamedResponse::class, $response);
