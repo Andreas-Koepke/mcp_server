@@ -467,6 +467,17 @@ final class McpServerFactory {
    * completion providers for its arguments.
    */
   private function registerPrompts(Builder $builder): void {
+    // Gated at build time, like checkAccess() for tools, so prompts/list,
+    // prompts/get and argument completion all miss prompts the acting
+    // account may not see. prompts/get then fails as for an unknown name.
+    if (!$this->currentUser->hasPermission('access mcp server prompts')) {
+      $this->logger->debug(
+        'Prompts hidden from user @uid: missing the "access mcp server prompts" permission.',
+        ['@uid' => $this->currentUser->id()],
+      );
+      return;
+    }
+
     foreach ($this->loadEnabledPromptConfigs() as $config) {
       try {
         $this->registerPrompt($builder, $config);

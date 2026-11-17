@@ -13,11 +13,12 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Tests prompt config changes reach prompts/list on the next request.
+ * Tests which prompt configs reach prompts/list on the next request.
  *
  * McpServerFactory loads prompt configs from storage on every server build,
  * so a saved, disabled, or deleted prompt must show on the next request
- * without any cache clearing in between (#3585938).
+ * without any cache clearing in between (#3585938). The same build skips
+ * every prompt for an account without the prompts permission (#3585960).
  *
  * @group mcp_server
  */
@@ -45,13 +46,62 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
     parent::setUp();
     $this->installEntitySchema('user');
     $this->installConfig(['mcp_server']);
-    $this->setUpCurrentUser([], ['access mcp server']);
+    $this->setUpCurrentUser([], [
+      'access mcp server',
+      'access mcp server prompts',
+    ]);
   }
 
   /**
    * Tests saving, disabling, and deleting a prompt config.
    */
   public function testPromptConfigChangesReachPromptsList(): void {
+    $prompt = $this->createAboutUsPrompt();
+    $this->assertSame(['about_us'], $this->listPromptNames());
+
+    $prompt->disable()->save();
+    $this->assertSame([], $this->listPromptNames());
+
+    $prompt->enable()->save();
+    $this->assertSame(['about_us'], $this->listPromptNames());
+
+    $prompt->delete();
+    $this->assertSame([], $this->listPromptNames());
+  }
+
+  /**
+   * Tests an account without the prompts permission gets no prompts.
+   */
+  public function testPromptsPermissionGatesListAndGet(): void {
+    $this->createAboutUsPrompt();
+
+    $this->setCurrentUser($this->createUser(['access mcp server']));
+    $this->assertSame([], $this->listPromptNames());
+    $session_id = $this->initializeSession();
+    $hidden = $this->callMcp('prompts/get', ['name' => 'about_us'], $session_id);
+    $unknown = $this->callMcp('prompts/get', ['name' => 'no_such_prompt'], $session_id);
+    $this->assertArrayNotHasKey('result', $hidden);
+    $this->assertArrayHasKey('error', $hidden);
+    // A hidden prompt must not be told apart from one that does not exist.
+    $this->assertSame($unknown['error']['code'], $hidden['error']['code']);
+
+    $this->setCurrentUser($this->createUser([
+      'access mcp server',
+      'access mcp server prompts',
+    ]));
+    $session_id = $this->initializeSession();
+    $allowed = $this->callMcp('prompts/get', ['name' => 'about_us'], $session_id);
+    $this->assertArrayNotHasKey('error', $allowed);
+    $this->assertSame(
+      'Summarize the About us page.',
+      $allowed['result']['messages'][0]['content']['text'] ?? NULL,
+    );
+  }
+
+  /**
+   * Creates and saves an enabled prompt config without arguments.
+   */
+  private function createAboutUsPrompt(): McpPromptConfig {
     $prompt = McpPromptConfig::create([
       'id' => 'about_us',
       'label' => 'About us',
@@ -67,16 +117,7 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
       ],
     ]);
     $prompt->save();
-    $this->assertSame(['about_us'], $this->listPromptNames());
-
-    $prompt->disable()->save();
-    $this->assertSame([], $this->listPromptNames());
-
-    $prompt->enable()->save();
-    $this->assertSame(['about_us'], $this->listPromptNames());
-
-    $prompt->delete();
-    $this->assertSame([], $this->listPromptNames());
+    return $prompt;
   }
 
   /**
@@ -86,6 +127,18 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
    *   The names from prompts/list.
    */
   private function listPromptNames(): array {
+    $body = $this->callMcp('prompts/list', [], $this->initializeSession());
+    $this->assertArrayHasKey('result', $body);
+    return array_column($body['result']['prompts'], 'name');
+  }
+
+  /**
+   * Starts an MCP session as the current user.
+   *
+   * @return string
+   *   The Mcp-Session-Id of the new session.
+   */
+  private function initializeSession(): string {
     $initialized = $this->doRequest($this->buildJsonRpcRequest('initialize', [
       'protocolVersion' => '2025-06-18',
       'capabilities' => [],
@@ -93,11 +146,26 @@ final class McpPromptConfigRegistrationTest extends KernelTestBase {
     ]));
     $session_id = $initialized->headers->get('Mcp-Session-Id');
     $this->assertNotEmpty($session_id);
+    return $session_id;
+  }
 
-    $response = $this->doRequest($this->buildJsonRpcRequest('prompts/list', [], $session_id));
+  /**
+   * Sends one JSON-RPC request in a session and decodes the response body.
+   *
+   * @param string $method
+   *   The JSON-RPC method.
+   * @param array<string, mixed> $params
+   *   The method parameters.
+   * @param string $session_id
+   *   The Mcp-Session-Id header value.
+   *
+   * @return array<string, mixed>
+   *   The decoded JSON-RPC response.
+   */
+  private function callMcp(string $method, array $params, string $session_id): array {
+    $response = $this->doRequest($this->buildJsonRpcRequest($method, $params, $session_id));
     $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
-    $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
-    return array_column($body['result']['prompts'], 'name');
+    return json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
   }
 
 }
