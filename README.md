@@ -87,6 +87,8 @@ The command takes one required argument: the user name or numeric ID the session
 
 Run `drush mcp:server` with no argument from a terminal to pick a user interactively. Under an MCP client the prompt is skipped and the missing argument is reported on STDERR before the handshake.
 
+The command builds the server once, when it starts, and the session keeps that build until the process exits. The tools the account may use, the prompts and the resources are all fixed at start. A permission change, a new or disabled prompt, or a new resource does not reach a running session, and a tool the account has since lost access to stays listed and can still be called. An MCP client such as Claude Code starts the process once and keeps it running for the whole session, so restart the client, or the MCP server in it, after changing permissions or MCP configuration.
+
 #### Configuration Example (Claude Desktop)
 
 Add to your MCP client configuration (e.g., `~/Library/Application Support/Claude/claude_desktop_config.json`):
