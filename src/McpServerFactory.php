@@ -28,6 +28,7 @@ use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
+use Drupal\mcp_server\Resource\ResourceListCache;
 use Mcp\Capability\Discovery\CachedDiscoverer;
 use Mcp\Capability\Discovery\Discoverer;
 use Mcp\Capability\Registry\Loader\DiscoveryLoader;
@@ -123,6 +124,8 @@ final class McpServerFactory {
    *   The service container.
    * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
    *   The resource content cache service.
+   * @param \Drupal\mcp_server\Resource\ResourceListCache $resourceListCache
+   *   The cache of resource provider lists.
    * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
    *   The discovery cache backend (cache.discovery).
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
@@ -144,6 +147,7 @@ final class McpServerFactory {
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
+    private readonly ResourceListCache $resourceListCache,
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly PrivateKey $privateKey,
@@ -752,7 +756,7 @@ final class McpServerFactory {
         $this->resourceContentCache,
         $this->currentUser,
       );
-      foreach ($plugin->getResources() as $resource_data) {
+      foreach ($this->resourceListCache->get($plugin) as $resource_data) {
         $resource = new ResourceDefinition(
           uri: $resource_data['uri'],
           name: $resource_data['name'],
