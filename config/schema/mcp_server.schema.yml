@@ -36,6 +36,13 @@ mcp_server.settings:
           type: integer
           label: 'Elicitation request timeout in seconds'
           description: 'Maximum time to wait for elicitation responses'
+    resource_max_ttl:
+      type: integer
+      label: 'Resource read client cache ceiling in seconds'
+      description: 'The longest a client may cache a resources/read result, sent as ttlMs. Content with a permanent max-age gets this value; 0 tells clients not to cache any resource.'
+      constraints:
+        Range:
+          min: 0
 
 mcp_server.mcp_prompt_config.*:
   type: config_entity

@@ -78,7 +78,9 @@ interface ResourceProviderInterface extends PluginInspectionInterface {
    *   plugin. The DTO is cached with CACHE_PERMANENT max-age by default.
    *   To opt out of caching, attach a CacheableMetadata with
    *   setCacheMaxAge(0). The cache key is derived from the URI and the
-   *   resolved cache contexts declared in the DTO's metadata.
+   *   resolved cache contexts declared in the DTO's metadata. The max-age,
+   *   capped by the resource_max_ttl setting, also tells clients how long
+   *   they may cache the read, and any cache context makes it private.
    */
   public function getResourceContent(string $uri): ?CacheableResourceContent;
 

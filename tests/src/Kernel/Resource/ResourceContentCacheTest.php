@@ -10,6 +10,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Mcp\Schema\Content\TextResourceContents;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -125,7 +126,7 @@ final class ResourceContentCacheTest extends KernelTestBase {
    *   The access result's cache contexts.
    */
   private function read(string $uri = 'test://greeting', int $max_age = Cache::PERMANENT, array $access_contexts = []): string {
-    $contents = $this->container->get('mcp_server.resource_content_cache')->generate(
+    $result = $this->container->get('mcp_server.resource_content_cache')->generate(
       $uri,
       static fn () => AccessResult::allowed()->addCacheContexts($access_contexts),
       function () use ($uri, $max_age): CacheableResourceContent {
@@ -137,7 +138,9 @@ final class ResourceContentCacheTest extends KernelTestBase {
         );
       },
     );
-    return $contents['text'];
+    $contents = $result->contents[0];
+    $this->assertInstanceOf(TextResourceContents::class, $contents);
+    return $contents->text;
   }
 
 }
