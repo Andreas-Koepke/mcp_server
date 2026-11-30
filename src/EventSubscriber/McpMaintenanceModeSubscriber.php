@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\EventSubscriber;
 
+use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Core\Routing\RouteMatch;
 use Drupal\Core\Site\MaintenanceModeEvents;
 use Drupal\Core\Site\MaintenanceModeInterface;
@@ -60,7 +61,8 @@ final class McpMaintenanceModeSubscriber implements EventSubscriberInterface {
     if (RouteMatch::createFromRequest($request)->getRouteName() !== 'mcp_server.handle') {
       return;
     }
-    $message = strip_tags((string) $this->maintenanceMode->getSiteMaintenanceMessage());
+    // The message is HTML with an escaped site name; the client wants text.
+    $message = PlainTextOutput::renderFromHtml($this->maintenanceMode->getSiteMaintenanceMessage());
     $data = json_decode($request->getContent(), TRUE);
     $id = is_array($data) ? ($data['id'] ?? NULL) : NULL;
 
