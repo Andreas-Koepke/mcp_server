@@ -32,6 +32,9 @@
     "phpstan/phpstan": "^1.12 || ^2.1",
     "phpstan/phpstan-deprecation-rules": "^1.2 || ^2.0"
   },
+  "conflict": {
+    "drupal/mcp_server_oauth": "<1.0.0-alpha2"
+  },
   "minimum-stability": "dev",
   "prefer-stable": true,
   "scripts": {
