@@ -9,6 +9,7 @@ use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\VariationCacheInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
+use Drupal\Core\Session\AccountInterface;
 use Mcp\Exception\ResourceNotFoundException;
 use Mcp\Schema\Content\BlobResourceContents;
 use Mcp\Schema\Content\TextResourceContents;
@@ -43,10 +44,13 @@ final class ResourceContentCache {
    *   The variation cache resource contents are stored in.
    * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory, for the resource_max_ttl setting.
+   * @param \Drupal\Core\Session\AccountInterface $currentUser
+   *   The caller, which decides whether a shared cache may keep the result.
    */
   public function __construct(
     private readonly VariationCacheInterface $variationCache,
     private readonly ConfigFactoryInterface $configFactory,
+    private readonly AccountInterface $currentUser,
   ) {}
 
   /**
@@ -128,9 +132,10 @@ final class ResourceContentCache {
     return new ReadResourceResult(
       [isset($content['text']) ? TextResourceContents::fromArray($content) : BlobResourceContents::fromArray($content)],
       $ttl * 1000,
-      // A shared cache may serve a public result to any caller, so content
-      // that varies by anything about the request stays private.
-      $dto->metadata->getCacheContexts() === [] ? CacheScope::Public : CacheScope::Private,
+      // A shared cache keys on the URI and never runs access checks, like a
+      // reverse proxy, so core's rule for Cache-Control applies: public only
+      // for an anonymous read of content that varies by nothing.
+      $this->currentUser->isAnonymous() && $dto->metadata->getCacheContexts() === [] ? CacheScope::Public : CacheScope::Private,
     );
   }
 

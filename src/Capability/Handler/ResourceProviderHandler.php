@@ -7,7 +7,6 @@ namespace Drupal\mcp_server\Capability\Handler;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\mcp_server\Plugin\ResourceProviderInterface;
 use Drupal\mcp_server\Resource\ResourceContentCache;
-use Mcp\Schema\Result\ReadResourceResult;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Handler\ResourceHandlerInterface;
 
@@ -25,7 +24,7 @@ final readonly class ResourceProviderHandler implements ResourceHandlerInterface
   /**
    * {@inheritdoc}
    */
-  public function read(string $uri, ClientGateway $gateway): ReadResourceResult {
+  public function read(string $uri, ClientGateway $gateway): mixed {
     return $this->cache->generate(
       $uri,
       fn() => $this->plugin->checkAccess($uri, $this->currentUser),

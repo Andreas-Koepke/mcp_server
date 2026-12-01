@@ -7,10 +7,13 @@ namespace Drupal\Tests\mcp_server\Kernel\Resource;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server\Resource\CacheableResourceContent;
 use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\user\Entity\Role;
+use Drupal\user\RoleInterface;
 use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\Enum\CacheScope;
 use Mcp\Schema\Result\ReadResourceResult;
@@ -101,6 +104,9 @@ final class ResourceReadCacheHintsTest extends KernelTestBase {
    */
   #[DataProvider('cacheabilityProvider')]
   public function testHintsFollowCacheability(int $max_age, array $contexts, int $access_max_age, array $access_contexts, int $max_ttl, int $ttl_ms, CacheScope $scope): void {
+    // Only an anonymous read can be public, so the scope here depends on the
+    // cacheability alone.
+    $this->setCurrentUser(new AnonymousUserSession());
     $this->config('mcp_server.settings')->set('resource_max_ttl', $max_ttl)->save();
 
     $access = AccessResult::allowed()
@@ -128,10 +134,41 @@ final class ResourceReadCacheHintsTest extends KernelTestBase {
   }
 
   /**
-   * A 2026-07-28 client receives the hints instead of the SDK's no-cache.
+   * A 2026-07-28 client receives the hints, public only when anonymous.
    */
   public function testModernReadCarriesHints(): void {
-    $uri = 'test://entity/' . $this->container->get('current_user')->id();
+    $account = $this->container->get('current_user')->getAccount();
+    $uri = 'test://entity/' . $account->id();
+    Role::create(['id' => RoleInterface::ANONYMOUS_ID, 'label' => 'Anonymous'])
+      ->grantPermission('access mcp server')
+      ->save();
+
+    // The anonymous read stores the content, so the second read is a cache
+    // hit: its scope has to come from the caller, not the stored entry.
+    $this->setCurrentUser(new AnonymousUserSession());
+    $anonymous = $this->readOverMcp($uri);
+    $this->setCurrentUser($account);
+    $authenticated = $this->readOverMcp($uri);
+
+    // The test template's content is permanent and its access has no
+    // contexts, so both get the installed 300 s ceiling.
+    $this->assertSame(300_000, $anonymous['ttlMs']);
+    $this->assertSame('public', $anonymous['cacheScope']);
+    $this->assertSame(300_000, $authenticated['ttlMs']);
+    // A shared cache could hand it to a caller without 'access mcp server'.
+    $this->assertSame('private', $authenticated['cacheScope']);
+  }
+
+  /**
+   * Reads a resource over /mcp on protocol 2026-07-28.
+   *
+   * @param string $uri
+   *   The resource URI.
+   *
+   * @return array<string, mixed>
+   *   The JSON-RPC result.
+   */
+  private function readOverMcp(string $uri): array {
     $request = $this->buildJsonRpcRequest('resources/read', [
       'uri' => $uri,
       '_meta' => [
@@ -147,10 +184,7 @@ final class ResourceReadCacheHintsTest extends KernelTestBase {
     $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
     $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
     $this->assertSame($uri, $body['result']['contents'][0]['uri'], (string) $response->getContent());
-    // The test template's content is permanent and its access has no
-    // contexts, so it gets the installed 300 s ceiling and may be shared.
-    $this->assertSame(300_000, $body['result']['ttlMs']);
-    $this->assertSame('public', $body['result']['cacheScope']);
+    return $body['result'];
   }
 
   /**
