@@ -229,6 +229,7 @@ final class McpServerFactory {
     }
 
     try {
+      $this->registerSkills($builder);
       return $builder->build();
     }
     catch (\Exception $e) {
@@ -240,6 +241,18 @@ final class McpServerFactory {
         ]
       );
       throw $e;
+    }
+  }
+
+  /**
+   * Delegates enabled modules' conventional skill directories to the SDK.
+   */
+  private function registerSkills(Builder $builder): void {
+    foreach ($this->moduleHandler->getModuleList() as $extension) {
+      $directory = $extension->getFileInfo()->getPath() . '/.agents/skills';
+      if (is_dir($directory)) {
+        $builder->addSkillsFromDirectory($directory);
+      }
     }
   }
 
