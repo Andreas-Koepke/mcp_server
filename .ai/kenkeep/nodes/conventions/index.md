@@ -30,4 +30,4 @@ _None yet._
 - Open [**Use the 50/72 conventional commit format with a By: byline**](practice-commit-message-format.md) — Subject like \`feat: #1234 Short summary\`, wrapped body, credit byline \`By: <handle>\`.
 ### #php
 - Open [**Follow the module's PHP code style conventions**](practice-code-style.md) — Strict types, final classes, readonly promotion, guard clauses, full type hints, why-not-what comments.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.2+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.2+; Drush 13+ is needed only for the STDIO transport.

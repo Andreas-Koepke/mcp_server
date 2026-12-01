@@ -63,10 +63,10 @@ _None._
 - Open [**MCP route path is /mcp, overridable via mcp_server.base_path**](map-mcp-base-path-parameter.md) — The mcp_server.handle route defaults to /mcp; McpRouteSubscriber rewrites it from the mcp_server.base_path container parameter.
 ### #drupal
 - Open [**_format: json route requirement blocks SSE GET without ?_format=json**](map-format-json-route-requirement-blocks-sse-get-without-format-json.md) — Adding _format: json to /mcp makes Drupal require json format, so GET Accept: text/event-stream no longer matches unless ?_format=json is appended.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.2+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.2+; Drush 13+ is needed only for the STDIO transport.
 ### #drush
 - Open [**HTTP /mcp and STDIO drush mcp:server entry points**](map-http-and-stdio-entrypoints.md) — Two entry points run the same server: McpServerController serves /mcp (cookie auth); drush mcp:server runs it over STDIN/STDOUT.
-- Open [**Platform requirements: Drupal 10/11, PHP 8.3+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.3+; Drush 13+ is needed only for the STDIO transport.
+- Open [**Platform requirements: Drupal 10/11, PHP 8.2+, Drush 13+**](../architecture/map-platform-requirements.md) — Runs on Drupal 10.x or 11.x with PHP 8.2+; Drush 13+ is needed only for the STDIO transport.
 ### #errors
 - Open [**Map auth denials to HTTP 401/403 and JSON-RPC -32001/-32002**](../auth/practice-auth-error-http-status-mapping.md) — Endpoint permission denials go through McpExceptionSubscriber; per-call denials are answered by transport middleware. Both share the same codes.
 - Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDeniedHttpException into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
