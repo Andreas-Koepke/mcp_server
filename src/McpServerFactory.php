@@ -125,7 +125,7 @@ final class McpServerFactory {
    *   The service container.
    * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
    *   The resource content cache service.
-   * @param \Drupal\Core\Cache\VariationCacheInterface $resourceVariationCache
+   * @param \Drupal\Core\Cache\VariationCacheInterface $variationCache
    *   The variation cache for resource provider lists.
    * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
    *   The discovery cache backend (cache.discovery).
@@ -148,7 +148,7 @@ final class McpServerFactory {
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
-    private readonly VariationCacheInterface $resourceVariationCache,
+    private readonly VariationCacheInterface $variationCache,
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly PrivateKey $privateKey,
@@ -765,13 +765,13 @@ final class McpServerFactory {
       $keys = ['mcp_resource_list', $plugin_id];
       $cached = $cacheability->getCacheMaxAge() === 0
         ? FALSE
-        : $this->resourceVariationCache->get($keys, $cacheability);
+        : $this->variationCache->get($keys, $cacheability);
       if ($cached !== FALSE) {
         $resources = $cached->data;
       }
       else {
         $resources = $plugin->getResources();
-        $this->resourceVariationCache->set($keys, $resources, $cacheability, $cacheability);
+        $this->variationCache->set($keys, $resources, $cacheability, $cacheability);
       }
 
       foreach ($resources as $resource_data) {
