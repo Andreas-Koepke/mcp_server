@@ -87,7 +87,14 @@ The command takes one required argument: the user name or numeric ID the session
 
 Run `drush mcp:server` with no argument from a terminal to pick a user interactively. Under an MCP client the prompt is skipped and the missing argument is reported on STDERR before the handshake.
 
-The command builds the server once, when it starts, and the whole session runs as one Drupal request until the process exits. The tools the account may use, the prompts and the resources are fixed at start: a permission change, a new or disabled prompt, or a new resource does not reach a running session, and a tool the account has since lost access to stays listed and can still be called. Changes made in another process, such as the admin UI or another Drush command, may not reach the session at all: it keeps the account's permissions and any entity it has already loaded in memory, so a tool call or resource read can return content as it was when the session first read it. An MCP client such as Claude Code starts the process once and keeps it running for the whole session, so restart the client, or the MCP server in it, after changing permissions, MCP configuration, or content the session has already used.
+Restart the MCP server after you change permissions, MCP configuration, or content the session has already read. An MCP client such as Claude Code starts `drush mcp:server` once and keeps it running. The whole session runs as one Drupal request.
+
+The server is built when the command starts. These stay fixed until the process exits:
+
+- The tools the account may use. A tool the account loses access to stays listed and can still be called.
+- The prompts and the resource list. A new prompt or resource doesn't show up, and a disabled prompt stays listed and can still be fetched.
+
+The session also keeps the account's permissions and the entities it has loaded in memory. A change made in another process, such as the admin UI or another Drush command, doesn't reach what the session already holds. A resource stays readable after its permission is revoked. A tool call or resource read can return content as it was when the session first loaded it.
 
 #### Configuration Example (Claude Desktop)
 
