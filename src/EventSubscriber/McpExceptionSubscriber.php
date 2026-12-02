@@ -6,6 +6,7 @@ namespace Drupal\mcp_server\EventSubscriber;
 
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\mcp_server\Routing\McpRouteSubscriber;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * MCP clients cannot parse Drupal's HTML access-denied page; they need a
  * JSON-RPC error body with the right HTTP status and WWW-Authenticate
- * header. This subscriber handles one throwable on the /mcp route:
+ * header. This subscriber handles one throwable on the MCP routes:
  * AccessDeniedHttpException, raised when the route's `_permission: 'access
  * mcp server'` requirement denies the request.
  *
@@ -59,7 +60,7 @@ final class McpExceptionSubscriber implements EventSubscriberInterface {
    * Converts MCP endpoint access denials into JSON-RPC responses.
    */
   public function onException(ExceptionEvent $event): void {
-    if ($this->routeMatch->getRouteName() !== 'mcp_server.handle') {
+    if (!in_array($this->routeMatch->getRouteName(), McpRouteSubscriber::ROUTES, TRUE)) {
       return;
     }
 

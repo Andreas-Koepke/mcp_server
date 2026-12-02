@@ -75,4 +75,47 @@ trait RequestTrait {
     return $this->container->get('http_kernel')->handle($request);
   }
 
+  /**
+   * Posts one JSON-RPC call to an MCP endpoint path.
+   */
+  protected function postJsonRpc(string $path, string $method, array $params = [], ?string $session_id = NULL): Response {
+    $server = ['CONTENT_TYPE' => 'application/json'];
+    if ($session_id !== NULL) {
+      $server['HTTP_MCP_SESSION_ID'] = $session_id;
+    }
+    return $this->doRequest(Request::create(
+      $path,
+      'POST',
+      [],
+      [],
+      [],
+      $server,
+      json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $params], JSON_THROW_ON_ERROR),
+    ));
+  }
+
+  /**
+   * Opens a session at the path and returns the sorted tool names it lists.
+   *
+   * @return list<string>
+   *   Tool names from tools/list.
+   */
+  protected function listToolNames(string $path): array {
+    $init = $this->postJsonRpc($path, 'initialize', [
+      'protocolVersion' => '2024-11-05',
+      'capabilities' => [],
+      'clientInfo' => ['name' => 'test', 'version' => '1.0'],
+    ]);
+    $this->assertSame(200, $init->getStatusCode(), (string) $init->getContent());
+    $session_id = $init->headers->get('Mcp-Session-Id');
+    $this->assertNotEmpty($session_id);
+
+    $response = $this->postJsonRpc($path, 'tools/list', [], $session_id);
+    $this->assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+    $body = json_decode((string) $response->getContent(), TRUE, 512, JSON_THROW_ON_ERROR);
+    $names = array_column($body['result']['tools'] ?? [], 'name');
+    sort($names);
+    return $names;
+  }
+
 }

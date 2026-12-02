@@ -1,7 +1,7 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:ee3d07d831a7410b26715e07b2a7d292c23dc2cd7acc254e8b8ead2ffe189f27'
-node_count: 69
+nodes_hash: 'sha256:e30984fe022b363ddeeed0af74155f419f6a1be93c67ad73beaf5dc63240d313'
+node_count: 71
 ---
 # kenkeep
 
@@ -13,7 +13,7 @@ node_count: 69
 - Load [`conventions/`](nodes/conventions/index.md) for more information on PHP code style, commits, and project conventions; read when formatting code or writing commits.
 - Load [`factory/`](nodes/factory/index.md) for more information on the four MCP capability types, their factory registration paths, and the SDK-attribute discovery escape hatch; read when changing server build or capability registration.
 - Load [`gitlab/`](nodes/gitlab/index.md) for more information on GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read when managing issues or merge requests.
-- Load [`http/`](nodes/http/index.md) for more information on the /mcp endpoint, its base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, or endpoint access.
+- Load [`http/`](nodes/http/index.md) for more information on the /mcp and /mcp/{id} endpoints, the server resolver chain, the base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, server selection, or endpoint access.
 - Load [`mcp/`](nodes/mcp/index.md) for more information on MCP protocol naming and wire-name validation; read when working with MCP wire identifiers or derivatives.
 - Load [`notifications/`](nodes/notifications/index.md) for more information on the contract-only MCP notification provider plugin type; read before assuming notifications are wired up.
 - Load [`policy/`](nodes/policy/index.md) for more information on Project policies such as no BC layers and no runtime code generation; read when considering compatibility or security policy.

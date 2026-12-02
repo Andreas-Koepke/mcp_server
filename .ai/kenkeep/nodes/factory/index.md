@@ -13,8 +13,8 @@ _None._
 - Open [**Register SDK-attribute tool directories via addDiscovery method calls**](practice-add-discovery-for-sdk-attribute-tools.md) to learn about: Modules call addMethodCall('addDiscovery', \[basePath, scanDirs\]) on mcp_server.server.factory to scan for SDK-attribute capabilities. #factory #discovery #extension-point #container #sdk
 
 ## Components (what exists)
+- Open [**McpServerFactory builds a Server from an McpServer entity**](map-mcp-server-factory.md) to learn about: McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller; exposedTools() decides the tool set for both the build and drush mcp:tools. #sdk #server #factory #lifecycle
 - Open [**Four capability types registered during server build**](map-capability-registration-phases.md) to learn about: Build phase registers tools, prompts, resources, and notifications; each uses a distinct registration path. #capabilities #build #tools #prompts #resources
-- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) to learn about: McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared. #sdk #server #factory #lifecycle
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) to learn about: A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException. #cache #discovery #psr-16 #sdk
 - Open [**McpServerFactory injects plugin managers directly**](map-factory-plugin-manager-dependencies.md) to learn about: The factory depends on plugin managers without intermediate bridge services, plus EntityTypeManager for prompt entities. #factory #plugin-managers #di
 - Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) to learn about: Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess(). #resources #factory #registration
@@ -23,11 +23,11 @@ _None._
 
 ### #factory
 - Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
-- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
-- Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
+- Open [**McpServerFactory builds a Server from an McpServer entity**](map-mcp-server-factory.md) — McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller; exposedTools() decides the tool set for both the build and drush mcp:tools.
+- Open [**SessionStoreFactory builds one SharedTempStore session store per server**](../sessions/map-shared-tempstore-session-store.md) — SessionStoreFactory::get(McpServer) returns a SharedTempStoreSessionStore over the mcp_sessions.<server id> collection; no shared session store service exists.
 ### #sdk
-- Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**Prompt registration via McpServerFactory**](../prompts/map-prompt-registration-flow.md) — McpServerFactory::registerPrompts() loads enabled McpPromptConfig entities and registers each through the SDK Builder::add() API.
+- Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**Client gateway surface for tools: execute() argument and ClientGatewayAwareInterface**](../tools/map-client-gateway-tool-surface.md) — Tool plugins get the SDK ClientGateway as the second execute() argument; ClientGatewayAwareInterface hands it to code behind a tool, such as the bridge. McpToolSamplingTrait is gone.
 ### #discovery
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
@@ -52,10 +52,10 @@ _None._
 - Open [**McpServerFactory injects plugin managers directly**](map-factory-plugin-manager-dependencies.md) — The factory depends on plugin managers without intermediate bridge services, plus EntityTypeManager for prompt entities.
 ### #extension-point
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**ChainServerResolver picks the server answering at the base path**](../http/map-server-resolver-chain.md) — Services tagged mcp_server.server_resolver run by priority; DefaultServerResolver at -100 loads mcp_server.settings:default_server. Add a resolver to vary the base-path server by role or request.
 - Open [**Notification provider plugin type ships as contract only**](../notifications/map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
-- Open [**Tool-call authorization via PSR-15 transport middleware**](../auth/map-tool-authorization-extension-point.md) — Authorization runs in the HTTP transport stack ahead of SDK dispatch; a tagged PSR-15 middleware answers denials with its own response.
 ### #lifecycle
-- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
+- Open [**McpServerFactory builds a Server from an McpServer entity**](map-mcp-server-factory.md) — McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller; exposedTools() decides the tool set for both the build and drush mcp:tools.
 ### #plugin-managers
 - Open [**McpServerFactory injects plugin managers directly**](map-factory-plugin-manager-dependencies.md) — The factory depends on plugin managers without intermediate bridge services, plus EntityTypeManager for prompt entities.
 ### #prompts
@@ -69,7 +69,7 @@ _None._
 - Open [**McpServerFactory::registerResourceProviders() flow**](map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**Resource template provider plugin contract and registration**](../resources/map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #server
-- Open [**McpServerFactory builds per-request Server instances**](map-mcp-server-factory.md) — McpServerFactory::create() uses the SDK builder to construct a fresh Server per request; the factory itself is shared.
+- Open [**McpServerFactory builds a Server from an McpServer entity**](map-mcp-server-factory.md) — McpServerFactory::create(McpServer) builds a fresh SDK Server per request from one server entity chosen by the caller; exposedTools() decides the tool set for both the build and drush mcp:tools.
 ### #tools
 - Open [**Client gateway surface for tools: execute() argument and ClientGatewayAwareInterface**](../tools/map-client-gateway-tool-surface.md) — Tool plugins get the SDK ClientGateway as the second execute() argument; ClientGatewayAwareInterface hands it to code behind a tool, such as the bridge. McpToolSamplingTrait is gone.
 - Open [**Derivers clone the base ToolDefinition via withDerivative()**](../tools/practice-tool-deriver-with-derivative.md) — Derivers call $base->withDerivative(...) to emit per-record clones that preserve class/provider and only diverge on overridden fields.

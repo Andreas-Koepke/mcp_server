@@ -25,14 +25,15 @@ services:
     tags:
       - { name: event_subscriber }
 
-  # SharedTempStore-backed session store for MCP server.
-  # Delegates all persistence to Drupal's expirable key-value store.
-  # TTL is the SharedTempStoreFactory default (1 week); not configurable.
-  # GC is handled automatically by system_cron() via keyvalue.expirable.
-  mcp_server.shared_tempstore_session_store:
-    class: Drupal\mcp_server\Session\SharedTempStoreSessionStore
+  # Builds one SharedTempStore-backed session store per MCP server, in the
+  # mcp_sessions.<server id> collection. TTL is the SharedTempStoreFactory
+  # default (1 week); not configurable. GC is handled automatically by
+  # system_cron() via keyvalue.expirable.
+  mcp_server.session_store.factory:
+    class: Drupal\mcp_server\Session\SessionStoreFactory
     arguments:
       - '@tempstore.shared'
+      - '@keyvalue.expirable'
       - '@current_user'
       - '@logger.channel.mcp_server'
 
@@ -75,7 +76,7 @@ services:
       - '@config.factory'
       - '@mcp_server.context_logger'
       - '@event_dispatcher'
-      - '@mcp_server.shared_tempstore_session_store'
+      - '@mcp_server.session_store.factory'
       - '@mcp_server.session_lock'
       - '@plugin.manager.mcp_server.tool'
       - '@plugin.manager.mcp_server.resource_provider'
@@ -89,15 +90,24 @@ services:
       - '@module_handler'
       - '@private_key'
 
-  # MCP Server.
-  # The main server instance created by the factory.
-  # Set to not shared so it's recreated for each request with current user context.
-  mcp_server.server:
-    class: Mcp\Server
-    factory: ['@mcp_server.server.factory', 'create']
-    shared: false
+  # Picks the server answering at the base path. Modules add a resolver by
+  # tagging a service with mcp_server.server_resolver; higher priority runs
+  # first and the first non-null result wins.
+  mcp_server.server_resolver:
+    class: Drupal\mcp_server\Resolver\ChainServerResolver
+    tags:
+      - { name: service_collector, call: addResolver, tag: mcp_server.server_resolver }
 
-  # Route subscriber that applies mcp_server.base_path to mcp_server.handle.
+  # Lowest priority: answers with mcp_server.settings:default_server.
+  mcp_server.server_resolver.default:
+    class: Drupal\mcp_server\Resolver\DefaultServerResolver
+    arguments:
+      - '@config.factory'
+      - '@entity_type.manager'
+    tags:
+      - { name: mcp_server.server_resolver, priority: -100 }
+
+  # Route subscriber that applies mcp_server.base_path to both MCP routes.
   mcp_server.route_subscriber:
     class: Drupal\mcp_server\Routing\McpRouteSubscriber
     arguments:

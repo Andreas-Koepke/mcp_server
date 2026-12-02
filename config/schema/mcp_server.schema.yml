@@ -1,41 +1,17 @@
 mcp_server.settings:
   type: config_object
   label: 'MCP Server settings'
+  constraints:
+    FullyValidatable: ~
   mapping:
-    server_name:
+    default_server:
       type: string
-      label: 'Server name'
-      description: 'The name of the MCP server (shown to AI assistants)'
-    server_version:
-      type: string
-      label: 'Server version'
-      description: 'The version of the MCP server'
-    server_instructions:
-      type: text
-      label: 'Server instructions'
-      description: 'Optional guidance returned to clients at the initialize handshake, describing how to use this server. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      label: 'Default server'
+      description: 'ID of the MCP server entity the default server resolver answers with at the base path, or null when none is set (McpServer::postDelete() clears a deleted default).'
       nullable: true
-    pagination_limit:
-      type: integer
-      label: 'Pagination limit'
-      description: 'Maximum number of items to return in paginated responses'
-    pending:
-      type: mapping
-      label: 'Pending request settings'
-      description: 'Configuration for async request/response coordination'
-      mapping:
-        poll_interval_ms:
-          type: integer
-          label: 'Poll interval in milliseconds'
-          description: 'How often to check for responses when awaiting completion'
-        sampling_timeout:
-          type: integer
-          label: 'Sampling request timeout in seconds'
-          description: 'Maximum time to wait for sampling responses'
-        elicitation_timeout:
-          type: integer
-          label: 'Elicitation request timeout in seconds'
-          description: 'Maximum time to wait for elicitation responses'
+      constraints:
+        ConfigExists:
+          prefix: mcp_server.server.
 
 mcp_server.mcp_prompt_config.*:
   type: config_entity
@@ -241,5 +217,63 @@ mcp_server.resource_provider.*:
   label: 'Resource Provider Plugin Configuration'
   mapping:
     enabled:
+      type: boolean
+      label: 'Enabled'
+
+mcp_server.server.*:
+  type: config_entity
+  label: 'MCP server'
+  constraints:
+    FullyValidatable: ~
+  mapping:
+    id:
+      type: machine_name
+      label: 'Machine name'
+      constraints:
+        Length:
+          # Tighter than machine_name's 166: the session collection
+          # 'tempstore.shared.mcp_sessions.<id>' must fit key_value_expire's
+          # 128-character collection column.
+          max: 98
+    label:
+      type: label
+      label: 'Label'
+      description: 'Reported as the server name in the MCP initialize handshake.'
+      constraints:
+        NotBlank:
+          message: 'The label field is required.'
+        Length:
+          max: 255
+          maxMessage: 'The label cannot be longer than 255 characters.'
+    server_version:
+      type: string
+      label: 'Server version'
+      description: 'The version reported in the MCP initialize handshake.'
+      constraints:
+        NotBlank: []
+    server_instructions:
+      type: text
+      label: 'Server instructions'
+      description: 'Optional guidance returned to clients at the initialize handshake. Modules may set or refine it via hook_mcp_server_instructions_alter().'
+      nullable: true
+    pagination_limit:
+      type: integer
+      label: 'Pagination limit'
+      description: 'Maximum number of items to return in paginated responses.'
+      constraints:
+        Range:
+          min: 1
+          max: 1000
+    tools:
+      type: sequence
+      label: 'Tools'
+      description: 'Tool plugin IDs this server exposes. Null exposes every enabled tool plugin; a list, even an empty one, is an allowlist.'
+      nullable: true
+      sequence:
+        type: string
+        label: 'Tool plugin ID'
+        constraints:
+          NotBlank: []
+    status:
       type: boolean
       label: 'Enabled'

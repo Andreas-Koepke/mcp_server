@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Mcp\Capability\Registry\ResourceReference;
 use Mcp\Capability\RegistryInterface;
 use Mcp\Exception\ResourceNotFoundException;
@@ -224,7 +225,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
    * Builds a fresh MCP server via the factory.
    */
   private function buildServer(): Server {
-    return $this->container->get('mcp_server.server.factory')->create();
+    return $this->container->get('mcp_server.server.factory')
+      ->create(McpServer::load('default'));
   }
 
   /**

@@ -1,11 +1,11 @@
 ---
 schema_version: 3
-nodes_hash: 'sha256:ee3d07d831a7410b26715e07b2a7d292c23dc2cd7acc254e8b8ead2ffe189f27'
-node_count: 69
+nodes_hash: 'sha256:e30984fe022b363ddeeed0af74155f419f6a1be93c67ad73beaf5dc63240d313'
+node_count: 71
 ---
 # kenkeep Graph
 
-Total nodes: 69
+Total nodes: 71
 
 ## map-auth-error-www-authenticate-header
 
@@ -87,18 +87,18 @@ Total nodes: 69
 ## map-http-and-stdio-entrypoints
 
 - **kind:** map
-- **title:** HTTP /mcp and STDIO drush mcp:server entry points
+- **title:** HTTP /mcp, /mcp/{id} and STDIO drush mcp:server entry points
 - **path:** http/map-http-and-stdio-entrypoints.md
-- **tags:** http, stdio, controller, drush
-- **relates_to:** map-mcp-base-path-parameter, map-session-lock-per-mcp-session-id, practice-register-transport-middleware, map-exception-subscriber-json-rpc-rewrite
+- **tags:** http, stdio, controller, drush, routing
+- **relates_to:** map-server-resolver-chain, map-mcp-base-path-parameter, map-session-lock-per-mcp-session-id, practice-register-transport-middleware, map-exception-subscriber-json-rpc-rewrite, map-mcp-server-factory
 
 ## map-mcp-base-path-parameter
 
 - **kind:** map
-- **title:** MCP route path is /mcp, overridable via mcp_server.base_path
+- **title:** MCP routes hang off /mcp, overridable via mcp_server.base_path
 - **path:** http/map-mcp-base-path-parameter.md
 - **tags:** http, routing, configuration, deployment
-- **relates_to:** map-exception-subscriber-json-rpc-rewrite
+- **relates_to:** map-exception-subscriber-json-rpc-rewrite, map-http-and-stdio-entrypoints
 
 ## map-mcp-name-validator
 
@@ -121,20 +121,29 @@ Total nodes: 69
 - **path:** architecture/map-mcp-server-core-scope.md
 - **tags:** scope, architecture, dependencies
 
+## map-mcp-server-entity
+
+- **kind:** map
+- **title:** McpServer config entity is a tool profile, not an access boundary
+- **path:** architecture/map-mcp-server-entity.md
+- **tags:** entity, configuration, servers, tools
+- **relates_to:** map-mcp-server-factory, map-mcp-server-settings-config
+
 ## map-mcp-server-factory
 
 - **kind:** map
-- **title:** McpServerFactory builds per-request Server instances
+- **title:** McpServerFactory builds a Server from an McpServer entity
 - **path:** factory/map-mcp-server-factory.md
 - **tags:** sdk, server, factory, lifecycle
+- **relates_to:** map-mcp-server-entity, map-shared-tempstore-session-store, map-server-resolver-chain, map-http-and-stdio-entrypoints
 
 ## map-mcp-server-settings-config
 
 - **kind:** map
 - **title:** mcp_server.settings keys and which ones are read
 - **path:** architecture/map-mcp-server-settings-config.md
-- **tags:** configuration, settings, factory
-- **relates_to:** map-server-instructions-alter-hook, practice-session-ttl-not-configurable, map-mcp-base-path-parameter
+- **tags:** configuration, settings, resolver
+- **relates_to:** map-mcp-server-entity, map-server-resolver-chain, practice-session-ttl-not-configurable, map-mcp-base-path-parameter
 
 ## map-mcp-server-ui-prompt-form-lists-all-completion-provider-definitions
 
@@ -233,7 +242,15 @@ Total nodes: 69
 - **title:** hook_mcp_server_instructions_alter is the module's only hook
 - **path:** architecture/map-server-instructions-alter-hook.md
 - **tags:** hooks, api, instructions, handshake, extension-point
-- **relates_to:** map-mcp-server-factory
+- **relates_to:** map-mcp-server-factory, map-mcp-server-entity
+
+## map-server-resolver-chain
+
+- **kind:** map
+- **title:** ChainServerResolver picks the server answering at the base path
+- **path:** http/map-server-resolver-chain.md
+- **tags:** http, routing, resolver, extension-point, servers
+- **relates_to:** map-mcp-server-factory, map-mcp-server-entity, map-mcp-server-settings-config, map-http-and-stdio-entrypoints
 
 ## map-session-lock-per-mcp-session-id
 
@@ -246,9 +263,10 @@ Total nodes: 69
 ## map-shared-tempstore-session-store
 
 - **kind:** map
-- **title:** SharedTempStoreSessionStore backs MCP session persistence
+- **title:** SessionStoreFactory builds one SharedTempStore session store per server
 - **path:** sessions/map-shared-tempstore-session-store.md
-- **tags:** sessions, storage, tempstore, sdk
+- **tags:** sessions, storage, tempstore, sdk, factory
+- **relates_to:** map-mcp-server-factory
 
 ## map-tool-attribute-and-tooldefinition
 
@@ -403,9 +421,10 @@ Total nodes: 69
 ## practice-no-bc-layers-pre-release
 
 - **kind:** practice
-- **title:** Do not add backwards compatibility layers or migrations
+- **title:** Beta ships config update hooks but no code or API compatibility layers
 - **path:** policy/practice-no-bc-layers-pre-release.md
 - **tags:** policy, release, compatibility
+- **relates_to:** map-mcp-server-settings-config
 
 ## practice-no-eval-or-runtime-code-strings
 

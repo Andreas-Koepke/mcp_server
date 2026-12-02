@@ -1,0 +1,8 @@
+name: 'MCP Server Discovery Test Fixtures'
+type: module
+description: 'Registers an SDK attribute-discovered tool to test addDiscovery()'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+dependencies:
+  - mcp_server:mcp_server
+hidden: true

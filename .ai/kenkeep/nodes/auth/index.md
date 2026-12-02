@@ -36,14 +36,14 @@ _None._
 - Open [**Do not use the SDK's RequestEvent for authorization**](practice-authorization-via-requestevent.md) — Core ships no auth-aware middleware. RequestEvent subscribers cannot deny a call; register a PSR-15 transport middleware instead.
 ### #extension-point
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
+- Open [**ChainServerResolver picks the server answering at the base path**](../http/map-server-resolver-chain.md) — Services tagged mcp_server.server_resolver run by priority; DefaultServerResolver at -100 loads mcp_server.settings:default_server. Add a resolver to vary the base-path server by role or request.
 - Open [**Notification provider plugin type ships as contract only**](../notifications/map-notification-provider-contract-only.md) — The #\[Notification\] attribute, manager, interface and base class exist, but no providers ship and nothing registers them with the SDK.
-- Open [**Tool-call authorization via PSR-15 transport middleware**](map-tool-authorization-extension-point.md) — Authorization runs in the HTTP transport stack ahead of SDK dispatch; a tagged PSR-15 middleware answers denials with its own response.
 ### #headers
 - Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.
 ### #http
 - Open [**Omit SDK CORS and DNS-rebinding middleware from HTTP transport**](../http/practice-omit-sdk-cors-dns-middleware.md) — Drupal already owns CORS and Host validation; leaving the SDK middleware in produces duplicate CORS headers and 403s.
 - Open [**Add PSR-15 transport middleware via the mcp_server.transport_middleware tag**](../http/practice-register-transport-middleware.md) — Tag a service with mcp_server.transport_middleware and a priority; TransportMiddlewareCollector passes the stack to StreamableHttpTransport.
-- Open [**Map auth denials to HTTP 401/403 and JSON-RPC -32001/-32002**](practice-auth-error-http-status-mapping.md) — Endpoint permission denials go through McpExceptionSubscriber; per-call denials are answered by transport middleware. Both share the same codes.
+- Open [**MCP routes hang off /mcp, overridable via mcp_server.base_path**](../http/map-mcp-base-path-parameter.md) — mcp_server.handle and mcp_server.handle_server default to /mcp and /mcp/{mcp_server}; McpRouteSubscriber rewrites both from the mcp_server.base_path container parameter.
 ### #jsonrpc
 - Open [**McpExceptionSubscriber rewrites endpoint denials as JSON-RPC errors**](../http/map-exception-subscriber-json-rpc-rewrite.md) — On the mcp_server.handle route it converts AccessDeniedHttpException into JSON-RPC -32001/-32002 with 401/403 and WWW-Authenticate.
 - Open [**Core sets WWW-Authenticate on JSON-RPC -32001 and -32002**](map-auth-error-www-authenticate-header.md) — McpExceptionSubscriber emits Bearer realm on 401/-32001 and error="insufficient_scope" on 403/-32002; the OAuth2 companion matches these codes.

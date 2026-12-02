@@ -1,0 +1,9 @@
+langcode: en
+status: true
+dependencies: {  }
+id: default
+label: 'Drupal MCP Server'
+server_version: '1.0.0'
+server_instructions: null
+pagination_limit: 50
+tools: null

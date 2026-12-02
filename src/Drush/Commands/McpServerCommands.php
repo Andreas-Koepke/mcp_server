@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Drush\Commands;
 
 use Consolidation\AnnotatedCommand\Hooks\HookManager;
+use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\Core\Session\AnonymousUserSession;
+use Drupal\mcp_server\Definition\ToolDefinition;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server\McpServerFactory;
+use Drupal\mcp_server\Resolver\ServerResolverInterface;
 use Drupal\user\UserInterface;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
@@ -21,8 +25,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Drush commands for MCP Server.
  *
- * Provides STDIO transport for MCP server, allowing AI assistants to interact
- * with Drupal via standard input/output streams.
+ * Provides the STDIO transport for AI assistant clients and a listing of the
+ * tools a server exposes.
  */
 class McpServerCommands extends DrushCommands {
 
@@ -43,6 +47,8 @@ class McpServerCommands extends DrushCommands {
     private readonly McpServerFactory $serverFactory,
     #[Autowire(service: 'account_switcher')]
     private readonly AccountSwitcherInterface $accountSwitcher,
+    #[Autowire(service: 'mcp_server.server_resolver')]
+    private readonly ServerResolverInterface $serverResolver,
     #[Autowire(service: 'entity_type.manager')]
     private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {
@@ -77,15 +83,20 @@ class McpServerCommands extends DrushCommands {
   #[CLI\Argument(name: 'account', description: 'User name or numeric ID to run the session as. An all-digit value is always read as an ID. 0 runs as anonymous.')]
   #[CLI\Usage(name: 'drush mcp:server admin', description: 'Start the MCP server with STDIO transport as the user named admin')]
   #[CLI\Usage(name: 'drush mcp:server 1', description: 'Start the MCP server with STDIO transport as user 1')]
-  public function server(string $account): void {
+  #[CLI\Usage(name: 'drush mcp:server admin --server=authoring', description: 'Serve a specific MCP server entity instead of the resolved default')]
+  #[CLI\Option(name: 'server', description: 'Machine name of the MCP server entity to serve. Defaults to the server the resolver chain picks.')]
+  public function server(string $account, array $options = ['server' => NULL]): void {
     $user = $this->loadAccount($account);
     $this->accountSwitcher->switchTo($user);
     try {
+      // Resolve as the session account: a resolver may pick the server by
+      // role.
+      $server = $this->selectServer($options['server']);
       $this->logger()?->notice('Starting MCP server with STDIO transport as user {uid} ({account}).', [
         'uid' => $user->id(),
         'account' => $user->getAccountName(),
       ]);
-      $this->serverFactory->create()->run($this->createTransport());
+      $this->serverFactory->create($server)->run($this->createTransport());
       $this->logger()?->info('MCP server stopped.');
     }
     catch (\Exception $e) {
@@ -202,6 +213,65 @@ class McpServerCommands extends DrushCommands {
       $matches[(int) $user->id()] = $user->getAccountName();
     }
     return $matches;
+  }
+
+  /**
+   * Lists the tools a server exposes, after every registration gate.
+   *
+   * A server with `tools: null` exposes whatever is discovered and enabled,
+   * so its config file never says what a client will see. This prints that
+   * effective list from the same code path the server build uses. It is an
+   * account-independent inventory: per-account tool access (checkAccess())
+   * is enforced when a client connects, so a connecting account may see a
+   * subset of this list.
+   */
+  #[CLI\Command(name: 'mcp:tools', aliases: ['mcpt'])]
+  #[CLI\Usage(name: 'drush mcp:tools', description: 'List the tools the resolved default server exposes')]
+  #[CLI\Usage(name: 'drush mcp:tools --server=authoring', description: 'List the tools a specific MCP server entity exposes')]
+  #[CLI\Usage(name: 'drush mcp:tools --format=json', description: 'Print the list as JSON')]
+  #[CLI\Option(name: 'server', description: 'Machine name of the MCP server entity to inspect. Defaults to the server the resolver chain picks.')]
+  #[CLI\FieldLabels(labels: ['name' => 'Tool', 'plugin_id' => 'Plugin ID', 'provider' => 'Provider', 'title' => 'Title'])]
+  #[CLI\DefaultTableFields(fields: ['name', 'plugin_id', 'provider', 'title'])]
+  #[CLI\FilterDefaultField(field: 'name')]
+  public function tools(array $options = ['server' => NULL, 'format' => 'table']): RowsOfFields {
+    $server = $this->selectServer($options['server']);
+    $rows = [];
+    foreach ($this->serverFactory->exposedTools($server) as $name => $plugin) {
+      $definition = $plugin->getPluginDefinition();
+      $rows[] = [
+        'name' => $name,
+        'plugin_id' => $plugin->getPluginId(),
+        'provider' => $definition instanceof ToolDefinition ? (string) $definition->getProvider() : '',
+        'title' => (string) $plugin->getTitle(),
+      ];
+    }
+    $this->logger()?->notice(
+      'Server "{server}" exposes {count} tool(s).',
+      ['server' => $server->id(), 'count' => count($rows)],
+    );
+
+    return new RowsOfFields($rows);
+  }
+
+  /**
+   * Picks the server to serve: the named entity, or the resolver's choice.
+   *
+   * @throws \InvalidArgumentException
+   *   When the named server does not exist or is disabled, or when nothing
+   *   was named and the resolver chain has no enabled server.
+   */
+  private function selectServer(?string $server_id): McpServer {
+    if ($server_id === NULL) {
+      return $this->serverResolver->resolve()
+        ?? throw new \InvalidArgumentException('No enabled MCP server resolved; pass --server=<id>.');
+    }
+
+    $server = $this->entityTypeManager->getStorage('mcp_server')->load($server_id);
+    if (!$server instanceof McpServer || !$server->status()) {
+      throw new \InvalidArgumentException(sprintf('MCP server "%s" does not exist or is disabled.', $server_id));
+    }
+
+    return $server;
   }
 
 }

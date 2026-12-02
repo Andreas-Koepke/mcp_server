@@ -47,7 +47,9 @@ interface ToolPluginInterface extends PluginInspectionInterface, ToolHandlerInte
    *
    * Evaluated for the acting account when the server is built, which happens
    * once per HTTP request and once per STDIO run. A denied tool is left out
-   * of tools/list and tools/call reports it as not found.
+   * of tools/list and tools/call reports it as not found. The drush
+   * mcp:tools listing is an account-independent inventory and does not
+   * evaluate this method.
    *
    * @param \Drupal\Core\Session\AccountInterface $account
    *   The user account.

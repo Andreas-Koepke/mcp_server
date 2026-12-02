@@ -1,6 +1,7 @@
 mcp_server.handle:
-  # Effective default; overridable at deploy time via the
-  # mcp_server.base_path parameter, applied by McpRouteSubscriber.
+  # Serves the server chosen by the resolver chain. Effective default path;
+  # overridable at deploy time via the mcp_server.base_path parameter,
+  # applied by McpRouteSubscriber.
   path: '/mcp'
   defaults:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
@@ -12,3 +13,23 @@ mcp_server.handle:
   options:
     _auth: ['cookie']
     no_cache: TRUE
+
+mcp_server.handle_server:
+  # Serves one server by machine name, bypassing the resolver chain. A
+  # disabled or unknown server is a 404. The base path prefix is likewise
+  # applied by McpRouteSubscriber.
+  path: '/mcp/{mcp_server}'
+  defaults:
+    _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
+    _title: 'MCP Server'
+  requirements:
+    _permission: 'access mcp server'
+    _format: 'json'
+    mcp_server: '[a-z0-9_]+'
+  methods: [GET, POST, DELETE, OPTIONS]
+  options:
+    _auth: ['cookie']
+    no_cache: TRUE
+    parameters:
+      mcp_server:
+        type: 'entity:mcp_server'

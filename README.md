@@ -12,6 +12,7 @@ This module enables AI assistants (like Claude, ChatGPT, etc.) to interact with 
 - [Usage](#usage)
   - [STDIO Transport (Command-line)](#stdio-transport-command-line)
   - [HTTP Transport (Web-based)](#http-transport-web-based)
+  - [Servers](#servers)
 - [Creating MCP Tools](#creating-mcp-tools)
 - [Troubleshooting](#troubleshooting)
 - [Resources](#resources)
@@ -52,7 +53,7 @@ to any roles that need MCP endpoint access.
 
 ## Requirements
 
-- Drupal 10.1 or higher, 11.x, or 12.x
+- Drupal 10.3 or higher, 11.x, or 12.x
 - PHP 8.3 or higher
 - Composer
 - Drush 13 or higher (for STDIO transport)
@@ -111,6 +112,20 @@ You can test the STDIO server manually:
 drush mcp:server admin
 ```
 
+Serve a specific server instead of the resolved default:
+
+```bash
+drush mcp:server admin --server=authoring
+```
+
+List the tools a server exposes, after every registration gate, from the same
+code path the server build uses. Use `--format=json` for scripts:
+
+```bash
+drush mcp:tools
+drush mcp:tools --server=authoring
+```
+
 Or use the MCP Inspector:
 
 ```bash
@@ -125,7 +140,12 @@ The HTTP transport exposes an endpoint for MCP communication via HTTP POST reque
 
 ```
 POST https://your-drupal-site.com/mcp
+POST https://your-drupal-site.com/mcp/{server}
 ```
+
+`/mcp` serves whichever server the resolver chain picks; out of the box that
+is the `default` server. `/mcp/{server}` serves one server by machine name.
+See [Servers](#servers).
 
 #### Example Configuration
 
@@ -141,6 +161,77 @@ For web-based MCP clients, configure them to use:
   }
 }
 ```
+
+### Servers
+
+A server is an `mcp_server` config entity: a named tool set plus the name,
+version, instructions, and pagination limit reported in the initialize
+handshake. The module installs one, `default`, with `tools: null`, which
+exposes every enabled tool plugin, so a fresh install answers at `/mcp` with
+nothing to configure. The config file cannot say what that set is, so
+`drush mcp:tools` prints the effective list for any server. That list is the
+configured exposure; per-account tool access (`checkAccess()`) is enforced
+when a client connects, so a connecting account may see a subset of it.
+
+Add a server to expose a subset of tools to a different audience:
+
+```yaml
+# config/sync/mcp_server.server.authoring.yml
+id: authoring
+label: 'Authoring'
+server_version: '1.0.0'
+server_instructions: 'Use these tools to draft and publish content.'
+pagination_limit: 50
+tools:
+  - tool_api__create_article
+  - tool_api__search_content
+status: true
+```
+
+Every enabled server answers at `/mcp/{id}`. `/mcp` answers with the server
+chosen by the resolver chain; core ships only `DefaultServerResolver`, which
+reads `mcp_server.settings:default_server`. A resolver changes which server a
+client lands on at `/mcp`. The one below says "editors should get the
+authoring tool set rather than the site default". Tag it with
+`mcp_server.server_resolver`:
+
+```php
+final class RoleServerResolver implements ServerResolverInterface {
+
+  public function __construct(
+    private readonly AccountProxyInterface $currentUser,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
+  ) {}
+
+  public function resolve(): ?McpServer {
+    if (!$this->currentUser->hasRole('editor')) {
+      return NULL;
+    }
+    return $this->entityTypeManager->getStorage('mcp_server')->load('authoring');
+  }
+
+}
+```
+
+```yaml
+services:
+  mymodule.server_resolver.role:
+    class: Drupal\mymodule\Resolver\RoleServerResolver
+    arguments: ['@current_user', '@entity_type.manager']
+    tags:
+      - { name: mcp_server.server_resolver, priority: 50 }
+```
+
+Higher priority runs first; the first enabled server wins.
+
+Servers are profiles, not access boundaries. The resolver above picks a
+better default for editors; it does not stop an editor, or anyone else with
+`access mcp server`, from opening `/mcp/default` or `/mcp/authoring` directly.
+Authorization belongs on the tools themselves, not on which server lists them.
+
+Tool configuration lives on the tool, not the server: `mcp_server_tool_bridge`
+keeps one config entity per Tool API tool, and a server only references tool
+plugin IDs. Admin forms ship in the companion UI project.
 
 ## Creating MCP Tools
 

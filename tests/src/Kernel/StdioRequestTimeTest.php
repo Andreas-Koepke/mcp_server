@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Mcp\Event\RequestEvent;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\Group;
@@ -95,7 +96,7 @@ final class StdioRequestTimeTest extends KernelTestBase {
     $stdout = fopen('php://memory', 'w');
     $this->assertIsResource($stdout);
 
-    $this->container->get('mcp_server.server.factory')->create()->run(new StdioTransport($stdin, $stdout));
+    $this->container->get('mcp_server.server.factory')->create(McpServer::load('default'))->run(new StdioTransport($stdin, $stdout));
   }
 
 }

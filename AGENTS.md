@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**CRITICAL**: this module is still in active development and has not been released yet. Do not add any backwards compatibility layers, or migrations, in any of your solutions.
+**CRITICAL**: this module is in beta. Ship a `hook_post_update_NAME()` for any change to shipped config or its schema so existing sites match a fresh install. Do not add backwards compatibility layers or migrations for code or API changes; those carry no guarantees until the first stable release.
 
 ## Build/Test Commands
 

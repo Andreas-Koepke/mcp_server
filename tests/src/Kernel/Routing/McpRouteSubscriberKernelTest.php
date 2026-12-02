@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Routing;
 
 use Drupal\Core\DependencyInjection\ServiceModifierInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Routing\McpRouteSubscriber;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Routing\Route;
@@ -44,6 +45,7 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
    */
   public function testDefaultPathApplied(): void {
     $this->assertSame('/mcp', $this->rebuildAndGetMcpRoute()->getPath());
+    $this->assertSame('/mcp/{mcp_server}', $this->getRoute(McpRouteSubscriber::ROUTE_SERVER)->getPath());
   }
 
   /**
@@ -53,6 +55,7 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
     $this->basePathOverride = '/custom-mcp';
     $this->container->get('kernel')->rebuildContainer();
     $this->assertSame('/custom-mcp', $this->rebuildAndGetMcpRoute()->getPath());
+    $this->assertSame('/custom-mcp/{mcp_server}', $this->getRoute(McpRouteSubscriber::ROUTE_SERVER)->getPath());
   }
 
   /**
@@ -60,8 +63,14 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
    */
   private function rebuildAndGetMcpRoute(): Route {
     $this->container->get('router.builder')->rebuild();
-    return $this->container->get('router.route_provider')
-      ->getRouteByName('mcp_server.handle');
+    return $this->getRoute(McpRouteSubscriber::ROUTE_BASE);
+  }
+
+  /**
+   * Loads a route from the already-built router.
+   */
+  private function getRoute(string $name): Route {
+    return $this->container->get('router.route_provider')->getRouteByName($name);
   }
 
 }

@@ -1,0 +1,8 @@
+name: 'MCP Server Lock Test'
+type: module
+description: 'Provides a tool that suspends its Fiber, for session lock tests'
+package: Testing
+core_version_requirement: ^10.3 || ^11 || ^12
+dependencies:
+  - mcp_server:mcp_server
+hidden: true

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server_instructions_test\Hook\TestInstructionsHooks;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\InitializeHandler;
@@ -124,17 +125,15 @@ final class McpServerInstructionsTest extends KernelTestBase {
    * Writes the server_instructions setting.
    */
   private function setConfiguredInstructions(?string $value): void {
-    $this->container->get('config.factory')
-      ->getEditable('mcp_server.settings')
-      ->set('server_instructions', $value)
-      ->save();
+    McpServer::load('default')->set('server_instructions', $value)->save();
   }
 
   /**
    * Builds a fresh server and returns its configured instructions.
    */
   private function builtInstructions(): ?string {
-    $server = $this->container->get('mcp_server.server.factory')->create();
+    $server = $this->container->get('mcp_server.server.factory')
+      ->create(McpServer::load('default'));
     return $this->extractInstructions($server);
   }
 

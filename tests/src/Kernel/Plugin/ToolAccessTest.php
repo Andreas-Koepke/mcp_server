@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\mcp_server_test\Plugin\mcp_server\Tool\PermissionGatedTool;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Transport\StdioTransport;
@@ -70,6 +71,31 @@ final class ToolAccessTest extends KernelTestBase {
     $text = $call['result']['content'][0]['text'] ?? NULL;
     $this->assertIsString($text);
     $this->assertSame(['uid' => (int) $editor->id()], json_decode($text, TRUE, 512, JSON_THROW_ON_ERROR));
+  }
+
+  /**
+   * The exposedTools() listing is an account-independent inventory.
+   *
+   * Per-account access is applied at registration time — the session tests
+   * above pin the wire behavior — so the listing drush mcp:tools prints
+   * includes tools a connecting account may not see.
+   */
+  public function testExposedToolsIsAccountIndependentInventory(): void {
+    $server = McpServer::load('default');
+    $factory = $this->container->get('mcp_server.server.factory');
+
+    // Anonymous — as under Drush — still sees the full configured set.
+    $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server));
+
+    // The inventory does not change with the acting account.
+    $switcher = $this->container->get('account_switcher');
+    $switcher->switchTo($this->createUser([], 'listing_viewer'));
+    try {
+      $this->assertArrayHasKey('test_permission_gated', $factory->exposedTools($server));
+    }
+    finally {
+      $switcher->switchBack();
+    }
   }
 
   /**
@@ -156,7 +182,7 @@ final class ToolAccessTest extends KernelTestBase {
     $switcher = $this->container->get('account_switcher');
     $switcher->switchTo($account);
     try {
-      $this->container->get('mcp_server.server.factory')->create()->run($transport);
+      $this->container->get('mcp_server.server.factory')->create(McpServer::load('default'))->run($transport);
     }
     finally {
       $switcher->switchBack();

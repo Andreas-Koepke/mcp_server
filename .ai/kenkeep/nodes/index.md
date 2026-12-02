@@ -13,7 +13,7 @@ okf_version: '0.1'
 - Load [`conventions/`](conventions/index.md) for more information on PHP code style, commits, and project conventions; read when formatting code or writing commits.
 - Load [`factory/`](factory/index.md) for more information on the four MCP capability types, their factory registration paths, and the SDK-attribute discovery escape hatch; read when changing server build or capability registration.
 - Load [`gitlab/`](gitlab/index.md) for more information on GitLab workflow, issue labels, cross-reference syntax, and CLI tooling; read when managing issues or merge requests.
-- Load [`http/`](http/index.md) for more information on the /mcp endpoint, its base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, or endpoint access.
+- Load [`http/`](http/index.md) for more information on the /mcp and /mcp/{id} endpoints, the server resolver chain, the base-path parameter, transport middleware, session locking, CORS, and auth-error responses; read when changing HTTP entry points, middleware, server selection, or endpoint access.
 - Load [`mcp/`](mcp/index.md) for more information on MCP protocol naming and wire-name validation; read when working with MCP wire identifiers or derivatives.
 - Load [`notifications/`](notifications/index.md) for more information on the contract-only MCP notification provider plugin type; read before assuming notifications are wired up.
 - Load [`policy/`](policy/index.md) for more information on Project policies such as no BC layers and no runtime code generation; read when considering compatibility or security policy.

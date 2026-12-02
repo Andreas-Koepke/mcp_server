@@ -10,7 +10,7 @@
 _None._
 
 ## Conventions (how we build)
-- Open [**Do not add backwards compatibility layers or migrations**](practice-no-bc-layers-pre-release.md) to learn about: Module is in active development and unreleased; solutions must not include BC shims or upgrade migrations. #policy #release #compatibility
+- Open [**Beta ships config update hooks but no code or API compatibility layers**](practice-no-bc-layers-pre-release.md) to learn about: 2.x is in beta: a change that alters shipped config or its schema must carry a post_update hook for existing sites; code and API changes carry no BC shims, deprecations, or migrations. #policy #release #compatibility
 - Open [**Never use eval() or generate code strings at runtime**](practice-no-eval-or-runtime-code-strings.md) to learn about: Integration with mcp/sdk (or anything else) must not rely on eval() or runtime string-to-code generation. #security #mcp-sdk #policy
 
 ## Components (what exists)
@@ -19,14 +19,14 @@ _None yet._
 ## By topic
 
 ### #policy
-- Open [**Do not add backwards compatibility layers or migrations**](practice-no-bc-layers-pre-release.md) — Module is in active development and unreleased; solutions must not include BC shims or upgrade migrations.
+- Open [**Beta ships config update hooks but no code or API compatibility layers**](practice-no-bc-layers-pre-release.md) — 2.x is in beta: a change that alters shipped config or its schema must carry a post_update hook for existing sites; code and API changes carry no BC shims, deprecations, or migrations.
 - Open [**Never use eval() or generate code strings at runtime**](practice-no-eval-or-runtime-code-strings.md) — Integration with mcp/sdk (or anything else) must not rely on eval() or runtime string-to-code generation.
 ### #compatibility
-- Open [**Do not add backwards compatibility layers or migrations**](practice-no-bc-layers-pre-release.md) — Module is in active development and unreleased; solutions must not include BC shims or upgrade migrations.
+- Open [**Beta ships config update hooks but no code or API compatibility layers**](practice-no-bc-layers-pre-release.md) — 2.x is in beta: a change that alters shipped config or its schema must carry a post_update hook for existing sites; code and API changes carry no BC shims, deprecations, or migrations.
 ### #mcp-sdk
 - Open [**Never use eval() or generate code strings at runtime**](practice-no-eval-or-runtime-code-strings.md) — Integration with mcp/sdk (or anything else) must not rely on eval() or runtime string-to-code generation.
 ### #release
-- Open [**Do not add backwards compatibility layers or migrations**](practice-no-bc-layers-pre-release.md) — Module is in active development and unreleased; solutions must not include BC shims or upgrade migrations.
+- Open [**Beta ships config update hooks but no code or API compatibility layers**](practice-no-bc-layers-pre-release.md) — 2.x is in beta: a change that alters shipped config or its schema must carry a post_update hook for existing sites; code and API changes carry no BC shims, deprecations, or migrations.
 ### #security
 - Open [**Never use eval() or generate code strings at runtime**](practice-no-eval-or-runtime-code-strings.md) — Integration with mcp/sdk (or anything else) must not rely on eval() or runtime string-to-code generation.
 - Open [**Validate completion values for correctness, not prompt-injection defense**](../prompts/practice-validate-completion-values-for-correctness-not-prompt-injection-defense.md) — Completion-provider validation enforces allowed argument values for data integrity; it is not a prompt-injection security control.

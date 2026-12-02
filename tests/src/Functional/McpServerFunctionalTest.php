@@ -91,6 +91,23 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     $this->assertResourceArgumentCompletion();
     $this->assertElicitationAnswerResumesToolPromptly();
     $this->assertMultiRoundElicitationCarriesEarlierAnswers();
+    $this->assertServerAddressableByMachineName();
+  }
+
+  /**
+   * The default server also answers at /mcp/default; unknown IDs are 404.
+   */
+  private function assertServerAddressableByMachineName(): void {
+    $session_id = $this->initializeMcpSession(path: '/mcp/default');
+    $body = $this->callMcp('tools/list', [], 500, $session_id, '/mcp/default');
+    $this->assertContains('test_echo', array_column($body['result']['tools'], 'name'));
+
+    $response = $this->drupalPost(
+      '/mcp/missing',
+      Json::encode(['jsonrpc' => '2.0', 'method' => 'tools/list', 'params' => [], 'id' => 501]),
+      ['Content-Type' => 'application/json'],
+    );
+    $this->assertEquals(404, $response->getStatusCode());
   }
 
   /**
@@ -452,7 +469,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   /**
    * Sends a JSON-RPC request to /mcp and decodes the response body.
    */
-  private function callMcp(string $method, array $params, int $id, string $session_id): array {
+  private function callMcp(string $method, array $params, int $id, string $session_id, string $path = '/mcp'): array {
     $request = [
       'jsonrpc' => '2.0',
       'method' => $method,
@@ -461,7 +478,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ];
 
     $response = $this->drupalPost(
-      '/mcp',
+      $path,
       Json::encode($request),
       [
         'Content-Type' => 'application/json',
@@ -500,7 +517,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
   /**
    * Initializes an MCP session and returns the assigned session ID.
    */
-  private function initializeMcpSession(string $protocol_version = '2024-11-05', array $capabilities = []): string {
+  private function initializeMcpSession(string $protocol_version = '2024-11-05', array $capabilities = [], string $path = '/mcp'): string {
     $init_request = [
       'jsonrpc' => '2.0',
       'method' => 'initialize',
@@ -513,7 +530,7 @@ final class McpServerFunctionalTest extends BrowserTestBase {
     ];
 
     $response = $this->drupalPost(
-      '/mcp',
+      $path,
       Json::encode($init_request),
       ['Content-Type' => 'application/json'],
     );

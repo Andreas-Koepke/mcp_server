@@ -6,6 +6,7 @@ namespace Drupal\Tests\mcp_server\Kernel\Session;
 
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\mcp_server\Entity\McpServer;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Server\Session\SessionStoreInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,10 +16,10 @@ use Symfony\Component\Uid\Uuid;
 /**
  * Tests that session entries are owned by the user acting at write time.
  *
- * The session store is a shared service constructed before any request or
- * Drush command runs. Entry points that switch accounts afterwards, such as
- * the STDIO command running as a selected user, must see their account as the
- * owner rather than whoever was current when the container was built.
+ * SessionStoreFactory builds the store per server and per request, but entry
+ * points can still switch accounts after the build, such as the STDIO
+ * command running as a selected user. Those switches must see their account
+ * as the owner rather than whoever was current when the store was built.
  *
  * @group mcp_server
  */
@@ -46,7 +47,9 @@ final class SharedTempStoreSessionStoreTest extends KernelTestBase {
    * Switching accounts after construction changes the recorded owner.
    */
   public function testOwnerFollowsAccountSwitches(): void {
-    $store = $this->container->get('mcp_server.shared_tempstore_session_store');
+    $server = McpServer::create(['id' => 'owner_test', 'label' => 'Owner test']);
+    $server->save();
+    $store = $this->container->get('mcp_server.session_store.factory')->get($server);
     $this->assertInstanceOf(SessionStoreInterface::class, $store);
     $switcher = $this->container->get('account_switcher');
     $this->assertInstanceOf(AccountSwitcherInterface::class, $switcher);
@@ -78,7 +81,7 @@ final class SharedTempStoreSessionStoreTest extends KernelTestBase {
   private function ownerOf(Uuid $id): int {
     $entry = $this->container
       ->get('keyvalue.expirable')
-      ->get('tempstore.shared.mcp_sessions')
+      ->get('tempstore.shared.mcp_sessions.owner_test')
       ->get($id->toRfc4122());
     $this->assertIsObject($entry);
     return (int) $entry->owner;

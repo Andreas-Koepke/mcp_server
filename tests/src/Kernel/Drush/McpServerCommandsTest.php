@@ -327,6 +327,7 @@ final class McpServerCommandsTest extends KernelTestBase {
     $command = new class(
       $this->container->get('mcp_server.server.factory'),
       $this->container->get('account_switcher'),
+      $this->container->get('mcp_server.server_resolver'),
       $this->container->get('entity_type.manager'),
       $transport,
       $stdinIsTerminal,
@@ -338,11 +339,12 @@ final class McpServerCommandsTest extends KernelTestBase {
       public function __construct(
         mixed $serverFactory,
         mixed $accountSwitcher,
+        mixed $serverResolver,
         mixed $entityTypeManager,
         private readonly StdioTransport|\Throwable|null $transport,
         private readonly bool $terminal,
       ) {
-        parent::__construct($serverFactory, $accountSwitcher, $entityTypeManager);
+        parent::__construct($serverFactory, $accountSwitcher, $serverResolver, $entityTypeManager);
       }
 
       /**
