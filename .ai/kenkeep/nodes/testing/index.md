@@ -27,7 +27,7 @@ _None yet._
 - Open [**Cap Functional and FunctionalJavaScript tests aggressively**](practice-functional-test-budget.md) — One Functional and one FunctionalJavaScript test class per module, each with a single test function and helper methods.
 ### #performance
 - Open [**Cap Functional and FunctionalJavaScript tests aggressively**](practice-functional-test-budget.md) — One Functional and one FunctionalJavaScript test class per module, each with a single test function and helper methods.
-- Open [**Keep getResources() cheap; defer work to getResourceContent()**](../resources/practice-keep-getresources-cheap.md) — getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent().
+- Open [**Keep getResources() cheap; defer work to getResourceContent()**](../resources/practice-keep-getresources-cheap.md) — getResources() runs when the cached resource list is missing or invalidated; do enumeration only and push content generation into getResourceContent().
 ### #philosophy
 - Open [**Test what the module does, not what the framework does**](practice-test-module-not-framework.md) — If a test would pass or fail regardless of this module's code, it belongs in the framework's test suite, not here.
 ### #scope

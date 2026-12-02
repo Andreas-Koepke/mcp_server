@@ -11,7 +11,7 @@ _None._
 
 ## Conventions (how we build)
 - Open [**Declare resource cacheability via CacheableResourceContent**](practice-cacheable-resource-content-dto.md) to learn about: Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out. #resources #cache #dto
-- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) to learn about: getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent(). #resources #performance #practice
+- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) to learn about: getResources() runs when the cached resource list is missing or invalidated; do enumeration only and push content generation into getResourceContent(). #resources #performance #practice
 
 ## Components (what exists)
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) to learn about: ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations. #resources #plugins #registration #config #completion
@@ -49,9 +49,9 @@ _None._
 - Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
 ### #performance
 - Open [**Cap Functional and FunctionalJavaScript tests aggressively**](../testing/practice-functional-test-budget.md) — One Functional and one FunctionalJavaScript test class per module, each with a single test function and helper methods.
-- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent().
+- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs when the cached resource list is missing or invalidated; do enumeration only and push content generation into getResourceContent().
 ### #practice
-- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent().
+- Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs when the cached resource list is missing or invalidated; do enumeration only and push content generation into getResourceContent().
 ### #registration
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
 - Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().

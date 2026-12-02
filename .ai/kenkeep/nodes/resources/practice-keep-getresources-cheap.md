@@ -2,8 +2,8 @@
 type: practice
 title: Keep getResources() cheap; defer work to getResourceContent()
 description: >-
-  getResources() runs on every resources/list call; do enumeration only and push
-  content generation into getResourceContent().
+  getResources() runs when the cached resource list is missing or invalidated;
+  do enumeration only and push content generation into getResourceContent().
 tags:
   - resources
   - performance
