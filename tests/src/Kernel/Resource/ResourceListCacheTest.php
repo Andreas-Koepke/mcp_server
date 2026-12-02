@@ -69,19 +69,23 @@ final class ResourceListCacheTest extends KernelTestBase {
     $this->assertSame(['Hello'], $this->listResourceNames($session_id));
     $this->assertSame(2, $this->getResourcesCallCount());
 
-    // Other configuration is another provider instance with its own list.
+    Cache::invalidateTags(['mcp_server_resource_list:test_resource']);
+    $this->assertSame(['Hello'], $this->listResourceNames($session_id));
+    $this->assertSame(3, $this->getResourcesCallCount());
+
+    // Saving provider configuration invalidates the cached list.
     $this->setProviderConfiguration([
       'list_cache_tags' => ['test_resource_list'],
       'forbid' => TRUE,
     ]);
     $this->listResourceNames($session_id);
     $this->listResourceNames($session_id);
-    $this->assertSame(3, $this->getResourcesCallCount());
+    $this->assertSame(4, $this->getResourcesCallCount());
 
     $this->setProviderConfiguration(['list_max_age' => 0]);
     $this->listResourceNames($session_id);
     $this->listResourceNames($session_id);
-    $this->assertSame(5, $this->getResourcesCallCount());
+    $this->assertSame(6, $this->getResourcesCallCount());
   }
 
   /**

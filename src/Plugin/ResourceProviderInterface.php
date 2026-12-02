@@ -67,6 +67,8 @@ interface ResourceProviderInterface extends PluginInspectionInterface, Cacheable
    * entity query declares the entity type's list cache tag, and a list that
    * depends on the current user declares the matching contexts. Max-age 0
    * builds the list on every request.
+   * Saving provider configuration invalidates the list. To invalidate a
+   * specific provider's list, use the mcp_server_resource_list:<plugin_id> tag.
    *
    * @return array
    *   Array of resource definitions with keys:
