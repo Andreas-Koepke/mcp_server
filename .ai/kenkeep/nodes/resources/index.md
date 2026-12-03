@@ -15,7 +15,6 @@ _None._
 
 ## Components (what exists)
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) to learn about: ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations. #resources #plugins #registration #config #completion
-- Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) to learn about: Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration. #resources #config #storage
 - Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) to learn about: Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached. #resources #cache #variation #access
 - Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) to learn about: Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent(). #resources #plugins #interface
 
@@ -29,9 +28,6 @@ _None._
 - Open [**Declare resource cacheability via CacheableResourceContent**](practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
 - Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.
 - Open [**DrupalDiscoveryCache adapts cache.discovery to PSR-16**](../factory/map-discovery-cache-adapter.md) — A deliberately partial PSR-16 implementation over the cache.discovery bin; the multi-item methods throw BadMethodCallException.
-### #config
-- Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
-- Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) — Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration.
 ### #plugins
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**ResourceProviderInterface: concrete-URI plugins**](map-resource-provider-interface.md) — Plugins discovered via #\[ResourceProvider\]; enumerate concrete URIs via getResources() and serve content via getResourceContent().
@@ -41,6 +37,8 @@ _None._
 ### #completion
 - Open [**ArgumentCompletionProvider plugins for prompt and resource arguments**](../prompts/practice-completion-provider-plugin-contract.md) — ArgumentCompletionProvider plugins implement getCompletions() and are configurable; one plugin pool serves prompts and resources.
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
+- Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
+### #config
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
 ### #dto
 - Open [**Declare resource cacheability via CacheableResourceContent**](practice-cacheable-resource-content-dto.md) — Return CacheableResourceContent from getResourceContent(); attach CacheableMetadata for variance or max-age 0 to opt out.
@@ -54,10 +52,7 @@ _None._
 - Open [**Keep getResources() cheap; defer work to getResourceContent()**](practice-keep-getresources-cheap.md) — getResources() runs on every resources/list call; do enumeration only and push content generation into getResourceContent().
 ### #registration
 - Open [**How completion providers reach the SDK at registration**](../prompts/map-completion-provider-wiring.md) — McpServerFactory resolves completion_providers declarations and wires them into Builder::add() and PromptConfigHandler for the same argument or URI variable.
-- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory reads config, filters enabled plugins, calls getResources(), and registers each URI with a handler that enforces checkAccess().
+- Open [**McpServerFactory::registerResourceProviders() flow**](../factory/map-resource-providers-registration-flow.md) — Factory builds every discovered provider that turns itself on, calls getResources(), and registers each URI with a handler that enforces checkAccess().
 - Open [**Resource template provider plugin contract and registration**](map-resource-template-provider-plugin-surface.md) — ResourceTemplateProviderInterface + attribute, config enablement, optional URI-variable completion declarations.
-### #storage
-- Open [**SharedTempStoreSessionStore backs MCP session persistence**](../sessions/map-shared-tempstore-session-store.md) — SharedTempStoreSessionStore implements SDK SessionStoreInterface, persisting sessions to the mcp_sessions SharedTempStore collection.
-- Open [**mcp_server.resource_providers config object**](map-resource-providers-config-storage.md) — Concrete-URI providers are listed in mcp_server.resource_providers (distinct from resource_template_providers), each with id/enabled/configuration.
 ### #variation
 - Open [**ResourceContentCache stores content in core's variation cache**](map-resource-content-cache-strategy.md) — Content is keyed by URI in core's VariationCache, with the access result as initial cacheability, so each caller gets their own variation. Access is never cached.

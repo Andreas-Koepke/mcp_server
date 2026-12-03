@@ -39,6 +39,17 @@ final class TestEntityResourceTemplate extends ResourceTemplateProviderBase {
 
   /**
    * {@inheritdoc}
+   *
+   * Enabled by default so the template is immediately discoverable in tests.
+   */
+  protected function defaultConfiguration(): array {
+    return [
+      'enabled' => TRUE,
+    ];
+  }
+
+  /**
+   * {@inheritdoc}
    */
   public function getResources(): array {
     return [

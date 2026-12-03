@@ -90,22 +90,14 @@ final class ResourceReadErrorTest extends KernelTestBase {
   }
 
   /**
-   * Writes the test_resource configuration.
+   * Sets the test_resource options the next server build reads.
    *
    * @param array<string, bool> $configuration
    *   The test_resource plugin configuration.
    */
   private function setProviderConfiguration(array $configuration): void {
-    $this->container->get('config.factory')
-      ->getEditable('mcp_server.resource_providers')
-      ->set('plugins', [
-        [
-          'id' => 'test_resource',
-          'enabled' => TRUE,
-          'configuration' => ['enabled' => TRUE] + $configuration,
-        ],
-      ])
-      ->save();
+    $this->container->get('state')
+      ->set('test_resource.configuration', $configuration);
   }
 
 }

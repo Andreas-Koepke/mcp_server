@@ -53,6 +53,7 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
   public function testResourceProviderRegistration(): void {
     $this->assertProviderDiscovered();
     $this->assertResourceRegisteredInSdk();
+    $this->assertDisabledProviderRegistersNothing();
     $this->assertAllowedHandlerReturnsContent();
     $this->assertForbiddenHandlerThrowsNotFound();
     $this->assertMissingHandlerThrowsNotFound();
@@ -84,6 +85,22 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $this->assertSame('test://hello', $reference->resource->uri);
     $this->assertSame('Hello', $reference->resource->name);
     $this->assertSame('application/json', $reference->resource->mimeType);
+  }
+
+  /**
+   * A provider whose isEnabled() is FALSE registers no resource.
+   */
+  private function assertDisabledProviderRegistersNothing(): void {
+    $this->setProviderConfiguration(['enabled' => FALSE]);
+    $registry = $this->extractRegistry($this->buildServer());
+
+    try {
+      $registry->getResource('test://hello', FALSE);
+      $this->fail('A disabled provider registered its resource.');
+    }
+    catch (ResourceNotFoundException $exception) {
+      $this->assertSame('test://hello', $exception->uri);
+    }
   }
 
   /**
@@ -203,21 +220,11 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
   }
 
   /**
-   * Writes the test_resource configuration and flushes factory caches.
+   * Sets the test_resource options the next server build reads.
    */
   private function setProviderConfiguration(array $configuration): void {
-    $this->container->get('config.factory')
-      ->getEditable('mcp_server.resource_providers')
-      ->set('plugins', [
-        [
-          'id' => 'test_resource',
-          'enabled' => TRUE,
-          'configuration' => [
-            'enabled' => TRUE,
-          ] + $configuration,
-        ],
-      ])
-      ->save();
+    $this->container->get('state')
+      ->set('test_resource.configuration', $configuration);
   }
 
   /**
