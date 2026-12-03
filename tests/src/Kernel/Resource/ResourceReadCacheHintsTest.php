@@ -134,6 +134,21 @@ final class ResourceReadCacheHintsTest extends KernelTestBase {
   }
 
   /**
+   * A cache hit sends the time its entry has left, not the full max-age.
+   */
+  public function testHitSendsTimeLeft(): void {
+    $this->assertSame(12_000, $this->read(12, [], AccessResult::allowed())->ttlMs);
+
+    // Seven seconds later the entry is still valid, with five seconds left.
+    $request = $this->container->get('request_stack')->getCurrentRequest();
+    $request->server->set('REQUEST_TIME', $request->server->get('REQUEST_TIME') + 7);
+    $result = $this->read(12, [], AccessResult::allowed());
+
+    $this->assertSame(1, $this->generated);
+    $this->assertSame(5_000, $result->ttlMs);
+  }
+
+  /**
    * A 2026-07-28 client receives the hints, public only when anonymous.
    */
   public function testModernReadCarriesHints(): void {

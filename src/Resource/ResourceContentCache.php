@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Resource;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Access\AccessResultInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableMetadata;
@@ -46,11 +47,14 @@ final class ResourceContentCache {
    *   The config factory, for the resource_max_ttl setting.
    * @param \Drupal\Core\Session\AccountInterface $currentUser
    *   The caller, which decides whether a shared cache may keep the result.
+   * @param \Drupal\Component\Datetime\TimeInterface $time
+   *   The time service, for how long a cache hit has left.
    */
   public function __construct(
     private readonly VariationCacheInterface $variationCache,
     private readonly ConfigFactoryInterface $configFactory,
     private readonly AccountInterface $currentUser,
+    private readonly TimeInterface $time,
   ) {}
 
   /**
@@ -95,8 +99,15 @@ final class ResourceContentCache {
     $cached = $this->variationCache->get($keys, $access_cacheability);
     if ($cached !== FALSE) {
       assert($cached->data instanceof CacheableResourceContent);
-      // This access result can expire sooner than the stored one did.
-      return $this->toReadResult($cached->data->addCacheableDependency($access_cacheability));
+      // A client copy must not outlive this entry, so a hit sends the time
+      // the entry has left. This access result can also expire sooner.
+      $expire = (int) $cached->expire;
+      $time_left = (new CacheableMetadata())->setCacheMaxAge(
+        $expire === Cache::PERMANENT ? Cache::PERMANENT : max(0, $expire - $this->time->getRequestTime()),
+      );
+      return $this->toReadResult($cached->data
+        ->addCacheableDependency($access_cacheability)
+        ->addCacheableDependency($time_left));
     }
 
     $dto = $contentCallback();
