@@ -7,6 +7,7 @@ namespace Drupal\mcp_server\Plugin;
 use Drupal\Component\Plugin\PluginBase;
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\UnchangingCacheableDependencyTrait;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
@@ -22,10 +23,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * Provides common functionality for plugins that enumerate concrete MCP
  * resources and supply their content.
+ *
+ * The resource list is cached permanently by default, like resource content
+ * without cacheability metadata. Override the cache methods when the list
+ * can change.
  */
 abstract class ResourceProviderBase extends PluginBase implements ResourceProviderInterface, ContainerFactoryPluginInterface {
 
   use StringTranslationTrait;
+  use UnchangingCacheableDependencyTrait;
 
   /**
    * Encoded derivative separator matching WireSafeDerivativeDiscoveryDecorator.
