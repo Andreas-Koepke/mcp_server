@@ -25,6 +25,15 @@ services:
     tags:
       - { name: event_subscriber }
 
+  mcp_server.stdio_request_scope_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\StdioRequestScopeSubscriber
+    arguments:
+      - '@service_container'
+      - '%kernel.destructable_services%'
+    tags:
+      - { name: event_subscriber }
+      - { name: service_id_collector, tag: mcp_server.request_scoped }
+
   # SharedTempStore-backed session store for MCP server.
   # Delegates all persistence to Drupal's expirable key-value store.
   # TTL is the SharedTempStoreFactory default (1 week); not configurable.
