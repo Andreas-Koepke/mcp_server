@@ -1,0 +1,8 @@
+name: 'MCP Server Tool Name Test'
+type: module
+description: 'Provides a test implementation of hook_mcp_server_tool_name_alter().'
+package: Testing
+core_version_requirement: ^10.1 || ^11 || ^12
+dependencies:
+  - mcp_server:mcp_server
+hidden: true

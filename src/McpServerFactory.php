@@ -300,7 +300,7 @@ final class McpServerFactory {
           continue;
         }
 
-        $name = $definition->id();
+        $name = $this->toolPluginManager->getPublishedName($definition);
         if (!$name_validator->isValid($name)) {
           $this->logger->warning(
             'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',

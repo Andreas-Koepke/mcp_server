@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\mcp_server\Attribute\Tool;
+use Drupal\mcp_server\Definition\ToolDefinition;
 
 /**
  * Manages Tool plugins.
@@ -47,6 +48,19 @@ final class ToolPluginManager extends DefaultPluginManager {
    */
   public function getAvailableDefinitions(): array {
     return $this->getDefinitions();
+  }
+
+  /**
+   * Gets the name a tool is published under.
+   *
+   * The plugin ID, unless hook_mcp_server_tool_name_alter() changes it. Code
+   * that matches a called tool name to its definition must compare with this
+   * name, not with the plugin ID.
+   */
+  public function getPublishedName(ToolDefinition $definition): string {
+    $name = $definition->id();
+    $this->moduleHandler->alter('mcp_server_tool_name', $name, $definition);
+    return $name;
   }
 
 }

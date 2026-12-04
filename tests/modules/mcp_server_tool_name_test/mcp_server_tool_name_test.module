@@ -1,0 +1,20 @@
+<?php
+
+/**
+ * @file
+ * Procedural hook for Drupal 10, which does not discover hook classes.
+ */
+
+declare(strict_types=1);
+
+use Drupal\Core\Hook\Attribute\LegacyHook;
+use Drupal\mcp_server\Definition\ToolDefinition;
+use Drupal\mcp_server_tool_name_test\Hook\TestToolNameHooks;
+
+/**
+ * Implements hook_mcp_server_tool_name_alter().
+ */
+#[LegacyHook]
+function mcp_server_tool_name_test_mcp_server_tool_name_alter(string &$name, ToolDefinition $definition): void {
+  (new TestToolNameHooks())->alterToolName($name, $definition);
+}
