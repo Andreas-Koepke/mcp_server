@@ -10,16 +10,13 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AccountSwitcherInterface;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\mcp_server\McpServerFactory;
-use Drupal\mcp_server\Transport\StdioRequestScope;
 use Drupal\user\UserInterface;
 use Drush\Attributes as CLI;
 use Drush\Commands\AutowireTrait;
 use Drush\Commands\DrushCommands;
-use Mcp\Event\RequestEvent;
 use Mcp\Server\Transport\StdioTransport;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Drush commands for MCP Server.
@@ -48,10 +45,6 @@ class McpServerCommands extends DrushCommands {
     private readonly AccountSwitcherInterface $accountSwitcher,
     #[Autowire(service: 'entity_type.manager')]
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    #[Autowire(service: 'event_dispatcher')]
-    private readonly EventDispatcherInterface $eventDispatcher,
-    #[Autowire(service: 'mcp_server.stdio_request_scope')]
-    private readonly StdioRequestScope $requestScope,
   ) {
     parent::__construct();
   }
@@ -92,7 +85,6 @@ class McpServerCommands extends DrushCommands {
         'uid' => $user->id(),
         'account' => $user->getAccountName(),
       ]);
-      $this->eventDispatcher->addListener(RequestEvent::class, $this->requestScope->restart(...));
       $this->serverFactory->create()->run($this->createTransport());
       $this->logger()?->info('MCP server stopped.');
     }

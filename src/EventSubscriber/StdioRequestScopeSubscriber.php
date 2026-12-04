@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Drupal\mcp_server\Transport;
+namespace Drupal\mcp_server\EventSubscriber;
 
-use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Component\DependencyInjection\ContainerInterface;
 use Drupal\Component\Plugin\Discovery\CachedDiscoveryInterface;
 use Drupal\Core\Cache\CacheCollectorInterface;
@@ -14,26 +13,30 @@ use Drupal\Core\Cache\MemoryBackend;
 use Drupal\Core\Config\CachedStorage;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Symfony\Component\HttpFoundation\RequestStack;
+use Mcp\Event\RequestEvent;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Gives each STDIO message the fresh memory and clock of a new web request.
+ * Gives every JSON-RPC request of a stdio session the memory of a new request.
+ *
+ * `drush mcp:server` is one PHP process for the whole client session, so
+ * services that keep data in memory for one request would keep it for the
+ * whole session, and writes from other processes would not show up.
  *
  * Services that keep other memory opt in with the mcp_server.request_scoped
  * tag and Symfony's ResetInterface.
+ *
+ * Over HTTP every message is a request of its own, so the PHP_SAPI check
+ * leaves it alone.
  */
-final class StdioRequestScope {
+final class StdioRequestScopeSubscriber implements EventSubscriberInterface {
 
   /**
-   * Constructs the request scope.
+   * Constructs a StdioRequestScopeSubscriber.
    *
    * @param \Drupal\Component\DependencyInjection\ContainerInterface $container
    *   The container whose instantiated services are reset.
-   * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
-   *   The request stack holding the request time.
-   * @param \Drupal\Component\Datetime\TimeInterface $time
-   *   The time service.
    * @param list<string> $destructableServiceIds
    *   Services core destructs when a request ends.
    * @param list<string> $taggedServiceIds
@@ -41,16 +44,24 @@ final class StdioRequestScope {
    */
   public function __construct(
     private readonly ContainerInterface $container,
-    private readonly RequestStack $requestStack,
-    private readonly TimeInterface $time,
     private readonly array $destructableServiceIds,
     private readonly array $taggedServiceIds,
   ) {}
 
   /**
-   * Ends the previous message's request and starts a new one.
+   * {@inheritdoc}
    */
-  public function restart(): void {
+  public static function getSubscribedEvents(): array {
+    return [RequestEvent::class => ['onRequest', 999]];
+  }
+
+  /**
+   * Ends the previous request and starts a new one.
+   */
+  public function onRequest(RequestEvent $event): void {
+    if (PHP_SAPI !== 'cli') {
+      return;
+    }
     foreach ($this->initialized($this->destructableServiceIds) as $service) {
       $service->destruct();
     }
@@ -62,9 +73,6 @@ final class StdioRequestScope {
       $service->reset();
     }
     drupal_static_reset();
-    $server = $this->requestStack->getCurrentRequest()->server;
-    $server->set('REQUEST_TIME', $this->time->getCurrentTime());
-    $server->set('REQUEST_TIME_FLOAT', $this->time->getCurrentMicroTime());
   }
 
   /**

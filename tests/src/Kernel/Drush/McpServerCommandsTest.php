@@ -138,7 +138,6 @@ final class McpServerCommandsTest extends KernelTestBase {
     $tag_checksum = $checksum->getCurrentChecksum(['mcp_server_test']);
     $settings = $config_factory->get('mcp_server.settings')->getRawData();
     $memory->set('mcp_server_test', 'loaded');
-    $this->container->get('request_stack')->getCurrentRequest()->server->set('REQUEST_TIME', 1);
     $opted_in = new class() implements ResetInterface {
 
       /**
@@ -204,7 +203,6 @@ final class McpServerCommandsTest extends KernelTestBase {
     $this->assertNotSame($tag_checksum, $checksum->getCurrentChecksum(['mcp_server_test']));
     $this->assertSame('Renamed', $config_factory->get('mcp_server.settings')->get('server_name'));
     $this->assertFalse($memory->get('mcp_server_test'));
-    $this->assertGreaterThan(1, $this->container->get('datetime.time')->getRequestTime());
     $this->assertTrue($opted_in->wasReset);
     $this->assertSame([[FALSE, TRUE], [FALSE, TRUE]], array_chunk($plugin_manager->useCaches, 2));
     $this->assertSame($user_storage, $this->container->get('entity_type.manager')->getStorage('user'));
@@ -430,8 +428,6 @@ final class McpServerCommandsTest extends KernelTestBase {
       $this->container->get('mcp_server.server.factory'),
       $this->container->get('account_switcher'),
       $this->container->get('entity_type.manager'),
-      $this->container->get('event_dispatcher'),
-      $this->container->get('mcp_server.stdio_request_scope'),
       $transport,
       $stdinIsTerminal,
     ) extends McpServerCommands {
@@ -443,12 +439,10 @@ final class McpServerCommandsTest extends KernelTestBase {
         mixed $serverFactory,
         mixed $accountSwitcher,
         mixed $entityTypeManager,
-        mixed $eventDispatcher,
-        mixed $requestScope,
         private readonly StdioTransport|\Throwable|null $transport,
         private readonly bool $terminal,
       ) {
-        parent::__construct($serverFactory, $accountSwitcher, $entityTypeManager, $eventDispatcher, $requestScope);
+        parent::__construct($serverFactory, $accountSwitcher, $entityTypeManager);
       }
 
       /**
