@@ -94,7 +94,7 @@ The server is built when the command starts. These stay fixed until the process 
 - The tools the account may use. A tool the account loses access to stays listed and can still be called.
 - The prompts and the resource list. A new prompt or resource doesn't show up, and a disabled prompt stays listed and can still be fetched.
 
-The session also keeps the account's permissions and the entities it has loaded in memory. A change made in another process, such as the admin UI or another Drush command, doesn't reach what the session already holds. A resource stays readable after its permission is revoked. A tool call or resource read can return content as it was when the session first loaded it.
+The session also keeps the account's permissions and the entities it has loaded in memory. A change made in another process, such as the admin UI or another Drush command, doesn't reach what the session already holds. A resource may remain readable after its permission is revoked if the running session still uses the previous permissions. A tool call or resource read can return content as it was when the session first loaded it.
 
 #### Configuration Example (Claude Desktop)
 
