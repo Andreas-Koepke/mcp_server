@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server;
 
+use Drupal\Component\Render\PlainTextOutput;
 use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -320,9 +321,9 @@ final class McpServerFactory {
 
         $tool = new Tool(
           name: $name,
-          title: (string) $definition->label,
+          title: PlainTextOutput::renderFromHtml((string) $definition->label),
           inputSchema: $this->normalizeObjectSchema($definition->inputSchema),
-          description: (string) $definition->description,
+          description: PlainTextOutput::renderFromHtml((string) $definition->description),
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
         );

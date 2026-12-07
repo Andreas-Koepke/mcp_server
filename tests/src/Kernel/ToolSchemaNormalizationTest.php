@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests that empty object schemas reach the wire as JSON objects at any depth.
+ * Tests how tool definitions reach the wire in tools/list.
  *
  * @group mcp_server
  */
@@ -91,6 +91,21 @@ final class ToolSchemaNormalizationTest extends KernelTestBase {
 
     $this->assertCount(1, $listed);
     $this->assertInstanceOf(\stdClass::class, $listed[0]->inputSchema->properties);
+  }
+
+  /**
+   * Titles and descriptions are plain text, not HTML-escaped markup.
+   */
+  public function testTitleAndDescriptionArePlainText(): void {
+    $tools = json_decode($this->listToolsRaw(), FALSE, 512, JSON_THROW_ON_ERROR)->result->tools;
+    $listed = array_values(array_filter(
+      $tools,
+      static fn (\stdClass $tool): bool => $tool->name === 'test_placeholder_text',
+    ));
+
+    $this->assertCount(1, $listed);
+    $this->assertSame('Upload "attachment"', $listed[0]->title);
+    $this->assertSame('Takes "file" as <list> & more.', $listed[0]->description);
   }
 
   /**
