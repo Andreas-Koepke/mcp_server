@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\Capability\Handler;
 
-use Mcp\Exception\PromptGetException;
 use Mcp\Server\ClientGateway;
+use Mcp\Server\Exception\PromptGetException;
 use Mcp\Server\Handler\PromptHandlerInterface;
 
 /**
@@ -21,7 +21,7 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
    *
    * @param array $messages
    *   The message templates from the prompt configuration entity.
-   * @param array<string, \Mcp\Capability\Completion\ProviderInterface> $completionProviders
+   * @param array<string, \Mcp\Server\Capability\Completion\ProviderInterface> $completionProviders
    *   Completion providers keyed by argument machine name. An argument with a
    *   provider only accepts values the provider lists as completions.
    */
@@ -60,7 +60,7 @@ final readonly class PromptConfigHandler implements PromptHandlerInterface {
    * @param array $arguments
    *   Client-supplied argument values, keyed by argument machine name.
    *
-   * @throws \Mcp\Exception\PromptGetException
+   * @throws \Mcp\Server\Exception\PromptGetException
    *   When a supplied value is not among its provider's completions.
    */
   private function validateArguments(array $arguments): void {

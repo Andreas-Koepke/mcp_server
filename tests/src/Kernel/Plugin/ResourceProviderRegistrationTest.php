@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel\Plugin;
 
 use Drupal\KernelTests\KernelTestBase;
-use Mcp\Capability\Registry\ResourceReference;
-use Mcp\Capability\RegistryInterface;
-use Mcp\Exception\ResourceNotFoundException;
 use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\Result\ReadResourceResult;
-use Mcp\Server;
+use Mcp\Server\Capability\Registry\ResourceReference;
+use Mcp\Server\Capability\RegistryInterface;
+use Mcp\Server\Exception\ResourceNotFoundException;
 use Mcp\Server\Handler\Request\ReadResourceHandler;
+use Mcp\Server\Server;
 use Mcp\Server\Session\SessionInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;

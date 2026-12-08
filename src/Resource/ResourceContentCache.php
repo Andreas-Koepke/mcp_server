@@ -11,11 +11,11 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\VariationCacheInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Session\AccountInterface;
-use Mcp\Exception\ResourceNotFoundException;
 use Mcp\Schema\Content\BlobResourceContents;
 use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\Enum\CacheScope;
 use Mcp\Schema\Result\ReadResourceResult;
+use Mcp\Server\Exception\ResourceNotFoundException;
 
 /**
  * Wraps resource content generation with a variation-cache layer.
@@ -75,7 +75,7 @@ final class ResourceContentCache {
    * @return \Mcp\Schema\Result\ReadResourceResult
    *   The contents with the ttlMs and cacheScope hints.
    *
-   * @throws \Mcp\Exception\ResourceNotFoundException
+   * @throws \Mcp\Server\Exception\ResourceNotFoundException
    *   When $accessCallback returns a non-allowed result, or $contentCallback
    *   returns NULL. Both cases throw the same exception so a denied read
    *   does not reveal that the resource exists.

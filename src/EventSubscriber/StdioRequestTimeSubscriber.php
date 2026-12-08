@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\mcp_server\EventSubscriber;
 
-use Mcp\Event\RequestEvent;
+use Mcp\Server\Event\RequestEvent;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 

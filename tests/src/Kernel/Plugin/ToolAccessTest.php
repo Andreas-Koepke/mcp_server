@@ -96,7 +96,7 @@ final class ToolAccessTest extends KernelTestBase {
         'jsonrpc' => '2.0',
         'id' => 3,
         'method' => 'tools/call',
-        'params' => ['name' => 'test_permission_gated', 'arguments' => []],
+        'params' => ['name' => 'test_permission_gated', 'arguments' => new \stdClass()],
       ],
     ];
     // StdioTransport waits on stdin with stream_select(), which rejects
