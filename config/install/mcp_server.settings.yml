@@ -7,3 +7,4 @@ pending:
   poll_interval_ms: 300
   sampling_timeout: 25
   elicitation_timeout: 600
+resource_max_ttl: 300

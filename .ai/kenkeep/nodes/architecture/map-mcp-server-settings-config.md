@@ -24,8 +24,9 @@ The `mcp_server.settings` config object (schema in `config/schema/mcp_server.sch
 - `server_name` (default `Drupal MCP Server`) and `server_version` (`1.0.0`) — passed to `Builder::setServerInfo()`.
 - `server_instructions` (nullable) — the base value for [[map-server-instructions-alter-hook]].
 - `pagination_limit` (`50`) — normalized by the factory, then `Builder::setPaginationLimit()`.
+- `resource_max_ttl` (`300`, seconds) — read by `ResourceContentCache` on every `resources/read`; caps the `ttlMs` hint clients get. Missing on a site installed before it existed, it reads as 0, so clients cache nothing.
 - `pending.poll_interval_ms` (`300`), `pending.sampling_timeout` (`25`), `pending.elicitation_timeout` (`600`) — declared for async request/response coordination.
 
-Only the first four are read anywhere in this module; nothing in core reads the `pending.*` subtree. Treat those three keys as reserved-but-inert until a consumer exists.
+Only the first five are read anywhere in this module; nothing in core reads the `pending.*` subtree. Treat those three keys as reserved-but-inert until a consumer exists.
 
 Session TTL is deliberately *not* here — see [[practice-session-ttl-not-configurable]]. The endpoint path is a container parameter rather than config — see [[map-mcp-base-path-parameter]].

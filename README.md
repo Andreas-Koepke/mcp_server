@@ -48,7 +48,8 @@ to any roles that need MCP endpoint access.
   templates, and completion providers are all Drupal plugins
 - **Drupal Service Integration**: Leverages Drupal's dependency injection container
 - **Session Management**: Database-backed session storage for MCP server state
-- **Configurable**: Server name, version, pagination, and session TTL via Drupal config
+- **Configurable**: Server name, version, pagination, session TTL, and how long
+  clients may cache resource reads via Drupal config
 
 ## Requirements
 

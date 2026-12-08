@@ -8,6 +8,8 @@ use Drupal\KernelTests\KernelTestBase;
 use Mcp\Capability\Registry\ResourceReference;
 use Mcp\Capability\RegistryInterface;
 use Mcp\Exception\ResourceNotFoundException;
+use Mcp\Schema\Content\TextResourceContents;
+use Mcp\Schema\Result\ReadResourceResult;
 use Mcp\Server;
 use Mcp\Server\Handler\Request\ReadResourceHandler;
 use Mcp\Server\Session\SessionInterface;
@@ -97,10 +99,12 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     assert($reference instanceof ResourceReference);
 
     $result = ($reference->handler)($this->argumentBag('test://hello'));
-    $this->assertIsArray($result);
-    $this->assertSame('test://hello', $result['uri']);
-    $this->assertSame('application/json', $result['mimeType']);
-    $this->assertSame('{"hello":"world"}', $result['text']);
+    $this->assertInstanceOf(ReadResourceResult::class, $result);
+    $contents = $result->contents[0];
+    $this->assertInstanceOf(TextResourceContents::class, $contents);
+    $this->assertSame('test://hello', $contents->uri);
+    $this->assertSame('application/json', $contents->mimeType);
+    $this->assertSame('{"hello":"world"}', $contents->text);
   }
 
   /**
@@ -165,8 +169,8 @@ final class ResourceProviderRegistrationTest extends KernelTestBase {
     $first = ($reference->handler)($this->argumentBag('test://hello'));
     $second = ($reference->handler)($this->argumentBag('test://hello'));
 
-    $this->assertIsArray($first);
-    $this->assertSame($first, $second);
+    $this->assertInstanceOf(ReadResourceResult::class, $first);
+    $this->assertEquals($first, $second);
 
     $count = $this->container->get('state')
       ->get('test_resource.get_content_call_count', 0);

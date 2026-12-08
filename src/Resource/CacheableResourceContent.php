@@ -11,9 +11,9 @@ use Drupal\Core\Cache\CacheableMetadata;
  * Immutable value object that carries MCP resource content + cache metadata.
  *
  * Resource plugins return this DTO from getResourceContent() instead of a
- * plain array. The cache layer inspects $metadata to derive the cache key
- * and TTL; the SDK closure calls toResourceContents() to obtain the plain
- * array the protocol requires.
+ * plain array. The cache layer inspects $metadata to derive the cache key,
+ * the TTL and the ttlMs and cacheScope hints a resources/read result gives
+ * clients, and builds the result's contents from toResourceContents().
  *
  * Implicit default: CACHE_PERMANENT with no contexts or tags. To opt out of
  * caching, build the DTO with a CacheableMetadata whose max-age is 0:
@@ -57,7 +57,7 @@ final readonly class CacheableResourceContent {
   }
 
   /**
-   * Returns the raw ResourceContents array for the SDK closure.
+   * Returns the raw ResourceContents array the read result is built from.
    *
    * @return array
    *   Keys: uri, mimeType, and one of text or blob.
