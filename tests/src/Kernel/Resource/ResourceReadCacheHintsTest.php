@@ -140,8 +140,11 @@ final class ResourceReadCacheHintsTest extends KernelTestBase {
     $this->assertSame(12_000, $this->read(12, [], AccessResult::allowed())->ttlMs);
 
     // Seven seconds later the entry is still valid, with five seconds left.
+    // Core's time service reads REQUEST_TIME from the current request, and
+    // from $_SERVER when there is none, as in Drupal 10's kernel tests.
     $request = $this->container->get('request_stack')->getCurrentRequest();
     $request->server->set('REQUEST_TIME', $request->server->get('REQUEST_TIME') + 7);
+    $_SERVER['REQUEST_TIME'] = $request->server->get('REQUEST_TIME');
     $result = $this->read(12, [], AccessResult::allowed());
 
     $this->assertSame(1, $this->generated);
