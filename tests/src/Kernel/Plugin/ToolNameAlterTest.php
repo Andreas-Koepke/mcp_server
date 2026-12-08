@@ -118,7 +118,7 @@ final class ToolNameAlterTest extends KernelTestBase {
         'jsonrpc' => '2.0',
         'id' => 3,
         'method' => 'tools/call',
-        'params' => ['name' => $call_name, 'arguments' => []],
+        'params' => ['name' => $call_name, 'arguments' => new \stdClass()],
       ],
     ]);
 
