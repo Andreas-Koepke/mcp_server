@@ -6,8 +6,8 @@ namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mcp_server_instructions_test\Hook\TestInstructionsHooks;
-use Mcp\Server;
 use Mcp\Server\Handler\Request\InitializeHandler;
+use Mcp\Server\Server;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Capability\Handler;
 
 use Drupal\mcp_server\Capability\FiberShield;
-use Mcp\Capability\Registry\ElementReference;
-use Mcp\Capability\Registry\ReferenceHandlerInterface;
+use Mcp\Server\Capability\Registry\ElementReference;
+use Mcp\Server\Capability\Registry\ReferenceHandlerInterface;
 
 /**
  * Shields tools/call, prompts/get and resources/read from Drupal's suspends.
@@ -21,7 +21,7 @@ final readonly class ShieldedReferenceHandler implements ReferenceHandlerInterfa
   /**
    * Constructs a ShieldedReferenceHandler.
    *
-   * @param \Mcp\Capability\Registry\ReferenceHandlerInterface $inner
+   * @param \Mcp\Server\Capability\Registry\ReferenceHandlerInterface $inner
    *   The reference handler doing the actual dispatch.
    */
   public function __construct(

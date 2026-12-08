@@ -7,7 +7,7 @@ namespace Drupal\mcp_server\Session;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Lock\LockBackendInterface;
-use Mcp\Exception\SessionLockTimeoutException;
+use Mcp\Server\Exception\SessionLockTimeoutException;
 use Mcp\Server\Session\SessionLockInterface;
 use Symfony\Component\Uid\Uuid;
 

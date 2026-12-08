@@ -16,6 +16,7 @@ use Drupal\Core\PrivateKey;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\mcp_server\Cache\DrupalDiscoveryCache;
+use Drupal\mcp_server\Capability\Handler\ArrayArgumentsToolHandler;
 use Drupal\mcp_server\Capability\Handler\PromptConfigHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceProviderHandler;
 use Drupal\mcp_server\Capability\Handler\ResourceTemplateProviderHandler;
@@ -30,21 +31,22 @@ use Drupal\mcp_server\Plugin\ResourceTemplateProviderManager;
 use Drupal\mcp_server\Plugin\ToolPluginInterface;
 use Drupal\mcp_server\Plugin\ToolPluginManager;
 use Drupal\mcp_server\Resource\ResourceContentCache;
-use Mcp\Capability\Discovery\CachedDiscoverer;
-use Mcp\Capability\Discovery\Discoverer;
-use Mcp\Capability\Registry\Loader\DiscoveryLoader;
-use Mcp\Capability\Registry\ReferenceHandler;
-use Mcp\Capability\Tool\NameValidator;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\PromptArgument;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Schema\Tool;
 use Mcp\Schema\ToolAnnotations;
-use Mcp\Server;
 use Mcp\Server\Builder;
+use Mcp\Server\Capability\Discovery\CachedDiscoverer;
+use Mcp\Server\Capability\Discovery\Discoverer;
+use Mcp\Server\Capability\Registry\Loader\DiscoveryLoader;
+use Mcp\Server\Capability\Registry\ReferenceHandler;
+use Mcp\Server\Capability\Tool\NameValidator;
+use Mcp\Server\Server;
 use Mcp\Server\Session\SessionLockInterface;
 use Mcp\Server\Session\SessionStoreInterface;
+use Mcp\Server\Stateless\RequestStateBinderInterface;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
@@ -133,6 +135,8 @@ final class McpServerFactory {
    *   The module handler, for the instructions alter hook.
    * @param \Drupal\Core\PrivateKey $privateKey
    *   The private key, for signing the multi round-trip request state.
+   * @param \Mcp\Server\Stateless\RequestStateBinderInterface $requestStateBinder
+   *   Binds each multi round-trip request state to its request and principal.
    */
   public function __construct(
     private readonly ConfigFactoryInterface $configFactory,
@@ -152,6 +156,7 @@ final class McpServerFactory {
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly PrivateKey $privateKey,
+    private readonly RequestStateBinderInterface $requestStateBinder,
   ) {}
 
   /**
@@ -183,7 +188,7 @@ final class McpServerFactory {
   /**
    * Creates a configured MCP Server instance.
    *
-   * @return \Mcp\Server
+   * @return \Mcp\Server\Server
    *   The configured MCP server.
    */
   public function create(): Server {
@@ -208,7 +213,7 @@ final class McpServerFactory {
         new ShieldedReferenceHandler(new ReferenceHandler($this->container)),
       );
 
-    $builder->setRequestState($this->requestStateKey());
+    $builder->setRequestState($this->requestStateKey(), binder: $this->requestStateBinder);
 
     $this->registerTools($builder);
     $this->registerPrompts($builder);
@@ -331,7 +336,7 @@ final class McpServerFactory {
           annotations: $annotations,
           outputSchema: $definition->outputSchema,
         );
-        $builder->add($tool, $plugin);
+        $builder->add($tool, new ArrayArgumentsToolHandler($plugin));
       }
       catch (\Exception $e) {
         $this->logger->error(
@@ -567,7 +572,7 @@ final class McpServerFactory {
    * @param array<string, array<int, array{plugin_id: string, configuration?: array<string, mixed>}>> $declarations
    *   Provider declarations keyed by argument name.
    *
-   * @return array<string, \Mcp\Capability\Completion\ProviderInterface>
+   * @return array<string, \Mcp\Server\Capability\Completion\ProviderInterface>
    *   Completion providers keyed by argument name. Arguments whose
    *   declarations all fail to instantiate are omitted.
    */

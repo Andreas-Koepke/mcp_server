@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\mcp_server\Capability\Loader;
 
 use Drupal\mcp_server\Capability\FiberShield;
-use Mcp\Capability\Completion\ProviderInterface;
+use Mcp\Server\Capability\Completion\ProviderInterface;
 
 /**
  * Shields completion/complete from Drupal's suspends.
@@ -20,7 +20,7 @@ final readonly class ShieldedCompletionProvider implements ProviderInterface {
   /**
    * Constructs a ShieldedCompletionProvider.
    *
-   * @param \Mcp\Capability\Completion\ProviderInterface $inner
+   * @param \Mcp\Server\Capability\Completion\ProviderInterface $inner
    *   The provider doing the actual completion.
    */
   public function __construct(

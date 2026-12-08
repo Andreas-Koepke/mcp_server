@@ -13,8 +13,9 @@ use Drupal\Tests\mcp_server\Kernel\Traits\RequestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use Mcp\Schema\Elicitation\ElicitationSchema;
 use Mcp\Schema\Elicitation\StringSchemaDefinition;
-use Mcp\Server;
+use Mcp\Schema\Notification\ToolListChangedNotification;
 use Mcp\Server\ClientGateway;
+use Mcp\Server\Server;
 use Mcp\Server\Session\InMemorySessionStore;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -215,9 +216,9 @@ final class LockBackendSessionLockTest extends KernelTestBase {
       ->setServerInfo('lock-regression', '1.0.0')
       ->setSession(new InMemorySessionStore())
       ->setSessionLock($this->container->get('mcp_server.session_lock'))
-      ->addTool(static function () use ($database, $in_transaction): string {
+      ->addTool(static function (ClientGateway $gateway) use ($database, $in_transaction): string {
         $transaction = $in_transaction ? $database->startTransaction() : NULL;
-        \Fiber::suspend();
+        $gateway->notify(new ToolListChangedNotification());
         $transaction?->rollBack();
         return 'Suspending tool finished';
       }, name: 'suspending_fixture')

@@ -228,7 +228,7 @@ final class McpServerCommandsTest extends KernelTestBase {
         'jsonrpc' => '2.0',
         'id' => 2,
         'method' => 'tools/call',
-        'params' => ['name' => 'test_current_user', 'arguments' => []],
+        'params' => ['name' => 'test_current_user', 'arguments' => new \stdClass()],
       ],
     ];
     // StdioTransport waits on stdin with stream_select(), which rejects

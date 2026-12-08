@@ -87,6 +87,6 @@ _None._
 ### #validation
 - Open [**Reject invalid completion values with PromptGetException**](../prompts/practice-reject-invalid-completion-values-with-promptgetexception.md) — PromptConfigHandler throws PromptGetException when a provider-backed value is not in getCompletions(); GetPromptHandler surfaces it as JSON-RPC -32603.
 - Open [**PromptConfigHandler bridges config entities to SDK prompts**](../prompts/map-prompt-config-handler.md) — PromptConfigHandler substitutes {{ name }} tokens, validates provider-backed arguments, and returns composed messages; the MCP SDK does not interpolate templates.
-- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](../mcp/map-mcp-name-validator.md) — \`Mcp\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
+- Open [**MCP NameValidator rejects ':' in tool, prompt, and resource names**](../mcp/map-mcp-name-validator.md) — \`Mcp\\Server\\Capability\\Tool\\NameValidator\` from mcp/sdk validates wire names and rejects the ':' character.
 ### #wiring
 - Open [**Tool registration flow: McpServerFactory::registerTools()**](map-tool-registration-flow.md) — How the factory walks typed ToolDefinitions and registers each plugin as the SDK's RuntimeToolHandlerInterface.

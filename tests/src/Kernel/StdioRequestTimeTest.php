@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\mcp_server\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
-use Mcp\Event\RequestEvent;
+use Mcp\Server\Event\RequestEvent;
 use Mcp\Server\Transport\StdioTransport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
