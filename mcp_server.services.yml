@@ -51,6 +51,9 @@ services:
     class: Drupal\mcp_server\Resource\ResourceContentCache
     arguments:
       - '@mcp_server.variation_cache'
+      - '@config.factory'
+      - '@current_user'
+      - '@datetime.time'
 
   # Core's variation cache over the default bin, which resolves cache
   # contexts for the current caller on every lookup.
