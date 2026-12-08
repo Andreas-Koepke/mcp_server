@@ -6,6 +6,7 @@ namespace Drupal\mcp_server_test\Plugin\mcp_server\ResourceProvider;
 
 use Drupal\Core\Access\AccessResult;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -24,6 +25,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * - `forbid` (bool): when TRUE, checkAccess() returns forbidden.
  * - `missing` (bool): when TRUE, getResourceContent() returns NULL for the
  *   known URI, simulating a not-found resource.
+ * - `list_cache_contexts`, `list_cache_tags` and `list_max_age`: the
+ *   cacheability of the resource list. With the `user` context, the
+ *   resource is named after the current user.
  */
 #[ResourceProvider(
   id: 'test_resource',
@@ -93,10 +97,17 @@ final class TestResourceProvider extends ResourceProviderBase {
    * {@inheritdoc}
    */
   public function getResources(): array {
+    $this->state->set(
+      'test_resource.get_resources_call_count',
+      $this->state->get('test_resource.get_resources_call_count', 0) + 1,
+    );
+    $name = in_array('user', $this->getCacheContexts(), TRUE)
+      ? 'Hello ' . $this->currentUser->getAccountName()
+      : 'Hello';
     return [
       [
         'uri' => self::URI,
-        'name' => 'Hello',
+        'name' => $name,
         'description' => 'Fixed test resource.',
         'mimeType' => 'application/json',
       ],
@@ -111,7 +122,31 @@ final class TestResourceProvider extends ResourceProviderBase {
       'forbid' => FALSE,
       'missing' => FALSE,
       'max_age' => NULL,
+      'list_cache_contexts' => [],
+      'list_cache_tags' => [],
+      'list_max_age' => Cache::PERMANENT,
     ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    return $this->configuration['list_cache_contexts'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheTags(): array {
+    return $this->configuration['list_cache_tags'];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheMaxAge(): int {
+    return $this->configuration['list_max_age'];
   }
 
   /**

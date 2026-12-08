@@ -6,6 +6,7 @@ namespace Drupal\mcp_server\Plugin;
 
 use Drupal\Component\Plugin\PluginInspectionInterface;
 use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Cache\CacheableDependencyInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
@@ -19,8 +20,11 @@ use Drupal\mcp_server\Resource\CacheableResourceContent;
  * `Builder::addResource()` and surface through `resources/list`, in contrast
  * with Resource Template plugins which are registered via
  * `Builder::addResourceTemplate()` for parameterized URI templates.
+ *
+ * The plugin's cacheability describes the list getResources() returns, not
+ * the content: content carries its own on CacheableResourceContent.
  */
-interface ResourceProviderInterface extends PluginInspectionInterface {
+interface ResourceProviderInterface extends PluginInspectionInterface, CacheableDependencyInterface {
 
   /**
    * Returns the resource provider type identifier.
@@ -56,6 +60,15 @@ interface ResourceProviderInterface extends PluginInspectionInterface {
 
   /**
    * Returns all concrete resources provided by this plugin.
+   *
+   * The server caches this list and builds it again only when one of the
+   * plugin's cache tags is invalidated or its max-age expires, and keeps one
+   * list for each value of the plugin's cache contexts. A list built from an
+   * entity query declares the entity type's list cache tag, and a list that
+   * depends on the current user declares the matching contexts. Max-age 0
+   * builds the list on every request.
+   * Saving provider configuration invalidates the list. To invalidate a
+   * specific provider's list, use the mcp_server_resource_list:<plugin_id> tag.
    *
    * @return array
    *   Array of resource definitions with keys:

@@ -88,6 +88,15 @@ The command takes one required argument: the user name or numeric ID the session
 
 Run `drush mcp:server` with no argument from a terminal to pick a user interactively. Under an MCP client the prompt is skipped and the missing argument is reported on STDERR before the handshake.
 
+Restart the MCP server after you change permissions, MCP configuration, or content the session has already read. An MCP client such as Claude Code starts `drush mcp:server` once and keeps it running. The whole session runs as one Drupal request.
+
+The server is built when the command starts. These stay fixed until the process exits:
+
+- The tools the account may use. A tool the account loses access to stays listed and can still be called.
+- The prompts and the resource list. A new prompt or resource doesn't show up, and a disabled prompt stays listed and can still be fetched.
+
+The session also keeps the account's permissions and the entities it has loaded in memory. A change made in another process, such as the admin UI or another Drush command, doesn't reach what the session already holds. A resource may remain readable after its permission is revoked if the running session still uses the previous permissions. A tool call or resource read can return content as it was when the session first loaded it.
+
 #### Configuration Example (Claude Desktop)
 
 Add to your MCP client configuration (e.g., `~/Library/Application Support/Claude/claude_desktop_config.json`):

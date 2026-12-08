@@ -6,6 +6,8 @@ namespace Drupal\mcp_server;
 
 use Drupal\Component\Utility\Crypt;
 use Drupal\Core\Cache\CacheBackendInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Cache\VariationCacheInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\ImmutableConfig;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -123,6 +125,8 @@ final class McpServerFactory {
    *   The service container.
    * @param \Drupal\mcp_server\Resource\ResourceContentCache $resourceContentCache
    *   The resource content cache service.
+   * @param \Drupal\Core\Cache\VariationCacheInterface $variationCache
+   *   The variation cache for resource provider lists.
    * @param \Drupal\Core\Cache\CacheBackendInterface $discoveryCache
    *   The discovery cache backend (cache.discovery).
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
@@ -144,6 +148,7 @@ final class McpServerFactory {
     private readonly AccountProxyInterface $currentUser,
     private readonly ContainerInterface $container,
     private readonly ResourceContentCache $resourceContentCache,
+    private readonly VariationCacheInterface $variationCache,
     private readonly CacheBackendInterface $discoveryCache,
     private readonly ModuleHandlerInterface $moduleHandler,
     private readonly PrivateKey $privateKey,
@@ -723,6 +728,7 @@ final class McpServerFactory {
           $builder,
           $plugin_config['id'],
           $plugin_config['configuration'] ?? [],
+          $config,
         );
       }
     }
@@ -741,6 +747,7 @@ final class McpServerFactory {
     Builder $builder,
     string $plugin_id,
     array $configuration,
+    ImmutableConfig $config,
   ): void {
     try {
       $plugin = $this->resourceProviderManager->createInstance(
@@ -752,7 +759,22 @@ final class McpServerFactory {
         $this->resourceContentCache,
         $this->currentUser,
       );
-      foreach ($plugin->getResources() as $resource_data) {
+      $cacheability = CacheableMetadata::createFromObject($plugin)
+        ->addCacheableDependency($config)
+        ->addCacheTags(['mcp_server_resource_list:' . $plugin_id]);
+      $keys = ['mcp_resource_list', $plugin_id];
+      $cached = $cacheability->getCacheMaxAge() === 0
+        ? FALSE
+        : $this->variationCache->get($keys, $cacheability);
+      if ($cached !== FALSE) {
+        $resources = $cached->data;
+      }
+      else {
+        $resources = $plugin->getResources();
+        $this->variationCache->set($keys, $resources, $cacheability, $cacheability);
+      }
+
+      foreach ($resources as $resource_data) {
         $resource = new ResourceDefinition(
           uri: $resource_data['uri'],
           name: $resource_data['name'],

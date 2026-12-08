@@ -19,4 +19,6 @@ kk_confidence: high
 
 The interface members are `getResourceType()`, `getResources()` (each entry: `uri`, `name`, optional `description`, `mimeType`, `size`), `getResourceContent(string $uri): ?CacheableResourceContent`, `checkAccess(string $uri, AccountInterface $account): AccessResultInterface`, and `isEnabled()`.
 
+The interface also extends `CacheableDependencyInterface`. The plugin's cache contexts, tags and max-age describe the list from `getResources()`, and `ResourceProviderBase` defaults to one permanent list for all users ([[practice-keep-getresources-cheap]]).
+
 `getResources()` is plural even for single-URI plugins — one plugin can enumerate many concrete resources (e.g. one per vocabulary), each registered as its own resource with its own handler closure. `getResourceContent()` returns a `CacheableResourceContent` DTO wrapping `uri`, `mimeType`, and either `text` (UTF-8) or `blob` (binary), aligned with the SDK's `ResourceContents` wire shape.

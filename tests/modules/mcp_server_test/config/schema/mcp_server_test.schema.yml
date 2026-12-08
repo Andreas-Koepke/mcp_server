@@ -40,3 +40,18 @@ mcp_server.resource_provider.test_resource:
       type: integer
       label: 'Cache max-age in seconds'
       nullable: true
+    list_cache_contexts:
+      type: sequence
+      label: 'Cache contexts of the resource list'
+      sequence:
+        type: string
+        label: 'Cache context'
+    list_cache_tags:
+      type: sequence
+      label: 'Cache tags of the resource list'
+      sequence:
+        type: string
+        label: 'Cache tag'
+    list_max_age:
+      type: integer
+      label: 'Max-age of the resource list in seconds'
