@@ -16,9 +16,13 @@ use Drupal\mcp_server\Definition\ToolDefinition;
  * is not published. When two tools end up with the same name, only the first
  * is published. Both cases log a warning.
  *
+ * The event is dispatched once per tool when the tool definitions are
+ * discovered, and the name is cached with them. A name must not depend on the
+ * request or the user. When a subscriber's names change, rebuild the caches.
+ *
  * Code that matches a called tool name to its definition must use
  * \Drupal\mcp_server\Plugin\ToolPluginManager::getPublishedName(), which
- * dispatches this event.
+ * returns the stored name.
  *
  * @code
  * public static function getSubscribedEvents(): array {

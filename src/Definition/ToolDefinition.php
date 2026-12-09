@@ -29,6 +29,15 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
   private ?string $derivedClass = NULL;
 
   /**
+   * The name the tool is published under.
+   *
+   * The plugin ID, unless a ToolBuildEvent subscriber changed it when the
+   * definitions were discovered. Stored here so it is cached with the
+   * definitions and stays the same across requests.
+   */
+  public readonly string $publishedName;
+
+  /**
    * Constructs a ToolDefinition.
    *
    * The $deriver argument is stored privately so the array cast performed
@@ -50,8 +59,10 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
     public readonly bool $openWorld = TRUE,
     public readonly ?string $toolId = NULL,
     public readonly ?string $mcpToolConfigId = NULL,
+    ?string $publishedName = NULL,
   ) {
     $this->id = $id;
+    $this->publishedName = $publishedName ?? $id;
   }
 
   /**
@@ -150,6 +161,38 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
       toolId: $toolId ?? $this->toolId,
       mcpToolConfigId: $mcpToolConfigId ?? $this->mcpToolConfigId,
     );
+    $clone->setClass($this->getClass());
+    $clone->setProvider($this->provider);
+    return $clone;
+  }
+
+  /**
+   * Returns a clone published under another name.
+   *
+   * @param string $publishedName
+   *   The name the tool is published under.
+   *
+   * @return self
+   *   A new ToolDefinition with every other field unchanged.
+   */
+  public function withPublishedName(string $publishedName): self {
+    $clone = new self(
+      id: $this->id,
+      label: $this->label,
+      description: $this->description,
+      module_dependencies: $this->module_dependencies,
+      deriver: $this->deriver,
+      inputSchema: $this->inputSchema,
+      outputSchema: $this->outputSchema,
+      readOnly: $this->readOnly,
+      destructive: $this->destructive,
+      idempotent: $this->idempotent,
+      openWorld: $this->openWorld,
+      toolId: $this->toolId,
+      mcpToolConfigId: $this->mcpToolConfigId,
+      publishedName: $publishedName,
+    );
+    $clone->derivedClass = $this->derivedClass;
     $clone->setClass($this->getClass());
     $clone->setProvider($this->provider);
     return $clone;

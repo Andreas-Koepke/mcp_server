@@ -54,16 +54,36 @@ final class ToolPluginManager extends DefaultPluginManager {
   }
 
   /**
+   * {@inheritdoc}
+   *
+   * Dispatches ToolBuildEvent for each definition after the alter hook, so
+   * the published name is cached with the definitions. Like JSON:API's
+   * ResourceTypeBuildEvent, a name is then the same on every request and for
+   * every user.
+   */
+  protected function alterDefinitions(&$definitions) {
+    parent::alterDefinitions($definitions);
+    foreach ($definitions as $plugin_id => $definition) {
+      if (!$definition instanceof ToolDefinition) {
+        continue;
+      }
+      $event = new ToolBuildEvent($definition, $definition->publishedName);
+      $this->eventDispatcher->dispatch($event);
+      if ($event->getName() !== $definition->publishedName) {
+        $definitions[$plugin_id] = $definition->withPublishedName($event->getName());
+      }
+    }
+  }
+
+  /**
    * Gets the name a tool is published under.
    *
-   * The plugin ID, unless a ToolBuildEvent subscriber changes it. Code that
+   * The plugin ID, unless a ToolBuildEvent subscriber changed it. Code that
    * matches a called tool name to its definition must compare with this name,
    * not with the plugin ID.
    */
   public function getPublishedName(ToolDefinition $definition): string {
-    $event = new ToolBuildEvent($definition, $definition->id());
-    $this->eventDispatcher->dispatch($event);
-    return $event->getName();
+    return $definition->publishedName;
   }
 
 }

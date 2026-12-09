@@ -54,10 +54,11 @@ final class ToolBuildEventTest extends KernelTestBase {
   }
 
   /**
-   * Exercises a rename, a taken name and an invalid name.
+   * Exercises a rename, a cached name, a taken name and an invalid name.
    */
   public function testRenames(): void {
     $this->assertRenamedToolIsListedAndCallable();
+    $this->assertNameIsKeptUntilCacheRebuild();
     $this->assertTakenNameIsPublishedOnce();
     $this->assertInvalidNameIsNotPublished();
   }
@@ -66,7 +67,7 @@ final class ToolBuildEventTest extends KernelTestBase {
    * A renamed tool is listed and called under its new name only.
    */
   private function assertRenamedToolIsListedAndCallable(): void {
-    TestToolNameSubscriber::$names = ['test_no_input' => 'no_input'];
+    $this->setNames(['test_no_input' => 'no_input']);
 
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
     $this->assertSame('no_input', $manager->getPublishedName($manager->getDefinition('test_no_input')));
@@ -79,13 +80,24 @@ final class ToolBuildEventTest extends KernelTestBase {
   }
 
   /**
+   * A subscriber's new names apply only after the definitions are rebuilt.
+   */
+  private function assertNameIsKeptUntilCacheRebuild(): void {
+    TestToolNameSubscriber::$names = ['test_no_input' => 'other_name'];
+
+    [$list] = $this->runSession('no_input');
+    $this->assertContains('no_input', $list);
+    $this->assertNotContains('other_name', $list);
+  }
+
+  /**
    * Two tools renamed to the same name publish one tool under it.
    */
   private function assertTakenNameIsPublishedOnce(): void {
-    TestToolNameSubscriber::$names = [
+    $this->setNames([
       'test_no_input' => 'shared',
       'test_current_user' => 'shared',
-    ];
+    ]);
 
     [$list] = $this->runSession('shared');
     $this->assertCount(1, array_keys($list, 'shared', TRUE));
@@ -97,12 +109,23 @@ final class ToolBuildEventTest extends KernelTestBase {
    * A name that fails MCP name validation is not published.
    */
   private function assertInvalidNameIsNotPublished(): void {
-    TestToolNameSubscriber::$names = ['test_no_input' => 'no input'];
+    $this->setNames(['test_no_input' => 'no input']);
 
     [$list] = $this->runSession('test_echo');
     $this->assertNotContains('no input', $list);
     $this->assertNotContains('test_no_input', $list);
     $this->assertContains('test_echo', $list);
+  }
+
+  /**
+   * Sets the subscriber's names and rebuilds the tool definitions.
+   *
+   * @param array<string, string> $names
+   *   New names keyed by plugin ID.
+   */
+  private function setNames(array $names): void {
+    TestToolNameSubscriber::$names = $names;
+    $this->container->get('plugin.manager.mcp_server.tool')->clearCachedDefinitions();
   }
 
   /**

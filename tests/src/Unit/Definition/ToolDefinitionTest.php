@@ -85,6 +85,30 @@ final class ToolDefinitionTest extends UnitTestCase {
   }
 
   /**
+   * A definition is published under its ID until it is given another name.
+   */
+  public function testWithPublishedNameKeepsEveryOtherField(): void {
+    $derivative = $this->createBase()->withDerivative(
+      derivativeId: 'entity_list',
+      label: new TranslatableMarkup('Entity list'),
+      toolId: 'tool_belt_entity_list',
+      readOnly: TRUE,
+    );
+    $this->assertSame($derivative->id(), $derivative->publishedName);
+
+    $renamed = $derivative->withPublishedName('entity_list');
+
+    $this->assertSame('entity_list', $renamed->publishedName);
+    $this->assertSame($derivative->id(), $renamed->id());
+    $this->assertSame($derivative->label, $renamed->label);
+    $this->assertSame($derivative->toolId, $renamed->toolId);
+    $this->assertTrue($renamed->readOnly);
+    $this->assertSame($derivative->getClass(), $renamed->getClass());
+    $this->assertSame($derivative->getProvider(), $renamed->getProvider());
+    $this->assertSame($derivative->id(), $derivative->publishedName);
+  }
+
+  /**
    * Builds a base definition shaped like the bridge's ToolApi plugin.
    */
   private function createBase(): ToolDefinition {

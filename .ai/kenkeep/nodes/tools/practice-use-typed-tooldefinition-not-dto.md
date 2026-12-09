@@ -15,6 +15,6 @@ kk_relates_to: []
 kk_depends_on: []
 kk_confidence: high
 ---
-The encoded plugin ID is the sole wire identifier and the typed `ToolDefinition` is the sole metadata carrier. Do not reintroduce a separate registration DTO or parallel metadata object — `ToolPluginBase` reads `$this->pluginDefinition->label`, `->description`, and `->module_dependencies` directly.
+The typed `ToolDefinition` is the sole metadata carrier, and its `publishedName` is the wire identifier: the encoded plugin ID, unless a `ToolBuildEvent` subscriber renamed the tool when the definitions were discovered. Code that matches a called name to a definition reads it through `ToolPluginManager::getPublishedName()`. Do not reintroduce a separate registration DTO or parallel metadata object — `ToolPluginBase` reads `$this->pluginDefinition->label`, `->description`, and `->module_dependencies` directly.
 
 The removed surface (`getAllTools()`, `getTool()`, `getRegistrations()`, `parseToolId()`, `ToolRegistration`) is intentionally gone; new code should rely on `ToolPluginManager::getDefinitions()` / `createInstance()` and the typed definition.
