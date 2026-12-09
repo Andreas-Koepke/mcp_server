@@ -33,7 +33,7 @@ final class TestToolNameSubscriber implements EventSubscriberInterface {
    */
   public function onToolBuild(ToolBuildEvent $event): void {
     if (isset(self::$names[$event->definition->id()])) {
-      $event->setName(self::$names[$event->definition->id()]);
+      $event->setPublicName(self::$names[$event->definition->id()]);
     }
   }
 

@@ -58,7 +58,7 @@ final class ToolPluginManager extends DefaultPluginManager {
   /**
    * {@inheritdoc}
    *
-   * Dispatches ToolBuildEvent for each definition, so the published name is
+   * Dispatches ToolBuildEvent for each definition, so the public name is
    * cached with the definitions. Like JSON:API's ResourceTypeBuildEvent, a
    * name is then the same on every request and for every user. The event is
    * the only way to change a tool definition: there is no alter hook.
@@ -81,10 +81,10 @@ final class ToolPluginManager extends DefaultPluginManager {
       if (!$definition instanceof ToolDefinition) {
         continue;
       }
-      $event = new ToolBuildEvent($definition, $definition->publishedName);
+      $event = new ToolBuildEvent($definition);
       $this->eventDispatcher->dispatch($event);
-      $name = $event->getName();
-      if ($name === $definition->publishedName) {
+      $name = $event->getPublicName();
+      if ($name === $definition->publicName) {
         continue;
       }
       if (!$name_validator->isValid($name)) {
@@ -104,21 +104,21 @@ final class ToolPluginManager extends DefaultPluginManager {
         continue;
       }
       $renamed[$name] = $plugin_id;
-      $definitions[$plugin_id] = $definition->withPublishedName($name);
+      $definitions[$plugin_id] = $definition->withPublicName($name);
     }
     return $definitions;
   }
 
   /**
-   * Gets the definition of the tool published under a name.
+   * Gets the definition of the tool with a public name.
    *
    * Code that matches a called tool name to its definition must use this,
    * not the plugin ID, because a ToolBuildEvent subscriber may rename a tool.
-   * Published names are unique, so at most one definition matches.
+   * Public names are unique, so at most one definition matches.
    */
-  public function getDefinitionByPublishedName(string $name): ?ToolDefinition {
+  public function getDefinitionByPublicName(string $name): ?ToolDefinition {
     foreach ($this->getDefinitions() as $definition) {
-      if ($definition instanceof ToolDefinition && $definition->publishedName === $name) {
+      if ($definition instanceof ToolDefinition && $definition->publicName === $name) {
         return $definition;
       }
     }

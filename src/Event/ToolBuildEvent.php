@@ -8,21 +8,22 @@ use Drupal\Component\EventDispatcher\Event;
 use Drupal\mcp_server\Definition\ToolDefinition;
 
 /**
- * Lets subscribers change the name a tool is published under.
+ * Lets subscribers change the public name of a tool.
  *
- * A tool is published under its plugin ID. MCP clients show tool names to end
+ * A tool's public name is its plugin ID. MCP clients show tool names to end
  * users, so a site may want shorter or clearer ones. Subscribe to this class
- * name and call setName(). A new name is refused when it fails the MCP name
- * validation, is another tool's plugin ID, or was already given to another
- * tool. The tool then keeps its previous name, and a warning is logged.
+ * name and call setPublicName(). A new name is refused when it fails the MCP
+ * name validation, is another tool's plugin ID, or was already given to
+ * another tool. The tool then keeps its previous name, and a warning is
+ * logged.
  *
  * The event is dispatched once per tool when the tool definitions are
  * discovered, and the name is cached with them. A name must not depend on the
  * request or the user. When a subscriber's names change, rebuild the caches.
  *
- * The name is stored as ToolDefinition::$publishedName. Code that matches a
+ * The name is stored as ToolDefinition::$publicName. Code that matches a
  * called tool name to its definition must use
- * \Drupal\mcp_server\Plugin\ToolPluginManager::getDefinitionByPublishedName().
+ * \Drupal\mcp_server\Plugin\ToolPluginManager::getDefinitionByPublicName().
  *
  * @code
  * public static function getSubscribedEvents(): array {
@@ -30,9 +31,9 @@ use Drupal\mcp_server\Definition\ToolDefinition;
  * }
  *
  * public function onToolBuild(ToolBuildEvent $event): void {
- *   $name = $event->getName();
+ *   $name = $event->getPublicName();
  *   if (str_starts_with($name, 'mymodule_')) {
- *     $event->setName(substr($name, strlen('mymodule_')));
+ *     $event->setPublicName(substr($name, strlen('mymodule_')));
  *   }
  * }
  * @endcode
@@ -40,30 +41,34 @@ use Drupal\mcp_server\Definition\ToolDefinition;
 final class ToolBuildEvent extends Event {
 
   /**
+   * The public name, until the plugin manager stores it on the definition.
+   */
+  private string $publicName;
+
+  /**
    * Constructs a ToolBuildEvent.
    *
    * @param \Drupal\mcp_server\Definition\ToolDefinition $definition
-   *   The tool's definition.
-   * @param string $name
-   *   The published name. Starts as the plugin ID.
+   *   The tool's definition. Its public name is where the event starts.
    */
   public function __construct(
     public readonly ToolDefinition $definition,
-    private string $name,
-  ) {}
-
-  /**
-   * Gets the name the tool is published under.
-   */
-  public function getName(): string {
-    return $this->name;
+  ) {
+    $this->publicName = $definition->publicName;
   }
 
   /**
-   * Sets the name the tool is published under.
+   * Gets the name MCP clients see for the tool.
    */
-  public function setName(string $name): void {
-    $this->name = $name;
+  public function getPublicName(): string {
+    return $this->publicName;
+  }
+
+  /**
+   * Sets the name MCP clients see for the tool.
+   */
+  public function setPublicName(string $name): void {
+    $this->publicName = $name;
   }
 
 }

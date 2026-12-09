@@ -73,8 +73,8 @@ final class ToolBuildEventTest extends KernelTestBase {
     $this->setNames(['test_no_input' => 'no_input']);
 
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
-    $this->assertSame('test_no_input', $manager->getDefinitionByPublishedName('no_input')?->id());
-    $this->assertNull($manager->getDefinitionByPublishedName('test_no_input'));
+    $this->assertSame('test_no_input', $manager->getDefinitionByPublicName('no_input')?->id());
+    $this->assertNull($manager->getDefinitionByPublicName('test_no_input'));
 
     [$list, $call] = $this->runSession('no_input');
     $this->assertContains('no_input', $list);
@@ -106,6 +106,10 @@ final class ToolBuildEventTest extends KernelTestBase {
     [$list] = $this->runSession('shared');
     $this->assertCount(1, array_keys($list, 'shared', TRUE));
     $this->assertCount(1, array_intersect(['test_no_input', 'test_current_user'], $list));
+
+    $owner = $this->container->get('plugin.manager.mcp_server.tool')->getDefinitionByPublicName('shared');
+    $this->assertNotNull($owner);
+    $this->assertNotContains($owner->id(), $list);
   }
 
   /**

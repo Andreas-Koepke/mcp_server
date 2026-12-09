@@ -299,11 +299,10 @@ final class McpServerFactory {
           continue;
         }
 
-        $name = $definition->publishedName;
-        if (!$name_validator->isValid($name)) {
+        if (!$name_validator->isValid($definition->publicName)) {
           $this->logger->warning(
             'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
-            ['@name' => $name, '@id' => $plugin_id]
+            ['@name' => $definition->publicName, '@id' => $plugin_id]
           );
           continue;
         }
@@ -315,7 +314,7 @@ final class McpServerFactory {
         );
 
         $tool = new Tool(
-          name: $name,
+          name: $definition->publicName,
           title: (string) $definition->label,
           inputSchema: $this->normalizeObjectSchema($definition->inputSchema),
           description: (string) $definition->description,
