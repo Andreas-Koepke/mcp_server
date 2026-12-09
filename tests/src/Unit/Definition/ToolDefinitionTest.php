@@ -40,6 +40,7 @@ final class ToolDefinitionTest extends UnitTestCase {
       readOnly: TRUE,
       destructive: FALSE,
       idempotent: TRUE,
+      openWorld: TRUE,
     );
 
     $this->assertSame('tool_api' . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . 'entity_list', $derivative->id());
@@ -52,13 +53,13 @@ final class ToolDefinitionTest extends UnitTestCase {
     $this->assertTrue($derivative->readOnly);
     $this->assertFalse($derivative->destructive);
     $this->assertTrue($derivative->idempotent);
+    $this->assertTrue($derivative->openWorld);
 
     // Fields a deriver cannot override come from the base, and the clone is
     // no longer derivable itself.
     $this->assertSame($base->getClass(), $derivative->getClass());
     $this->assertSame('mcp_server_tool_bridge', $derivative->getProvider());
     $this->assertSame(['tool'], $derivative->module_dependencies);
-    $this->assertFalse($derivative->openWorld);
     $this->assertNull($derivative->getDeriver());
   }
 
@@ -78,6 +79,7 @@ final class ToolDefinitionTest extends UnitTestCase {
     $this->assertFalse($derivative->readOnly);
     $this->assertTrue($derivative->destructive);
     $this->assertFalse($derivative->idempotent);
+    $this->assertFalse($derivative->openWorld);
     $this->assertNull($derivative->toolId);
     $this->assertNull($derivative->mcpToolConfigId);
   }

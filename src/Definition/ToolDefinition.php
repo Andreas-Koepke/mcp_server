@@ -116,6 +116,8 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
    *   Optional destructive flag override.
    * @param bool|null $idempotent
    *   Optional idempotent flag override.
+   * @param bool|null $openWorld
+   *   Optional openWorld flag override.
    *
    * @return self
    *   A new ToolDefinition with derivative metadata populated.
@@ -131,6 +133,7 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
     ?bool $readOnly = NULL,
     ?bool $destructive = NULL,
     ?bool $idempotent = NULL,
+    ?bool $openWorld = NULL,
   ): self {
     $clone = new self(
       id: $this->id . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . $derivativeId,
@@ -143,7 +146,7 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
       readOnly: $readOnly ?? $this->readOnly,
       destructive: $destructive ?? $this->destructive,
       idempotent: $idempotent ?? $this->idempotent,
-      openWorld: $this->openWorld,
+      openWorld: $openWorld ?? $this->openWorld,
       toolId: $toolId ?? $this->toolId,
       mcpToolConfigId: $mcpToolConfigId ?? $this->mcpToolConfigId,
     );
