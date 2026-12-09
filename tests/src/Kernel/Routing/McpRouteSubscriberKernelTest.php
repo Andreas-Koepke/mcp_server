@@ -56,6 +56,14 @@ final class McpRouteSubscriberKernelTest extends KernelTestBase implements Servi
   }
 
   /**
+   * Tests the MCP route opts out of the Redirect route normalizer.
+   */
+  public function testRouteNormalizerDisabled(): void {
+    $route = $this->rebuildAndGetMcpRoute();
+    $this->assertTrue($route->getDefault('_disable_route_normalizer'));
+  }
+
+  /**
    * Rebuilds the router and returns the mcp_server.handle route.
    */
   private function rebuildAndGetMcpRoute(): Route {
