@@ -35,7 +35,9 @@ Optional functionality ships as separate companion projects:
 
 **Breaking change**: The `/mcp` endpoint now requires the
 `access mcp server` permission (previously `access content`). Grant it
-to any roles that need MCP endpoint access.
+to any roles that need MCP endpoint access. Prompts also need the
+`access mcp server prompts` permission: an account without it sees no
+prompts, over HTTP or through `drush mcp:server`.
 
 ## Features
 
