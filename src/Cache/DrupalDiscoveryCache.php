@@ -14,6 +14,8 @@ use Psr\SimpleCache\CacheInterface;
  * Used to cache MCP attribute discovery results across requests.
  * CachedDiscoverer only calls get(), set(), and clear(), so the
  * multi-item methods are not needed and throw on use.
+ *
+ * @internal
  */
 readonly final class DrupalDiscoveryCache implements CacheInterface {
 

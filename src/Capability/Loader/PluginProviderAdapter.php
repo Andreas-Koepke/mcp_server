@@ -9,6 +9,8 @@ use Mcp\Server\Capability\Completion\ProviderInterface;
 
 /**
  * Adapts Drupal completion provider plugins to MCP SDK ProviderInterface.
+ *
+ * @internal
  */
 final class PluginProviderAdapter implements ProviderInterface {
 

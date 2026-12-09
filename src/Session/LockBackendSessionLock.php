@@ -25,6 +25,8 @@ use Symfony\Component\Uid\Uuid;
  * another request waiting on the same session can take it first. Clients
  * send several requests on one session at once, so a lost race waits again
  * instead of failing. All waits share one budget of WAIT_SECONDS.
+ *
+ * @internal
  */
 final class LockBackendSessionLock implements SessionLockInterface {
 

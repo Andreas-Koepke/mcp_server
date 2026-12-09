@@ -29,6 +29,8 @@ use Symfony\Component\Uid\Uuid;
  * methods; this class uses unconditional get/set/delete so ownership is
  * informational only. Session-key uniqueness is guaranteed by the opaque UUID
  * keys from the SDK.
+ *
+ * @internal
  */
 final class SharedTempStoreSessionStore implements SessionStoreInterface {
 

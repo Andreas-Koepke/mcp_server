@@ -13,6 +13,8 @@ use Psr\Http\Server\MiddlewareInterface;
  * `mcp_server.transport_middleware`. The `priority` tag attribute orders the
  * stack: higher priorities run first.
  *
+ * @internal
+ *
  * @see \Drupal\commerce_store\Resolver\ChainStoreResolver
  */
 final class TransportMiddlewareCollector {
