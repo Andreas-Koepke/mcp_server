@@ -10,6 +10,8 @@ use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Definition\ToolDefinition;
 use Drupal\mcp_server\Event\ToolBuildEvent;
+use Mcp\Server\Capability\Tool\NameValidator;
+use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
@@ -30,6 +32,7 @@ final class ToolPluginManager extends DefaultPluginManager {
     CacheBackendInterface $cache_backend,
     ModuleHandlerInterface $module_handler,
     private readonly EventDispatcherInterface $eventDispatcher,
+    private readonly LoggerInterface $logger,
   ) {
     parent::__construct(
       'Plugin/mcp_server/Tool',
@@ -60,18 +63,46 @@ final class ToolPluginManager extends DefaultPluginManager {
    * the published name is cached with the definitions. Like JSON:API's
    * ResourceTypeBuildEvent, a name is then the same on every request and for
    * every user.
+   *
+   * Names are settled here, for the whole site, before any access check. If
+   * two tools could end up with one name, the tool behind it would depend on
+   * which tools the caller may use. A new name is therefore refused when it
+   * fails MCP name validation, is another tool's plugin ID, or was already
+   * given to another tool. Refusing it keeps the tool's previous name, which
+   * no other tool can take.
    */
   protected function alterDefinitions(&$definitions) {
     parent::alterDefinitions($definitions);
+    $name_validator = new NameValidator();
+    $renamed = [];
     foreach ($definitions as $plugin_id => $definition) {
       if (!$definition instanceof ToolDefinition) {
         continue;
       }
       $event = new ToolBuildEvent($definition, $definition->publishedName);
       $this->eventDispatcher->dispatch($event);
-      if ($event->getName() !== $definition->publishedName) {
-        $definitions[$plugin_id] = $definition->withPublishedName($event->getName());
+      $name = $event->getName();
+      if ($name === $definition->publishedName) {
+        continue;
       }
+      if (!$name_validator->isValid($name)) {
+        $this->logger->warning('Tool "@id" keeps its name: "@name" is not a valid MCP tool name.', [
+          '@id' => $plugin_id,
+          '@name' => $name,
+        ]);
+        continue;
+      }
+      $owner = isset($definitions[$name]) ? $name : ($renamed[$name] ?? NULL);
+      if ($owner !== NULL) {
+        $this->logger->warning('Tool "@id" keeps its name: "@name" is already used by tool "@owner".', [
+          '@id' => $plugin_id,
+          '@name' => $name,
+          '@owner' => $owner,
+        ]);
+        continue;
+      }
+      $renamed[$name] = $plugin_id;
+      $definitions[$plugin_id] = $definition->withPublishedName($name);
     }
   }
 

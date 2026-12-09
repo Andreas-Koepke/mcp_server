@@ -12,9 +12,9 @@ use Drupal\mcp_server\Definition\ToolDefinition;
  *
  * A tool is published under its plugin ID. MCP clients show tool names to end
  * users, so a site may want shorter or clearer ones. Subscribe to this class
- * name and call setName(). A tool whose new name fails the MCP name validation
- * is not published. When two tools end up with the same name, only the first
- * is published. Both cases log a warning.
+ * name and call setName(). A new name is refused when it fails the MCP name
+ * validation, is another tool's plugin ID, or was already given to another
+ * tool. The tool then keeps its previous name, and a warning is logged.
  *
  * The event is dispatched once per tool when the tool definitions are
  * discovered, and the name is cached with them. A name must not depend on the

@@ -8,6 +8,7 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_server\Kernel\Traits\StdioSessionTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\mcp_server_test\Plugin\mcp_server\Tool\PermissionGatedTool;
 use Drupal\mcp_server_tool_name_test\EventSubscriber\TestToolNameSubscriber;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -54,13 +55,15 @@ final class ToolBuildEventTest extends KernelTestBase {
   }
 
   /**
-   * Exercises a rename, a cached name, a taken name and an invalid name.
+   * Exercises a rename, a cached name, taken names and an invalid name.
    */
   public function testRenames(): void {
     $this->assertRenamedToolIsListedAndCallable();
     $this->assertNameIsKeptUntilCacheRebuild();
-    $this->assertTakenNameIsPublishedOnce();
-    $this->assertInvalidNameIsNotPublished();
+    $this->assertTakenNameKeepsPluginId();
+    $this->assertOtherPluginIdIsNotTaken();
+    $this->assertSharedNameIsTheSameToolForEveryUser();
+    $this->assertInvalidNameKeepsPluginId();
   }
 
   /**
@@ -91,9 +94,9 @@ final class ToolBuildEventTest extends KernelTestBase {
   }
 
   /**
-   * Two tools renamed to the same name publish one tool under it.
+   * Of two tools renamed to the same name, the second keeps its plugin ID.
    */
-  private function assertTakenNameIsPublishedOnce(): void {
+  private function assertTakenNameKeepsPluginId(): void {
     $this->setNames([
       'test_no_input' => 'shared',
       'test_current_user' => 'shared',
@@ -101,20 +104,53 @@ final class ToolBuildEventTest extends KernelTestBase {
 
     [$list] = $this->runSession('shared');
     $this->assertCount(1, array_keys($list, 'shared', TRUE));
-    $this->assertNotContains('test_no_input', $list);
-    $this->assertNotContains('test_current_user', $list);
+    $this->assertCount(1, array_intersect(['test_no_input', 'test_current_user'], $list));
   }
 
   /**
-   * A name that fails MCP name validation is not published.
+   * A tool cannot be renamed to another tool's plugin ID.
    */
-  private function assertInvalidNameIsNotPublished(): void {
-    $this->setNames(['test_no_input' => 'no input']);
+  private function assertOtherPluginIdIsNotTaken(): void {
+    $this->setNames(['test_no_input' => 'test_echo']);
 
     [$list] = $this->runSession('test_echo');
+    $this->assertCount(1, array_keys($list, 'test_echo', TRUE));
+    $this->assertContains('test_no_input', $list);
+  }
+
+  /**
+   * A name that two tools ask for gives every user the same tool.
+   *
+   * Names are settled once for the site, before access checks, so a user who
+   * may not use the tool that owns a name does not get another tool under it.
+   */
+  private function assertSharedNameIsTheSameToolForEveryUser(): void {
+    $this->setNames([
+      'test_permission_gated' => 'shared',
+      'test_no_input' => 'shared',
+    ]);
+    $editor = $this->createUser([PermissionGatedTool::PERMISSION]);
+    $viewer = $this->createUser();
+
+    [, $editor_call] = $this->runSession('shared', $editor);
+    [, $viewer_call] = $this->runSession('shared', $viewer);
+
+    $editor_text = $editor_call['result']['content'][0]['text'] ?? NULL;
+    $this->assertIsString($editor_text);
+    if (!isset($viewer_call['error'])) {
+      $this->assertSame($editor_text, $viewer_call['result']['content'][0]['text'] ?? NULL);
+    }
+  }
+
+  /**
+   * A name that fails MCP name validation leaves the plugin ID in place.
+   */
+  private function assertInvalidNameKeepsPluginId(): void {
+    $this->setNames(['test_no_input' => 'no input']);
+
+    [$list] = $this->runSession('test_no_input');
     $this->assertNotContains('no input', $list);
-    $this->assertNotContains('test_no_input', $list);
-    $this->assertContains('test_echo', $list);
+    $this->assertContains('test_no_input', $list);
   }
 
   /**
@@ -131,11 +167,16 @@ final class ToolBuildEventTest extends KernelTestBase {
   /**
    * Runs a session that lists the tools and calls one by name.
    *
+   * @param string $call_name
+   *   The tool name to call.
+   * @param \Drupal\Core\Session\AccountInterface|null $account
+   *   The account the session runs as. Defaults to uid 1.
+   *
    * @return array{list<string>, array<string, mixed>}
    *   The tool names from tools/list and the raw tools/call response.
    */
-  private function runSession(string $call_name): array {
-    $responses = $this->runStdioSession($this->account, [
+  private function runSession(string $call_name, ?AccountInterface $account = NULL): array {
+    $responses = $this->runStdioSession($account ?? $this->account, [
       ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'],
       [
         'jsonrpc' => '2.0',
