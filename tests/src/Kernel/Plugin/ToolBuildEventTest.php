@@ -8,18 +8,18 @@ use Drupal\Core\Session\AccountInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\mcp_server\Kernel\Traits\StdioSessionTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
-use Drupal\mcp_server_tool_name_test\Hook\TestToolNameHooks;
+use Drupal\mcp_server_tool_name_test\EventSubscriber\TestToolNameSubscriber;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests hook_mcp_server_tool_name_alter().
+ * Tests renaming tools through the tool build event.
  *
  * @group mcp_server
  */
 #[Group('mcp_server')]
 #[RunTestsInSeparateProcesses]
-final class ToolNameAlterTest extends KernelTestBase {
+final class ToolBuildEventTest extends KernelTestBase {
 
   use StdioSessionTrait;
   use UserCreationTrait;
@@ -50,13 +50,13 @@ final class ToolNameAlterTest extends KernelTestBase {
     $this->installConfig(['mcp_server']);
     // Uid 1 passes every access check, so only the names decide the result.
     $this->account = $this->createUser();
-    TestToolNameHooks::$names = [];
+    TestToolNameSubscriber::$names = [];
   }
 
   /**
    * Exercises a rename, a taken name and an invalid name.
    */
-  public function testToolNameAlter(): void {
+  public function testRenames(): void {
     $this->assertRenamedToolIsListedAndCallable();
     $this->assertTakenNameIsPublishedOnce();
     $this->assertInvalidNameIsNotPublished();
@@ -66,7 +66,7 @@ final class ToolNameAlterTest extends KernelTestBase {
    * A renamed tool is listed and called under its new name only.
    */
   private function assertRenamedToolIsListedAndCallable(): void {
-    TestToolNameHooks::$names = ['test_no_input' => 'no_input'];
+    TestToolNameSubscriber::$names = ['test_no_input' => 'no_input'];
 
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
     $this->assertSame('no_input', $manager->getPublishedName($manager->getDefinition('test_no_input')));
@@ -82,7 +82,7 @@ final class ToolNameAlterTest extends KernelTestBase {
    * Two tools renamed to the same name publish one tool under it.
    */
   private function assertTakenNameIsPublishedOnce(): void {
-    TestToolNameHooks::$names = [
+    TestToolNameSubscriber::$names = [
       'test_no_input' => 'shared',
       'test_current_user' => 'shared',
     ];
@@ -97,7 +97,7 @@ final class ToolNameAlterTest extends KernelTestBase {
    * A name that fails MCP name validation is not published.
    */
   private function assertInvalidNameIsNotPublished(): void {
-    TestToolNameHooks::$names = ['test_no_input' => 'no input'];
+    TestToolNameSubscriber::$names = ['test_no_input' => 'no input'];
 
     [$list] = $this->runSession('test_echo');
     $this->assertNotContains('no input', $list);

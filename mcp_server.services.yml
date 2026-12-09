@@ -169,6 +169,7 @@ services:
   plugin.manager.mcp_server.tool:
     class: Drupal\mcp_server\Plugin\ToolPluginManager
     parent: default_plugin_manager
+    arguments: ['@event_dispatcher']
 
   # Notification provider plugin manager.
   # Manages notification provider plugins that declare MCP notifications.

@@ -9,6 +9,8 @@ use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\mcp_server\Attribute\Tool;
 use Drupal\mcp_server\Definition\ToolDefinition;
+use Drupal\mcp_server\Event\ToolBuildEvent;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Manages Tool plugins.
@@ -27,6 +29,7 @@ final class ToolPluginManager extends DefaultPluginManager {
     \Traversable $namespaces,
     CacheBackendInterface $cache_backend,
     ModuleHandlerInterface $module_handler,
+    private readonly EventDispatcherInterface $eventDispatcher,
   ) {
     parent::__construct(
       'Plugin/mcp_server/Tool',
@@ -53,14 +56,14 @@ final class ToolPluginManager extends DefaultPluginManager {
   /**
    * Gets the name a tool is published under.
    *
-   * The plugin ID, unless hook_mcp_server_tool_name_alter() changes it. Code
-   * that matches a called tool name to its definition must compare with this
-   * name, not with the plugin ID.
+   * The plugin ID, unless a ToolBuildEvent subscriber changes it. Code that
+   * matches a called tool name to its definition must compare with this name,
+   * not with the plugin ID.
    */
   public function getPublishedName(ToolDefinition $definition): string {
-    $name = $definition->id();
-    $this->moduleHandler->alter('mcp_server_tool_name', $name, $definition);
-    return $name;
+    $event = new ToolBuildEvent($definition, $definition->id());
+    $this->eventDispatcher->dispatch($event);
+    return $event->getName();
   }
 
 }
