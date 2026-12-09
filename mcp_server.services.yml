@@ -16,6 +16,15 @@ services:
     tags:
       - { name: event_subscriber }
 
+  # MCP answers in maintenance mode instead of core's HTML page and logout;
+  # see McpMaintenanceModeSubscriber.
+  mcp_server.maintenance_mode_subscriber:
+    class: Drupal\mcp_server\EventSubscriber\McpMaintenanceModeSubscriber
+    arguments:
+      - '@maintenance_mode'
+    tags:
+      - { name: event_subscriber }
+
   # Gives each JSON-RPC request of a long-lived `drush mcp:server` process
   # its own request time; see StdioRequestTimeSubscriber.
   mcp_server.stdio_request_time_subscriber:
