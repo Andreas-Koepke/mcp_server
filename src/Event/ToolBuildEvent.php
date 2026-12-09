@@ -20,9 +20,9 @@ use Drupal\mcp_server\Definition\ToolDefinition;
  * discovered, and the name is cached with them. A name must not depend on the
  * request or the user. When a subscriber's names change, rebuild the caches.
  *
- * Code that matches a called tool name to its definition must use
- * \Drupal\mcp_server\Plugin\ToolPluginManager::getPublishedName(), which
- * returns the stored name.
+ * The name is stored as ToolDefinition::$publishedName. Code that matches a
+ * called tool name to its definition must use
+ * \Drupal\mcp_server\Plugin\ToolPluginManager::getDefinitionByPublishedName().
  *
  * @code
  * public static function getSubscribedEvents(): array {

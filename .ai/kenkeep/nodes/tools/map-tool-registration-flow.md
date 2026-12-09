@@ -21,7 +21,7 @@ kk_confidence: high
 1. Iterate `$toolPluginManager->getDefinitions()`.
 2. `createInstance($plugin_id)` — the plugin itself acts as the SDK's `RuntimeToolHandlerInterface`.
 3. Skip if `$plugin->isEnabled()` is FALSE.
-4. Read the wire name with `$toolPluginManager->getPublishedName($definition)`. `ToolPluginManager::alterDefinitions()` dispatched `ToolBuildEvent` for each definition at discovery and stored the name on it, so it is cached with the definitions: the plugin ID, unless a subscriber renamed the tool.
+4. Read the wire name from `$definition->publishedName`. `ToolPluginManager::alterDefinitions()` dispatched `ToolBuildEvent` for each definition at discovery, refused invalid or taken names, and stored the name on the definition, so it is cached with the definitions: the plugin ID, unless a subscriber renamed the tool.
 5. Validate the wire name against the MCP `NameValidator` regex `^[a-zA-Z0-9_.\-]{1,64}$`; mismatches are skipped with a warning.
 6. Deduplicate by name — first wins, collisions logged as warnings.
 7. Build `Mcp\Schema\ToolAnnotations` from the typed annotation flags (`readOnly`, `destructive`, `idempotent`, `openWorld`).

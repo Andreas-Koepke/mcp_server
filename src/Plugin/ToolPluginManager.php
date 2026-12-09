@@ -107,14 +107,20 @@ final class ToolPluginManager extends DefaultPluginManager {
   }
 
   /**
-   * Gets the name a tool is published under.
+   * Gets the definition of the tool published under a name.
    *
-   * The plugin ID, unless a ToolBuildEvent subscriber changed it. Code that
-   * matches a called tool name to its definition must compare with this name,
-   * not with the plugin ID.
+   * Code that matches a called tool name to its definition must use this,
+   * not the plugin ID, because a ToolBuildEvent subscriber may rename a tool.
+   * The first match wins, as in McpServerFactory, which publishes tools in
+   * the same order.
    */
-  public function getPublishedName(ToolDefinition $definition): string {
-    return $definition->publishedName;
+  public function getDefinitionByPublishedName(string $name): ?ToolDefinition {
+    foreach ($this->getDefinitions() as $definition) {
+      if ($definition instanceof ToolDefinition && $definition->publishedName === $name) {
+        return $definition;
+      }
+    }
+    return NULL;
   }
 
 }

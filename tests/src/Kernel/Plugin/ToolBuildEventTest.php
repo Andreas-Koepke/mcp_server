@@ -73,7 +73,8 @@ final class ToolBuildEventTest extends KernelTestBase {
     $this->setNames(['test_no_input' => 'no_input']);
 
     $manager = $this->container->get('plugin.manager.mcp_server.tool');
-    $this->assertSame('no_input', $manager->getPublishedName($manager->getDefinition('test_no_input')));
+    $this->assertSame('test_no_input', $manager->getDefinitionByPublishedName('no_input')?->id());
+    $this->assertNull($manager->getDefinitionByPublishedName('test_no_input'));
 
     [$list, $call] = $this->runSession('no_input');
     $this->assertContains('no_input', $list);
