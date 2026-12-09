@@ -5,6 +5,10 @@ mcp_server.handle:
   defaults:
     _controller: '\Drupal\mcp_server\Controller\McpServerController::handle'
     _title: 'MCP Server'
+    # Clients call the endpoint at a fixed URL. On a multilingual site, this
+    # keeps the Redirect module from sending GET requests to a
+    # language-prefixed copy.
+    _disable_route_normalizer: TRUE
   requirements:
     _permission: 'access mcp server'
     _format: 'json'
