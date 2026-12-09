@@ -274,7 +274,6 @@ final class McpServerFactory {
    * ReferenceHandler dispatches CallToolRequest directly to the plugin.
    */
   private function registerTools(Builder $builder): void {
-    $seen = [];
     // The SDK rejects names that fail NameValidator at registration time.
     // Skip them with a warning to avoid aborting the whole server build.
     $name_validator = new NameValidator();
@@ -300,27 +299,13 @@ final class McpServerFactory {
           continue;
         }
 
-        $name = $definition->id();
-        if (!$name_validator->isValid($name)) {
+        if (!$name_validator->isValid($definition->publicName)) {
           $this->logger->warning(
             'Skipping tool "@name" from plugin "@id": name is not valid per MCP NameValidator.',
-            ['@name' => $name, '@id' => $plugin_id]
+            ['@name' => $definition->publicName, '@id' => $plugin_id]
           );
           continue;
         }
-        if (isset($seen[$name])) {
-          $this->logger->warning(
-            'Duplicate MCP tool name "@name" from plugin "@new" ignored; already registered by "@existing".',
-            [
-              '@name' => $name,
-              '@new' => $plugin_id,
-              '@existing' => $seen[$name],
-            ]
-          );
-          continue;
-        }
-        $seen[$name] = $plugin_id;
-
         $annotations = new ToolAnnotations(
           readOnlyHint: $definition->readOnly,
           destructiveHint: $definition->destructive,
@@ -329,7 +314,7 @@ final class McpServerFactory {
         );
 
         $tool = new Tool(
-          name: $name,
+          name: $definition->publicName,
           title: (string) $definition->label,
           inputSchema: $this->normalizeObjectSchema($definition->inputSchema),
           description: (string) $definition->description,

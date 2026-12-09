@@ -29,6 +29,15 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
   private ?string $derivedClass = NULL;
 
   /**
+   * The name MCP clients see for the tool.
+   *
+   * The plugin ID, unless a ToolBuildEvent subscriber changed it when the
+   * definitions were discovered. Stored here so it is cached with the
+   * definitions and stays the same across requests.
+   */
+  public readonly string $publicName;
+
+  /**
    * Constructs a ToolDefinition.
    *
    * The $deriver argument is stored privately so the array cast performed
@@ -50,8 +59,10 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
     public readonly bool $openWorld = TRUE,
     public readonly ?string $toolId = NULL,
     public readonly ?string $mcpToolConfigId = NULL,
+    ?string $publicName = NULL,
   ) {
     $this->id = $id;
+    $this->publicName = $publicName ?? $id;
   }
 
   /**
@@ -135,21 +146,70 @@ final class ToolDefinition extends PluginDefinition implements DerivablePluginDe
     ?bool $idempotent = NULL,
     ?bool $openWorld = NULL,
   ): self {
-    $clone = new self(
-      id: $this->id . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . $derivativeId,
-      label: $label,
-      description: $description ?? $this->description,
-      module_dependencies: $this->module_dependencies,
-      deriver: NULL,
-      inputSchema: $inputSchema ?? $this->inputSchema,
-      outputSchema: $outputSchema ?? $this->outputSchema,
-      readOnly: $readOnly ?? $this->readOnly,
-      destructive: $destructive ?? $this->destructive,
-      idempotent: $idempotent ?? $this->idempotent,
-      openWorld: $openWorld ?? $this->openWorld,
-      toolId: $toolId ?? $this->toolId,
-      mcpToolConfigId: $mcpToolConfigId ?? $this->mcpToolConfigId,
-    );
+    $overrides = array_filter([
+      'toolId' => $toolId,
+      'mcpToolConfigId' => $mcpToolConfigId,
+      'description' => $description,
+      'inputSchema' => $inputSchema,
+      'outputSchema' => $outputSchema,
+      'readOnly' => $readOnly,
+      'destructive' => $destructive,
+      'idempotent' => $idempotent,
+      'openWorld' => $openWorld,
+    ], static fn (mixed $value): bool => $value !== NULL);
+    $id = $this->id . WireSafeDerivativeDiscoveryDecorator::SEPARATOR . $derivativeId;
+    return $this->copy([
+      'id' => $id,
+      'label' => $label,
+      'deriver' => NULL,
+      'publicName' => $id,
+      ...$overrides,
+    ]);
+  }
+
+  /**
+   * Returns a clone with another public name.
+   *
+   * @param string $publicName
+   *   The name MCP clients see for the tool.
+   *
+   * @return self
+   *   A new ToolDefinition with every other field unchanged.
+   */
+  public function withPublicName(string $publicName): self {
+    return $this->copy(['publicName' => $publicName]);
+  }
+
+  /**
+   * Returns a clone with some constructor arguments changed.
+   *
+   * The only place that lists every field, so a new field is added here and
+   * in the constructor, and every with*() method copies it.
+   *
+   * @param array<string, mixed> $changes
+   *   Constructor arguments to change, keyed by parameter name.
+   *
+   * @return self
+   *   A new ToolDefinition.
+   */
+  private function copy(array $changes): self {
+    $clone = new self(...[
+      'id' => $this->id,
+      'label' => $this->label,
+      'description' => $this->description,
+      'module_dependencies' => $this->module_dependencies,
+      'deriver' => $this->getDeriver(),
+      'inputSchema' => $this->inputSchema,
+      'outputSchema' => $this->outputSchema,
+      'readOnly' => $this->readOnly,
+      'destructive' => $this->destructive,
+      'idempotent' => $this->idempotent,
+      'openWorld' => $this->openWorld,
+      'toolId' => $this->toolId,
+      'mcpToolConfigId' => $this->mcpToolConfigId,
+      'publicName' => $this->publicName,
+      ...$changes,
+    ]);
     $clone->setClass($this->getClass());
     $clone->setProvider($this->provider);
     return $clone;

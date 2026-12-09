@@ -15,6 +15,6 @@ kk_relates_to: []
 kk_depends_on: []
 kk_confidence: high
 ---
-When wiring tools into the SDK, `McpServerFactory::registerTools()` runs the encoded plugin ID through the MCP `NameValidator` regex `^[a-zA-Z0-9_.\-]{1,64}$`. Tools whose wire name fails validation are skipped with a logged warning rather than aborting registration.
+When wiring tools into the SDK, `McpServerFactory::registerTools()` runs the public name through the MCP `NameValidator` regex `^[a-zA-Z0-9_.\-]{1,64}$`. That is the encoded plugin ID, unless a `ToolBuildEvent` subscriber renamed the tool, so a rename is validated too. Tools whose wire name fails validation are skipped with a logged warning rather than aborting registration.
 
-Name collisions are also handled non-fatally: the first registered name wins and the collision is logged as a warning. Authors of derivers must keep this in mind — derivative IDs that escape the allowed character set silently drop off the catalogue.
+Authors of derivers must keep this in mind — derivative IDs that escape the allowed character set silently drop off the catalogue. Subscribers are checked earlier: `ToolPluginManager::findDefinitions()` refuses a new name that fails validation, is another tool's plugin ID, or was already given to another tool, and the tool keeps its previous name. Public names are therefore unique, and settled once for the site, so a user who may not use the tool behind a name never gets another tool under it. There is no `hook_mcp_server_tool_alter()`; `ToolBuildEvent` is the only way to change a tool definition.

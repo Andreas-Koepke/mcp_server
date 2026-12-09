@@ -1,0 +1,5 @@
+services:
+  mcp_server_tool_name_test.subscriber:
+    class: Drupal\mcp_server_tool_name_test\EventSubscriber\TestToolNameSubscriber
+    tags:
+      - { name: event_subscriber }
