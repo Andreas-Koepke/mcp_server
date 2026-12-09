@@ -42,7 +42,6 @@ final class ToolPluginManager extends DefaultPluginManager {
       Tool::class,
     );
 
-    $this->alterInfo('mcp_server_tool');
     $this->setCacheBackend($cache_backend, 'mcp_server_tool_plugins', ['mcp_server:tools']);
   }
 
@@ -59,10 +58,13 @@ final class ToolPluginManager extends DefaultPluginManager {
   /**
    * {@inheritdoc}
    *
-   * Dispatches ToolBuildEvent for each definition after the alter hook, so
-   * the published name is cached with the definitions. Like JSON:API's
-   * ResourceTypeBuildEvent, a name is then the same on every request and for
-   * every user.
+   * Dispatches ToolBuildEvent for each definition, so the published name is
+   * cached with the definitions. Like JSON:API's ResourceTypeBuildEvent, a
+   * name is then the same on every request and for every user. The event is
+   * the only way to change a tool definition: there is no alter hook.
+   *
+   * This runs after the parent drops definitions from modules that are not
+   * installed, so those never take a name.
    *
    * Names are settled here, for the whole site, before any access check. If
    * two tools could end up with one name, the tool behind it would depend on
@@ -71,8 +73,8 @@ final class ToolPluginManager extends DefaultPluginManager {
    * given to another tool. Refusing it keeps the tool's previous name, which
    * no other tool can take.
    */
-  protected function alterDefinitions(&$definitions) {
-    parent::alterDefinitions($definitions);
+  protected function findDefinitions(): array {
+    $definitions = parent::findDefinitions();
     $name_validator = new NameValidator();
     $renamed = [];
     foreach ($definitions as $plugin_id => $definition) {
@@ -104,6 +106,7 @@ final class ToolPluginManager extends DefaultPluginManager {
       $renamed[$name] = $plugin_id;
       $definitions[$plugin_id] = $definition->withPublishedName($name);
     }
+    return $definitions;
   }
 
   /**
@@ -111,8 +114,7 @@ final class ToolPluginManager extends DefaultPluginManager {
    *
    * Code that matches a called tool name to its definition must use this,
    * not the plugin ID, because a ToolBuildEvent subscriber may rename a tool.
-   * The first match wins, as in McpServerFactory, which publishes tools in
-   * the same order.
+   * Published names are unique, so at most one definition matches.
    */
   public function getDefinitionByPublishedName(string $name): ?ToolDefinition {
     foreach ($this->getDefinitions() as $definition) {
